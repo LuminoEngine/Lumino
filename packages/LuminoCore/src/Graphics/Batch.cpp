@@ -1,6 +1,7 @@
 ﻿#include <LuminoCore/Graphics/Batch.hpp>
 #include <LuminoCore/Graphics/Renderer.hpp>
 #include <LuminoCore/Graphics/GraphicsContext.hpp>
+#include <LuminoCore/Graphics/Particle.hpp>
 #include <algorithm>
 #include <cstring>
 #include <cmath>
@@ -21,6 +22,7 @@ uint64_t DrawCommand::sortKey() const {
     // flushSpriteGroup がグループ全体に対して単一の頂点バッファを構築するために必要な条件が満たされます。
     uint64_t z = static_cast<uint64_t>(static_cast<uint32_t>(zIndex + 32768)) & 0xFFFF;
 
+    // パーティクルはスプライトと同じ 0 にし、投入順でスプライトと前後させる。
     uint64_t t = (type == DrawCommandType::SubMesh) ? 1ULL : 0ULL;
 
     // 下位フィールドは Sprite / SubMesh いずれも投入順 (sequence) を使う。
@@ -66,6 +68,22 @@ void DrawCommandBuffer::drawSprite(
     cmd.sprite.uvSize = uvSize;
     cmd.sprite.color = color;
     cmd.sprite.transform = transform;
+    m_commands.push_back(cmd);
+}
+
+void DrawCommandBuffer::drawParticles(
+    Material* material, int32_t zIndex, ParticleWorld* world,
+    uint32_t instance, uint32_t rendererIndex, const Matrix4x4& transform) {
+
+    DrawCommand cmd{};
+    cmd.type = DrawCommandType::Particles;
+    cmd.zIndex = zIndex;
+    cmd.material = material;
+    cmd.sequence = static_cast<uint32_t>(m_commands.size());
+    cmd.particles.world = world;
+    cmd.particles.instance = instance;
+    cmd.particles.rendererIndex = rendererIndex;
+    cmd.particles.transform = transform;
     m_commands.push_back(cmd);
 }
 
@@ -190,6 +208,8 @@ Result<void> BatchProcessor::flush(Renderer* renderer, DrawCommandBuffer* comman
             if (cmd.type == DrawCommandType::Sprite) {
                 worldPos = cmd.sprite.transform.transformCoord(
                     Vector3{cmd.sprite.offset.x, cmd.sprite.offset.y, 0.0f});
+            } else if (cmd.type == DrawCommandType::Particles) {
+                worldPos = cmd.particles.transform.transformCoord(Vector3::zero());
             } else {
                 worldPos = cmd.submesh.transform.matrix().transformCoord(Vector3::zero());
             }
@@ -202,8 +222,13 @@ Result<void> BatchProcessor::flush(Renderer* renderer, DrawCommandBuffer* comman
     uint32_t groupStart = 0;
     uint32_t count = static_cast<uint32_t>(commands.size());
 
+    // スプライトとパーティクルは同じ頂点バッファに詰めるので、同じグループとして扱う。
+    auto groupOf = [](DrawCommandType t) {
+        return t == DrawCommandType::SubMesh ? DrawCommandType::SubMesh : DrawCommandType::Sprite;
+    };
+
     while (groupStart < count) {
-        DrawCommandType groupType = commands[groupStart].type;
+        DrawCommandType groupType = groupOf(commands[groupStart].type);
         uint32_t groupEnd = groupStart + 1;
 
         // 同じ type の連続したグループを見つける。
@@ -212,7 +237,7 @@ Result<void> BatchProcessor::flush(Renderer* renderer, DrawCommandBuffer* comman
         // ここでマテリアルごとに分割すると、各グループが同じ m_spriteMesh バッファを
         // オフセット 0 から上書きし、先行するドローコールの頂点データを壊してしまう。
         while (groupEnd < count &&
-               commands[groupEnd].type == groupType) {
+               groupOf(commands[groupEnd].type) == groupType) {
             ++groupEnd;
         }
 
@@ -235,13 +260,23 @@ Result<void> BatchProcessor::flush(Renderer* renderer, DrawCommandBuffer* comman
 Result<void> BatchProcessor::flushSpriteGroup(
     Renderer* renderer, const DrawCommand* begin, uint32_t count) {
 
+    // 四角形の数を数える。スプライトは 1 つ、パーティクルは粒の数。
+    uint32_t quadCapacity = 0;
+    for (uint32_t i = 0; i < count; ++i) {
+        const auto& cmd = begin[i];
+        quadCapacity += cmd.type == DrawCommandType::Particles
+            ? cmd.particles.world->quadCount(cmd.particles.instance, cmd.particles.rendererIndex)
+            : 1;
+    }
+    if (quadCapacity == 0) return {};
+
     // このフラッシュ用に別々のプールスロットを取得する。フレーム内の各フラッシュは
     // 自身のバッファを使わなければならない: 描画は今記録されるが実行は submit 時なので、
     // バッファを共有すると後のフラッシュが先のフラッシュの頂点を上書きしてしまう。
     uint32_t slotIndex = m_spritePool.acquireSlot();
     auto& slot = m_spritePool.slotAt(slotIndex);
-    if (count > slot.capacity) {
-        uint32_t newCapacity = SpriteMeshPool::growCapacity(slot.capacity, count);
+    if (quadCapacity > slot.capacity) {
+        uint32_t newCapacity = SpriteMeshPool::growCapacity(slot.capacity, quadCapacity);
 
         auto result = Mesh::createDynamic(m_ctx->device(), newCapacity * 4, newCapacity * 6);
         if (!result) return LN_FORWARD_ERROR(result);
@@ -252,124 +287,68 @@ Result<void> BatchProcessor::flushSpriteGroup(
 
     // 2D カメラの場合、頂点 cy の符号を反転して左上原点 (Y+ 下) のレイアウトに切り替える。
     // Y 反転プロジェクションとの二重反転により NDC ワインディングは CCW のまま保たれる。
+    // パーティクルは粒の空間 (Y-Up) で四角形を作り、向きは transform で決めるので、この切り替えは受けない。
     const bool layout2D = renderer->isCurrentCamera2D();
 
-    uint32_t totalVertices = count * 4;
-    uint32_t totalIndices = count * 6;
-    m_vertexStaging.resize(totalVertices);
-    m_indexStaging.resize(totalIndices);
+    m_vertexStaging.resize(quadCapacity * 4);
+    m_indexStaging.resize(quadCapacity * 6);
     m_submeshStaging.clear();
+    m_materialStaging.clear();
 
-    // サブメッシュ分割のためにマテリアルの境界を追跡する
-    Material* currentMaterial = begin[0].material;
-    uint32_t batchStartSprite = 0;
+    // マテリアルが変わるところでサブメッシュを分ける。空の範囲 (粒が 0 のパーティクル) は作らない。
+    uint32_t quads = 0;
+    uint32_t batchStart = 0;
+    Material* currentMaterial = nullptr;
+    auto closeBatch = [&]() {
+        if (quads == batchStart) return;
+        SubMesh sub;
+        sub.indexOffset = batchStart * 6;
+        sub.indexCount = (quads - batchStart) * 6;
+        sub.materialIndex = static_cast<uint32_t>(m_submeshStaging.size());
+        m_submeshStaging.push_back(sub);
+        m_materialStaging.push_back(currentMaterial);
+    };
 
-    for (uint32_t i = 0; i <= count; ++i) {
-        // マテリアルの境界を検出する
-        if (i == count || begin[i].material != currentMaterial) {
-            SubMesh sub;
-            sub.indexOffset = batchStartSprite * 6;
-            sub.indexCount = (i - batchStartSprite) * 6;
-            sub.materialIndex = static_cast<uint32_t>(m_submeshStaging.size());
-            m_submeshStaging.push_back(sub);
-
-            if (i < count) {
-                currentMaterial = begin[i].material;
-                batchStartSprite = i;
-            }
+    for (uint32_t i = 0; i < count; ++i) {
+        const auto& cmd = begin[i];
+        if (cmd.material != currentMaterial) {
+            closeBatch();
+            currentMaterial = cmd.material;
+            batchStart = quads;
         }
 
-        if (i == count) break;
-
-        const auto& s = begin[i].sprite;
-        float w = s.size.x;
-        float h = s.size.y;
-
-        // pivot は矩形上の基準点 (0,0)=視覚的な左上, (0.5,0.5)=中央, (1,1)=右下。
-        // pos がこの pivot 位置に一致し、下の rotation もこの点を軸に回転する。
-        float left  = -s.pivot.x * w;
-        float right = (1.0f - s.pivot.x) * w;
-
-        // 4 隅のオフセット (回転前)
-        //   v0=TL(left,top) v1=TR(right,top) v2=BL(left,bottom) v3=BR(right,bottom)
-        //   3D (Y+ up):   top は +、bottom は - (pivot.y=0 が視覚的な上端)
-        //   2D (Y+ down): top/bottom の符号が反転
-        // UV / index winding は両モード共通。2D は ortho Y 反転と組み合わさり NDC で CCW のまま。
-        float cx[4] = { left, right, left, right };
-        float cy[4];
-        if (layout2D) {
-            float top    = -s.pivot.y * h;
-            float bottom = (1.0f - s.pivot.y) * h;
-            cy[0] = top; cy[1] = top; cy[2] = bottom; cy[3] = bottom;
+        uint32_t written = 0;
+        if (cmd.type == DrawCommandType::Particles) {
+            written = cmd.particles.world->writeQuads(
+                cmd.particles.instance, cmd.particles.rendererIndex, cmd.particles.transform,
+                &m_vertexStaging[quads * 4], quadCapacity - quads);
         } else {
-            float top    =  s.pivot.y * h;
-            float bottom = -(1.0f - s.pivot.y) * h;
-            cy[0] = top; cy[1] = top; cy[2] = bottom; cy[3] = bottom;
+            writeSpriteQuad(cmd.sprite, layout2D, &m_vertexStaging[quads * 4]);
+            written = 1;
         }
-
-        // ローカル矩形の4隅を offset だけずらし、transform でワールド空間へ変換する。
-        // world = transform * (localCorner + offset)。
-        // position / rotation / scale は transform に畳み込まれている。
-        Vector3 world[4];
-        for (int j = 0; j < 4; ++j) {
-            world[j] = s.transform.transformCoord(
-                Vector3{cx[j] + s.offset.x, cy[j] + s.offset.y, 0.0f});
-        }
-
-        float u0 = s.uvOffset.x;
-        float v0 = s.uvOffset.y;
-        float u1 = s.uvOffset.x + s.uvSize.x;
-        float v1 = s.uvOffset.y + s.uvSize.y;
-
-        uint32_t vi = i * 4;
-        uint32_t ii = i * 6;
-
-        // 4 頂点を生成する
-        // 頂点の法線は、transform の逆転置で (0, 0, 1) を変換したワールド座標の法線。
-        // 頂点はワールド座標で詰めて単位行列の Transform で描くため、シェーダの
-        // ln_WorldIT は単位行列になり、メッシュと同じ式でそのまま扱える。
-        // 2D カメラの cy 反転 (layout2D) は位置だけの話で、法線には影響させない。
-        // tangent は今のところ固定値のまま (transform を掛けていない)。
-        Vertex v{};
-        v.normal = spriteNormal(s.transform);
-        v.tangent = {1, 0, 0, 1};
-        v.color = s.color;
-
-        // v0: 左上
-        v.position = world[0];
-        v.uv = {u0, v0};
-        m_vertexStaging[vi + 0] = v;
-
-        // v1: 右上
-        v.position = world[1];
-        v.uv = {u1, v0};
-        m_vertexStaging[vi + 1] = v;
-
-        // v2: 左下
-        v.position = world[2];
-        v.uv = {u0, v1};
-        m_vertexStaging[vi + 2] = v;
-
-        // v3: 右下
-        v.position = world[3];
-        v.uv = {u1, v1};
-        m_vertexStaging[vi + 3] = v;
 
         // インデックス: 0,2,1, 1,2,3 (CCW)
-        m_indexStaging[ii + 0] = vi + 0;
-        m_indexStaging[ii + 1] = vi + 2;
-        m_indexStaging[ii + 2] = vi + 1;
-        m_indexStaging[ii + 3] = vi + 1;
-        m_indexStaging[ii + 4] = vi + 2;
-        m_indexStaging[ii + 5] = vi + 3;
+        for (uint32_t q = quads; q < quads + written; ++q) {
+            uint32_t vi = q * 4;
+            uint32_t ii = q * 6;
+            m_indexStaging[ii + 0] = vi + 0;
+            m_indexStaging[ii + 1] = vi + 2;
+            m_indexStaging[ii + 2] = vi + 1;
+            m_indexStaging[ii + 3] = vi + 1;
+            m_indexStaging[ii + 4] = vi + 2;
+            m_indexStaging[ii + 5] = vi + 3;
+        }
+        quads += written;
     }
+    closeBatch();
+    if (quads == 0) return {};
 
     // GPU へアップロードする
-    auto vr = spriteMesh->updateVertices(0, m_vertexStaging.data(), totalVertices);
+    auto vr = spriteMesh->updateVertices(0, m_vertexStaging.data(), quads * 4);
     if (!vr) {
         return vr;
     }
-    auto ir = spriteMesh->updateIndices(0, m_indexStaging.data(), totalIndices);
+    auto ir = spriteMesh->updateIndices(0, m_indexStaging.data(), quads * 6);
     if (!ir) {
         return ir;
     }
@@ -378,23 +357,67 @@ Result<void> BatchProcessor::flushSpriteGroup(
 
     // メッシュのスロットにマテリアルを割り当てる
     auto& meshMaterials = spriteMesh->materials();
-    meshMaterials.resize(m_submeshStaging.size());
-    currentMaterial = begin[0].material;
-    uint32_t matSlot = 0;
-    for (uint32_t i = 0; i <= count; ++i) {
-        if (i == count || (i > 0 && begin[i].material != currentMaterial)) {
-            // addRef + adopt: 非所有の生ポインタを Ref に取り込む
-            currentMaterial->addRef();
-            meshMaterials[matSlot] = Ref<Material>::adopt(currentMaterial);
-            if (i < count) {
-                currentMaterial = begin[i].material;
-                ++matSlot;
-            }
-        }
+    meshMaterials.resize(m_materialStaging.size());
+    for (size_t i = 0; i < m_materialStaging.size(); ++i) {
+        meshMaterials[i] = Ref<Material>::retain(m_materialStaging[i]);
     }
 
     // 単位トランスフォームで描画する (位置はすでにワールド空間)
     return renderer->drawMeshImmediate(spriteMesh, Transform::identity());
+}
+
+void BatchProcessor::writeSpriteQuad(const DrawCommand::SpriteData& s, bool layout2D, Vertex* out) {
+    float w = s.size.x;
+    float h = s.size.y;
+
+    // pivot は矩形上の基準点 (0,0)=視覚的な左上, (0.5,0.5)=中央, (1,1)=右下。
+    // pos がこの pivot 位置に一致し、下の rotation もこの点を軸に回転する。
+    float left  = -s.pivot.x * w;
+    float right = (1.0f - s.pivot.x) * w;
+
+    // 4 隅のオフセット (回転前)
+    //   v0=TL(left,top) v1=TR(right,top) v2=BL(left,bottom) v3=BR(right,bottom)
+    //   3D (Y+ up):   top は +、bottom は - (pivot.y=0 が視覚的な上端)
+    //   2D (Y+ down): top/bottom の符号が反転
+    // UV / index winding は両モード共通。2D は ortho Y 反転と組み合わさり NDC で CCW のまま。
+    float cx[4] = { left, right, left, right };
+    float cy[4];
+    if (layout2D) {
+        float top    = -s.pivot.y * h;
+        float bottom = (1.0f - s.pivot.y) * h;
+        cy[0] = top; cy[1] = top; cy[2] = bottom; cy[3] = bottom;
+    } else {
+        float top    =  s.pivot.y * h;
+        float bottom = -(1.0f - s.pivot.y) * h;
+        cy[0] = top; cy[1] = top; cy[2] = bottom; cy[3] = bottom;
+    }
+
+    float u0 = s.uvOffset.x;
+    float v0 = s.uvOffset.y;
+    float u1 = s.uvOffset.x + s.uvSize.x;
+    float v1 = s.uvOffset.y + s.uvSize.y;
+    const float uu[4] = { u0, u1, u0, u1 };
+    const float vv[4] = { v0, v0, v1, v1 };
+
+    // 頂点の法線は、transform の逆転置で (0, 0, 1) を変換したワールド座標の法線。
+    // 頂点はワールド座標で詰めて単位行列の Transform で描くため、シェーダの
+    // ln_WorldIT は単位行列になり、メッシュと同じ式でそのまま扱える。
+    // 2D カメラの cy 反転 (layout2D) は位置だけの話で、法線には影響させない。
+    // tangent は今のところ固定値のまま (transform を掛けていない)。
+    Vertex v{};
+    v.normal = spriteNormal(s.transform);
+    v.tangent = {1, 0, 0, 1};
+    v.color = s.color;
+
+    // ローカル矩形の4隅を offset だけずらし、transform でワールド空間へ変換する。
+    // world = transform * (localCorner + offset)。
+    // position / rotation / scale は transform に畳み込まれている。
+    for (int j = 0; j < 4; ++j) {
+        v.position = s.transform.transformCoord(
+            Vector3{cx[j] + s.offset.x, cy[j] + s.offset.y, 0.0f});
+        v.uv = {uu[j], vv[j]};
+        out[j] = v;
+    }
 }
 
 Result<void> BatchProcessor::flushSubMeshGroup(

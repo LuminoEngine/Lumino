@@ -429,6 +429,11 @@ void Renderer::drawSprite(Material* material, int32_t zIndex,
     m_commandBuffer.drawSprite(material, zIndex, transform, offset, size, pivot, uvOffset, uvSize, color);
 }
 
+void Renderer::drawParticles(Material* material, int32_t zIndex, ParticleWorld* world,
+                             uint32_t instance, uint32_t rendererIndex, const Matrix4x4& transform) {
+    m_commandBuffer.drawParticles(material, zIndex, world, instance, rendererIndex, transform);
+}
+
 Result<void> Renderer::flushBatch() {
     if (m_batchProcessor && !m_commandBuffer.commands().empty()) {
         auto result = m_batchProcessor->flush(this, &m_commandBuffer,

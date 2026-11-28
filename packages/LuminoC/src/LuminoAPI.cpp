@@ -22,6 +22,7 @@
 #include <LuminoCore/Graphics/Camera.hpp>
 #include <LuminoCore/Graphics/Transform.hpp>
 #include <LuminoCore/Graphics/Batch.hpp>
+#include <LuminoCore/Graphics/Particle.hpp>
 
 //------------------------------------------------------------------------------
 // 内部ヘルパ
@@ -677,6 +678,12 @@ static_assert(sizeof(LNMatrix) == 64,
     "LNMatrix layout changed. Update SIZEOF_MATRIX in types.ts");
 static_assert(sizeof(LNGraphicsProfiler) == 24,
     "LNGraphicsProfiler layout changed. Update the reader on the binding side");
+static_assert(sizeof(LNParticleWorldSettings) == 12,
+    "LNParticleWorldSettings layout changed. Update SIZEOF_PARTICLE_WORLD_SETTINGS in types.ts");
+static_assert(sizeof(LNParticleInstanceState) == 12,
+    "LNParticleInstanceState layout changed. Update the reader in ParticleWorld.ts");
+static_assert(sizeof(LNParticleWorldSharedState) == 12,
+    "LNParticleWorldSharedState layout changed. Update the reader in ParticleWorld.ts");
 #endif // __EMSCRIPTEN__
 
 // LNDebug_GetStructSize はランタイムに依存しない純粋関数のため、wasm32 でも
@@ -700,6 +707,9 @@ LNResult LNDebug_GetStructSize(const char* structName, uint32_t* outSize) {
         { "LNTransform",                  static_cast<uint32_t>(sizeof(LNTransform)) },
         { "LNMatrix",                     static_cast<uint32_t>(sizeof(LNMatrix)) },
         { "LNGraphicsProfiler",           static_cast<uint32_t>(sizeof(LNGraphicsProfiler)) },
+        { "LNParticleWorldSettings",      static_cast<uint32_t>(sizeof(LNParticleWorldSettings)) },
+        { "LNParticleInstanceState",      static_cast<uint32_t>(sizeof(LNParticleInstanceState)) },
+        { "LNParticleWorldSharedState",   static_cast<uint32_t>(sizeof(LNParticleWorldSharedState)) },
     };
 
     for (const auto& entry : table) {
@@ -1793,6 +1803,124 @@ LNResult LNRenderer_SetScissorRect(
     auto result = ren->setScissorRect(x, y, width, height);
     if (!result) return LN_ERROR_UNKNOWN;
 
+    return LN_OK;
+}
+
+//------------------------------------------------------------------------------
+// パーティクル
+//
+// 定義とワールドは GPU リソースを持たないので、デバイスロストの影響を受けません。
+// ハンドルの取り違えでクラッシュしないよう、dynamic_cast で型を確かめてから使います。
+//------------------------------------------------------------------------------
+
+namespace {
+
+template <typename T>
+T* resolveTyped(LNHandle handle) {
+    auto* instance = ln::CoreInstance::instance();
+    if (!instance) return nullptr;
+    return dynamic_cast<T*>(instance->objectRegistry()->resolve(handle));
+}
+
+} // namespace
+
+LNResult LNRenderer_DrawParticles(
+    LNHandle renderer, LNHandle material, LNHandle world,
+    uint32_t instance, uint32_t rendererIndex, int32_t zIndex,
+    const LNMatrix* transform) {
+    LN_REQUIRE_RUNTIME();
+    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+
+    auto* ren = resolveObject<ln::Renderer>(renderer);
+    if (!ren) return LN_ERROR_INVALID_HANDLE;
+
+    auto* mat = resolveObject<ln::Material>(material);
+    if (!mat) return LN_ERROR_INVALID_HANDLE;
+    if (isStaleResource(mat)) {
+        warnStaleResourceSkipped("material");
+        return LN_OK;
+    }
+
+    auto* pw = resolveTyped<ln::ParticleWorld>(world);
+    if (!pw) return LN_ERROR_INVALID_HANDLE;
+
+    ren->drawParticles(mat, zIndex, pw, instance, rendererIndex, toLnMatrix(transform));
+    return LN_OK;
+}
+
+LNResult LNParticleEffectDesc_CreateFromBinary(const void* data, uint32_t size, LNHandle* outHandle) {
+    LN_REQUIRE_RUNTIME();
+    if (!data || !outHandle) return LN_ERROR_INVALID_ARGUMENT;
+
+    auto result = ln::ParticleEffectDesc::createFromBinary(data, size);
+    if (!result) {
+        LN_LOG_ERROR("LNParticleEffectDesc_CreateFromBinary: %s", result.error().message.c_str());
+        return toLNResult(result.error());
+    }
+    *outHandle = wrapObjectFromCreate(result->get());
+    return LN_OK;
+}
+
+LNResult LNParticleEffectDesc_SetTextureSize(LNHandle desc, uint32_t rendererIndex, float width, float height) {
+    LN_REQUIRE_RUNTIME();
+    auto* d = resolveTyped<ln::ParticleEffectDesc>(desc);
+    if (!d) return LN_ERROR_INVALID_HANDLE;
+    if (rendererIndex >= d->renderers.size() || !(width > 0.0f) || !(height > 0.0f)) {
+        return LN_ERROR_INVALID_ARGUMENT;
+    }
+    d->renderers[rendererIndex].textureSize = {width, height};
+    return LN_OK;
+}
+
+LNResult LNParticleWorld_Create(const LNParticleWorldSettings* settings, LNHandle* outHandle) {
+    LN_REQUIRE_RUNTIME();
+    if (!settings || !outHandle) return LN_ERROR_INVALID_ARGUMENT;
+
+    auto result = ln::ParticleWorld::create(*settings);
+    if (!result) return toLNResult(result.error());
+    *outHandle = wrapObjectFromCreate(result->get());
+    return LN_OK;
+}
+
+LNResult LNParticleWorld_Submit(LNHandle world, const void* commands, uint32_t size) {
+    LN_REQUIRE_RUNTIME();
+    auto* pw = resolveTyped<ln::ParticleWorld>(world);
+    if (!pw) return LN_ERROR_INVALID_HANDLE;
+
+    auto result = pw->submit(commands, size);
+    if (!result) {
+        LN_LOG_ERROR("LNParticleWorld_Submit: %s", result.error().message.c_str());
+        return toLNResult(result.error());
+    }
+    return LN_OK;
+}
+
+LNResult LNParticleWorld_Update(LNHandle world, float elapsedSeconds) {
+    LN_REQUIRE_RUNTIME();
+    auto* pw = resolveTyped<ln::ParticleWorld>(world);
+    if (!pw) return LN_ERROR_INVALID_HANDLE;
+
+    pw->update(elapsedSeconds);
+    return LN_OK;
+}
+
+LNResult LNParticleWorld_GetSharedState(LNHandle world, const LNParticleWorldSharedState** outState) {
+    LN_REQUIRE_RUNTIME();
+    if (!outState) return LN_ERROR_INVALID_ARGUMENT;
+    auto* pw = resolveTyped<ln::ParticleWorld>(world);
+    if (!pw) return LN_ERROR_INVALID_HANDLE;
+
+    *outState = &pw->sharedState();
+    return LN_OK;
+}
+
+LNResult LNParticleWorld_GetStateHash(LNHandle world, uint32_t instance, uint32_t* outHash) {
+    LN_REQUIRE_RUNTIME();
+    if (!outHash) return LN_ERROR_INVALID_ARGUMENT;
+    auto* pw = resolveTyped<ln::ParticleWorld>(world);
+    if (!pw) return LN_ERROR_INVALID_HANDLE;
+
+    *outHash = pw->stateHash(instance);
     return LN_OK;
 }
 

@@ -31,6 +31,12 @@ const packageRoot = path.resolve(fileURLToPath(new URL("../../", import.meta.url
 const COMPILED_SHADER = fs.readFileSync(
     path.resolve(packageRoot, "../LuminoCore/shaders/Unlit.lcsh"));
 
+// パーティクルの決定論の検証に使う定義。GoogleTest (Test_Particle.cpp の LoadsFixtureFromLuminojs) と共有する。
+const PARTICLE_SAMPLE = JSON.parse(fs.readFileSync(
+    path.resolve(packageRoot, "../LuminoCore/test/assets/particle-sample.json"), "utf-8"));
+// ネイティブ (GoogleTest) で同じ手順を踏んだときの状態のハッシュ。変わったら両方を更新すること。
+const PARTICLE_SAMPLE_NATIVE_HASH = 0xbb31d46a;
+
 // 既知のピクセル値を持つ 2x2 PNG。上から下、左から右の順に並ぶ RGBA8。
 //   (0,0)=赤  (1,0)=緑
 //   (0,1)=青  (1,1)=白
@@ -69,7 +75,7 @@ test.beforeAll(async ({ browser }) => {
 
     await page.goto(server.baseURL + "/");
 
-    result = await page.evaluate(async ({ pngBytes, shaderBytes }) => {
+    result = await page.evaluate(async ({ pngBytes, shaderBytes, particleSample }) => {
         const res = {
             moduleLoaded: false,
             loadError: null,
@@ -82,6 +88,7 @@ test.beforeAll(async ({ browser }) => {
             profiler: { attempted: false },
             sharedShader: { attempted: false },
             deviceLost: { attempted: false },
+            particles: { attempted: false },
         };
 
         // WebGPU アダプタの有無を先に調べる (skip 判定に使う)。
@@ -409,8 +416,32 @@ test.beforeAll(async ({ browser }) => {
             }
         }
 
+        // 8. パーティクル (GPU 非依存)。ネイティブと同じシード・同じ手順で進めた状態のハッシュを求める。
+        if (res.initialize.ok) {
+            res.particles.attempted = true;
+            try {
+                const { ParticleEffectDesc, ParticleWorld, upgradeParticleEffect } =
+                    await import(location.origin + "/lib/luminojs.mjs");
+                const desc = ParticleEffectDesc.compile(upgradeParticleEffect(particleSample));
+                const world = new ParticleWorld({ maxParticles: 10000, maxInstances: 16, stepHz: 60 });
+                world.setCameraRect(0, -720, 1280, 720);
+                const fx = world.spawn(desc, { seed: 42 });
+                for (let i = 0; i < 120; i++) world.update(1 / 60);
+                res.particles = {
+                    attempted: true,
+                    ok: true,
+                    hash: world.getStateHash(fx) >>> 0,
+                    particleCount: fx.particleCount,
+                };
+                world.dispose();
+                desc.dispose();
+            } catch (e) {
+                res.particles = { attempted: true, ok: false, error: String(e && e.stack ? e.stack : e) };
+            }
+        }
+
         return res;
-    }, { pngBytes: Array.from(TEST_PNG), shaderBytes: Array.from(COMPILED_SHADER) });
+    }, { pngBytes: Array.from(TEST_PNG), shaderBytes: Array.from(COMPILED_SHADER), particleSample: PARTICLE_SAMPLE });
 
     await page.close();
 });
@@ -554,3 +585,10 @@ test("デバイスロスト後、フレームループを回すだけで自動�
 // (DrawSprite / DrawMesh / Capture 等の描画結果検証) は未対応。
 // 将来 headless での実描画が安定して確認できたら、RenderTarget への描画 +
 // ピクセル読み戻しによる最小の実描画スモークをここに追加する。
+
+test("パーティクルの状態がネイティブと同じシードで一致する (決定論)", () => {
+    expect(result.particles.attempted, "particles scenario not attempted").toBe(true);
+    expect(result.particles.error ?? null, "particles error").toBeNull();
+    expect(result.particles.particleCount).toBeGreaterThan(0);
+    expect(result.particles.hash).toBe(PARTICLE_SAMPLE_NATIVE_HASH);
+});

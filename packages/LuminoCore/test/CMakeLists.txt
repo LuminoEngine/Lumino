@@ -19,6 +19,7 @@ target_include_directories(
     ${CMAKE_CURRENT_SOURCE_DIR}/../../LuminoC/include
 )
 target_link_libraries(${PROJECT_NAME} PRIVATE LuminoCore GTest::gtest)
+target_compile_definitions(${PROJECT_NAME} PRIVATE LN_TEST_ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 if(LN_ENABLE_WEBGPU)
     target_copy_webgpu_binaries(${PROJECT_NAME})
 endif()

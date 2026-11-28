@@ -344,6 +344,18 @@ export const SIZEOF_MATRIX = 64;
 
 /** wasm メモリ上の `LNGraphicsProfiler` のバイトサイズ。 */
 export const SIZEOF_GRAPHICS_PROFILER = 24;
+
+/** wasm メモリ上の `LNParticleWorldSettings` のバイトサイズ。 */
+export const SIZEOF_PARTICLE_WORLD_SETTINGS = 12;
+// レイアウト: maxParticles(u32,0) maxInstances(u32,4) stepHz(f32,8)
+
+/** wasm メモリ上の `LNParticleInstanceState` のバイトサイズ。 */
+export const SIZEOF_PARTICLE_INSTANCE_STATE = 12;
+// レイアウト: instance(u32,0) particleCount(u32,4) flags(u32,8)
+
+/** wasm メモリ上の `LNParticleWorldSharedState` のバイトサイズ。 */
+export const SIZEOF_PARTICLE_WORLD_SHARED_STATE = 12;
+// レイアウト: instanceCount(u32,0) particleCount(u32,4) instances(ptr,8)
 // レイアウト: drawCallCount(i32,0) fps(f32,4) lastFrameTimeMs(f32,8)
 //         shaderPassCount(i32,12) materialCacheCount(i32,16) frameCount(u32,20)
 

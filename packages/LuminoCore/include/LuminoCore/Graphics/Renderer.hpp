@@ -191,6 +191,20 @@ public:
                     const Vector2& uvOffset, const Vector2& uvSize,
                     const Color& color);
 
+    /**
+     * パーティクルのインスタンスの描画器 1 つを描く描画コマンドを蓄積します。
+     * スプライトと同じくソートとバッチの対象で、粒は endRenderPass() 時に world から読み出して
+     * 四角形に展開します。world はレンダーパスの終わりまで生きている必要があります。
+     * @param material      この描画器に使う Material (テクスチャ・ブレンド・照明はここで決まる)
+     * @param zIndex        ソート優先度
+     * @param world         粒を持つ ParticleWorld
+     * @param instance      インスタンスのハンドル
+     * @param rendererIndex 定義の描画器のインデックス (全エミッタの描画器を順に並べたもの)
+     * @param transform     粒の空間からワールドへの変換
+     */
+    void drawParticles(Material* material, int32_t zIndex, ParticleWorld* world,
+                       uint32_t instance, uint32_t rendererIndex, const Matrix4x4& transform);
+
     // ---- Drawing (immediate) ----
 
     /**

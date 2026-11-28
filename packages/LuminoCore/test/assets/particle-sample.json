@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "name": { "ja": "雨 01", "en": "Rain 01" },
+  "seed": 1,
+  "prewarm": 2,
+  "params": [{ "name": "wind", "type": "vec2", "default": [0, 0] }],
+  "emitters": [
+    {
+      "id": "drops",
+      "capacity": 90,
+      "simulationSpace": "world",
+      "spawn": { "mode": "fill" },
+      "shape": { "type": "cameraRect", "region": "+y", "band": 1.0 },
+      "size": { "range": [0.07, 0.09] },
+      "velocity": { "x": { "const": 0 }, "y": { "range": [-600, -420] } },
+      "forces": [{ "type": "constant", "accel": [0, 0], "addParam": "wind" }],
+      "alphaOverLife": { "curve": { "over": "age", "keys": [[0, 0], [0.18, 1]] } },
+      "kill": { "outsideCamera": { "edges": ["-y"], "margin": 32 } },
+      "renderers": [
+        { "type": "sprite", "texture": "weathers/images/rain.png", "pivot": [0.5, 0.5], "blend": "normal", "lit": false, "align": "velocity" }
+      ]
+    },
+    {
+      "id": "splashes",
+      "capacity": 30,
+      "spawn": { "mode": "rate", "rate": 40 },
+      "shape": { "type": "cameraRect" },
+      "lifetime": { "range": [0, 0.5] },
+      "size": { "range": [0.5, 1.0], "source": "base" },
+      "rotation": { "range": [0, 360] },
+      "color": { "randomFromGradient": { "keys": [[0, "#ffffff"], [1, "#a0c0ffcc"]] } },
+      "velocityOverLife": { "x": { "rangeCurve": [{ "keys": [[0, 0], [1, 30]] }, { "keys": [[0, 0], [1, -30]] }] } },
+      "sway": { "axis": "x", "wave": "triangle", "amplitude": { "range": [2, 6] }, "period": { "range": [0.5, 1.0] } },
+      "sizeOverLife": { "curve": { "keys": [[0, 1], [1, 0.5]] } },
+      "colorOverLife": { "gradient": { "keys": [[0, "#ffffffff"], [1, "#ffffff00"]] } },
+      "renderers": [
+        { "type": "sprite", "blend": "add", "flipbook": { "cols": 2, "rows": 2, "mode": "lifetime" } }
+      ]
+    }
+  ]
+}

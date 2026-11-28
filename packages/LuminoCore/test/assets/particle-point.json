@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "emitters": [
+    {
+      "id": "point",
+      "capacity": 1,
+      "spawn": { "mode": "none" },
+      "shape": { "type": "point" },
+      "renderers": [{ "type": "sprite", "pivot": [0.5, 0.5] }]
+    }
+  ]
+}

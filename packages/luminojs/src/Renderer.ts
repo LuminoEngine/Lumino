@@ -3,6 +3,7 @@ import type { Camera } from "./Camera";
 import type { GraphicsContext } from "./GraphicsContext";
 import type { Material } from "./Material";
 import type { Mesh } from "./Mesh";
+import type { ParticleInstance } from "./ParticleWorld";
 import type { Matrix4x4 } from "./Matrix4x4";
 import { API, Runtime } from "./Runtime";
 import {
@@ -230,6 +231,37 @@ export class Renderer extends LuminoObject {
                 uvX, uvY, uvW, uvH,
                 colorR, colorG, colorB, colorA,
             ));
+    }
+
+    /**
+     * パーティクルのインスタンスの描画器 1 つを描く描画コマンドを内部バッファに蓄積する (バッチ処理)。
+     * `drawSprite` と同じく zIndex と呼び出し順でスプライトと並べ替えられ、粒は `endRenderPass()` 時に
+     * C++ 側で頂点に展開されます (粒の数によらず FFI は 1 回)。
+     *
+     * 四角形は粒の空間 (Y-Up) で組み立てられ、`transform` で描画先の空間へ移されます。
+     * `Camera.setOrthographic2D` (Y-Down) で描くときは、y と z を反転する行列を掛けてください。
+     * テクスチャ・ブレンド・照明は `material` で決まります。`instance.isRendererLit(rendererIndex)` と
+     * `desc.renderers[rendererIndex]` をもとに、描画器ごと・照明の ON/OFF ごとに Material を用意してください。
+     *
+     * @param material      この描画器に使う Material。
+     * @param instance      描くインスタンス。破棄済みなら何もしない。
+     * @param rendererIndex 描画器のインデックス (`desc.renderers` の位置)。
+     * @param zIndex        ソート優先度。
+     * @param transform     粒の空間から描画先の空間への変換。
+     */
+    drawParticles(
+        material: Material, instance: ParticleInstance, rendererIndex: number, zIndex: number, transform: Matrix4x4,
+    ): void {
+        if (!this._boundCtx) throw new Error("Renderer.drawParticles called outside of a render pass");
+        if (instance.destroyed) return;
+        material.ensure(this._boundCtx);
+        if (material.handle === 0) return;
+        const ptr = this._serializeMatrix(transform);
+        Runtime.safeCall(() =>
+            (API.LNRenderer_DrawParticles as (
+                r: number, mat: number, w: number, inst: number, ri: number, z: number, t: number,
+            ) => number)(
+                this._handle, material.handle, instance.world.handle, instance.handle, rendererIndex, zIndex, ptr));
     }
 
     /**

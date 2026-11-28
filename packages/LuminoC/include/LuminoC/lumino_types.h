@@ -193,6 +193,107 @@ typedef enum LNTextureFormat {
     LN_TEXTURE_FORMAT_RGBA32_FLOAT     = 10,
 } LNTextureFormat;
 
+//------------------------------------------------------------------------------
+// パーティクル型
+//------------------------------------------------------------------------------
+
+/**
+ * LNParticleWorld_Create に渡す設定。
+ */
+typedef struct LNParticleWorldSettings {
+    /** ワールド全体で同時に確保できる粒の数 (インスタンスごとのエミッタの capacity の合計)。 */
+    uint32_t maxParticles;
+    /** 同時に存在できるインスタンスの数 (最大 65535)。インスタンスのハンドルの下位 16bit はこの範囲のインデックスです。 */
+    uint32_t maxInstances;
+    /** 固定ステップの周波数 (Hz)。0 以下なら 60。 */
+    float stepHz;
+} LNParticleWorldSettings;
+
+/** LNParticleInstanceState::flags のビット。 */
+typedef enum LNParticleInstanceFlags {
+    /** インスタンスが生きている */
+    LN_PARTICLE_INSTANCE_ALIVE = 0x1,
+    /** 放出も粒も終わった (生きたまま。片付けるかはクライアントが決める) */
+    LN_PARTICLE_INSTANCE_FINISHED = 0x2,
+    /** Stop のあと粒が 0 になり、自動で破棄された */
+    LN_PARTICLE_INSTANCE_DESTROYED = 0x4,
+    /** ワールドの粒のプールが足りず、Spawn が失敗した */
+    LN_PARTICLE_INSTANCE_SPAWN_FAILED = 0x8,
+} LNParticleInstanceFlags;
+
+/**
+ * インスタンスの状態。LNParticleWorldSharedState::instances の要素です。
+ * 要素の位置は、インスタンスのハンドルの下位 16bit (インデックス) です。
+ */
+typedef struct LNParticleInstanceState {
+    /** このスロットを最後に使ったインスタンスのハンドル (0 は未使用)。 */
+    uint32_t instance;
+    /** 生きている粒の数。 */
+    uint32_t particleCount;
+    /** LNParticleInstanceFlags の組み合わせ。 */
+    uint32_t flags;
+} LNParticleInstanceState;
+
+/**
+ * ワールドの共有状態。WASM の線形メモリ上にあり、クライアントが FFI を介さずに直接読みます。
+ * 値は LNParticleWorld_Submit と LNParticleWorld_Update の呼び出しのたびに更新されます。
+ * instances の指す先は、ワールドが生きている間は動きません。
+ */
+typedef struct LNParticleWorldSharedState {
+    /** instances の要素数 (LNParticleWorldSettings::maxInstances と同じ)。 */
+    uint32_t instanceCount;
+    /** ワールド全体の生きている粒の数。 */
+    uint32_t particleCount;
+    /** インスタンスごとの状態の配列。 */
+    const LNParticleInstanceState* instances;
+} LNParticleWorldSharedState;
+
+/**
+ * LNParticleWorld_Submit に渡すコマンドの種類。
+ *
+ * コマンドバッファはリトルエンディアンで、[uint16 op][uint16 中身のバイト数][中身] を並べたものです。
+ * 中身は 4 バイト単位の uint32 / float の並びで、各コマンドの説明に順に記します。
+ * instance はクライアントが採番するハンドルで、下位 16bit がインデックス、上位 16bit が世代 (1 以上) です。
+ */
+typedef enum LNParticleCommand {
+    /** instance, desc (LNHandle), seed。インスタンスを作って再生します。 */
+    LN_PARTICLE_COMMAND_SPAWN = 1,
+    /** instance。即時に破棄します。 */
+    LN_PARTICLE_COMMAND_DESTROY = 2,
+    /** instance, emitterMask, on。放出を ON/OFF します。出ている粒は寿命まで残ります。 */
+    LN_PARTICLE_COMMAND_SET_EMITTING = 3,
+    /** instance, mode (LNParticleStopMode)。粒がなくなったら自動で破棄します。 */
+    LN_PARTICLE_COMMAND_STOP = 4,
+    /** instance, paused (0/1)。 */
+    LN_PARTICLE_COMMAND_SET_PAUSED = 5,
+    /** instance, timeScale (float)。 */
+    LN_PARTICLE_COMMAND_SET_TIME_SCALE = 6,
+    /** instance, scale (float)。実効の上限 = floor(capacity × scale)。1 を超える値は 1 とみなします。 */
+    LN_PARTICLE_COMMAND_SET_CAPACITY_SCALE = 7,
+    /** instance, scale (float)。spawn.rate に掛けます。 */
+    LN_PARTICLE_COMMAND_SET_RATE_SCALE = 8,
+    /** instance, r, g, b, a (float)。開始色に掛けます。 */
+    LN_PARTICLE_COMMAND_SET_TINT = 9,
+    /** instance, slot, x, y, z, w (float)。公開パラメータを設定します。 */
+    LN_PARTICLE_COMMAND_SET_PARAM = 10,
+    /** instance, posX, posY, posZ, rotX, rotY, rotZ, rotW, scaleX, scaleY, scaleZ (float)。エミッタの位置です。 */
+    LN_PARTICLE_COMMAND_SET_TRANSFORM = 11,
+    /** x, y, width, height (float)。ワールド全体のカメラ矩形です。(x, y) は左下 (Y-Up)。 */
+    LN_PARTICLE_COMMAND_SET_CAMERA_RECT = 12,
+    /** instance, seconds (float)。描画せずに指定秒数ぶん先に進めます。 */
+    LN_PARTICLE_COMMAND_PREWARM = 13,
+    /** instance, emitter, count。放出の設定によらず、次のステップで指定数を放出します。 */
+    LN_PARTICLE_COMMAND_EMIT = 14,
+} LNParticleCommand;
+
+/** LN_PARTICLE_COMMAND_STOP の mode。 */
+typedef enum LNParticleStopMode {
+    /** 放出を止め、出ている粒は寿命まで残します。 */
+    LN_PARTICLE_STOP_MODE_EMITTING = 0,
+    /** 放出を止め、粒をすぐに消します。 */
+    LN_PARTICLE_STOP_MODE_CLEAR = 1,
+} LNParticleStopMode;
+
 #ifdef __cplusplus
 } // extern "C"
 #endif // __cplusplus

@@ -11,6 +11,34 @@ export { Matrix4x4 } from "./Matrix4x4";
 export type { Vec3 } from "./Matrix4x4";
 export { LuminoObject } from "./LuminoObject";
 export { Logger } from "./Logger";
+export {
+    ParticleEffectDesc,
+    upgradeParticleEffect,
+    compileParticleEffect,
+    parseParticleColor,
+    PARTICLE_SCHEMA_VERSION,
+} from "./ParticleEffect";
+export type {
+    IParticleEffect,
+    IParticleEmitter,
+    IParticleSpawn,
+    IParticleShape,
+    IParticleForce,
+    IParticleSpriteRenderer,
+    IParticleParam,
+    IParticleCurve,
+    IParticleGradient,
+    ParticleScalarValue,
+    ParticleColorValue,
+    ParticleColor,
+    ParticleVec,
+    ParticleDirection,
+    ParticleRandomSource,
+    CompiledParticleEffect,
+    CompiledParticleRenderer,
+} from "./ParticleEffect";
+export { ParticleWorld, ParticleInstance } from "./ParticleWorld";
+export type { ParticleWorldSettings, ParticleLitMode } from "./ParticleWorld";
 export type { LogSink } from "./Logger";
 export {
     Result,

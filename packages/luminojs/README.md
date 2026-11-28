@@ -119,6 +119,43 @@ for (let i = 0; i < 8; i++) materials.push(Material.createFromShader(shader));
 console.log(ctx.getProfiler().shaderPassCount - before);  // 共有できていれば 0
 ```
 
+### パーティクル
+
+エフェクト 1 つを JSON (`IParticleEffect`) で定義し、`ParticleEffectDesc.compile` で C++ へ 1 回だけ送ります。
+シミュレーションと頂点の組み立ては C++ 側で行い、1 フレームの FFI は粒の数によらず
+`world.update()` の 2 回 (コマンドの Submit と Update) と、描画器ごとの `drawParticles` だけです。
+
+```ts
+import { ParticleEffectDesc, ParticleWorld, upgradeParticleEffect } from "luminojs";
+
+const desc = ParticleEffectDesc.compile(upgradeParticleEffect(json)); // 警告は Logger に出る
+desc.setTexture(0, texture);              // 粒の大きさ 1 = テクスチャのコマ 1 つ分
+
+const world = new ParticleWorld({ maxParticles: 20000, maxInstances: 256, stepHz: 60 });
+const fx = world.spawn(desc, { seed: 42 });
+fx.capacityScale = 0.6;
+fx.setParam("wind", [120, 0]);            // 名前からスロットへの解決は compile 時に済んでいる
+fx.prewarm(4);
+
+// 毎フレーム
+world.setCameraRect(x, y, w, h);          // shape: cameraRect / kill.outsideCamera が使う
+world.update(dt);                         // たまったコマンドを送ってから進める (FFI 2 回)
+renderer.drawParticles(material, fx, 0, zIndex, transform); // 描画器 1 つにつき FFI 1 回
+```
+
+- 座標系は Lumino の空間 (Y-Up の右手系)、角度は反時計回りが正です。`Camera.setOrthographic2D` (Y-Down) で
+  描くときは、`transform` に y と z を反転する行列 (`Matrix4x4.makeScale(1, -1, -1)` など) を掛けます。
+- テクスチャ・ブレンド・照明は描画時に渡す Material で決まり、C++ の定義は GPU リソースを持ちません。
+  `desc.renderers[i]` (texture / blend / lit / filter) と `fx.isRendererLit(i)` をもとに、
+  描画器ごと・照明の ON/OFF ごとに Material を用意してください。
+  定義の `blend: "normal"` は半透明の重ね合わせなので、Material は `BlendMode.Alpha` などにします
+  (`BlendMode.Normal` は不透明です)。
+- 粒の数 (`fx.particleCount`) と終了状態 (`fx.destroyed` / `fx.finished`) は、C++ が書いた共有状態を
+  `update()` のときに読みます (1 フレーム遅れ)。`stop()` のあと粒がなくなると自動で破棄されます。
+- 同じシードと同じ操作なら、ネイティブと WASM で同じ結果になります (乱数は状態を持たないハッシュ)。
+
+動作するサンプルは luminojs-examples の `particles` を参照してください。
+
 ## テスト
 
 実際にロードする WASM バイナリを検証するスモークテストがあります (Playwright + Chromium)。

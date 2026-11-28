@@ -5,7 +5,10 @@
 namespace ln {
 
 Object::~Object() {
-    CoreInstance::instance()->objectRegistry()->unregister(this);
+    // ランタイムを使わずに作ったオブジェクト (CPU だけのパーティクルの単体テストなど) は登録されていない。
+    if (auto* core = CoreInstance::instance()) {
+        core->objectRegistry()->unregister(this);
+    }
 }
 
 } // namespace ln

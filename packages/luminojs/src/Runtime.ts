@@ -14,6 +14,9 @@ import {
     SIZEOF_TRANSFORM,
     SIZEOF_MATRIX,
     SIZEOF_GRAPHICS_PROFILER,
+    SIZEOF_PARTICLE_WORLD_SETTINGS,
+    SIZEOF_PARTICLE_INSTANCE_STATE,
+    SIZEOF_PARTICLE_WORLD_SHARED_STATE,
 } from "./types";
 import { Logger } from "./Logger";
 
@@ -344,6 +347,16 @@ export class Runtime {
         API.LNRenderer_PushStencilMask = cw("LNRenderer_PushStencilMask", "number", ["number", "number", "number", "number"]);
         API.LNRenderer_PopStencilMask  = cw("LNRenderer_PopStencilMask",  "number", ["number"]);
         API.LNRenderer_SetScissorRect  = cw("LNRenderer_SetScissorRect",  "number", ["number", "number", "number", "number", "number"]);
+        API.LNRenderer_DrawParticles   = cw("LNRenderer_DrawParticles",   "number", ["number", "number", "number", "number", "number", "number", "number"]);
+
+        // Particle
+        API.LNParticleEffectDesc_CreateFromBinary = cw("LNParticleEffectDesc_CreateFromBinary", "number", ["number", "number", "number"]);
+        API.LNParticleEffectDesc_SetTextureSize   = cw("LNParticleEffectDesc_SetTextureSize",   "number", ["number", "number", "number", "number"]);
+        API.LNParticleWorld_Create         = cw("LNParticleWorld_Create",         "number", ["number", "number"]);
+        API.LNParticleWorld_Submit         = cw("LNParticleWorld_Submit",         "number", ["number", "number", "number"]);
+        API.LNParticleWorld_Update         = cw("LNParticleWorld_Update",         "number", ["number", "number"]);
+        API.LNParticleWorld_GetSharedState = cw("LNParticleWorld_GetSharedState", "number", ["number", "number"]);
+        API.LNParticleWorld_GetStateHash   = cw("LNParticleWorld_GetStateHash",   "number", ["number", "number", "number"]);
         // Texture
         API.LNTexture2D_CreateFromPixels    = cw("LNTexture2D_CreateFromPixels",    "number", ["number", "number", "number", "number", "number", "number", "number"]);
         API.LNTexture2D_WritePixels         = cw("LNTexture2D_WritePixels",         "number", ["number", "number", "number", "number", "number", "number", "number", "number"]);
@@ -411,6 +424,9 @@ export class Runtime {
             ["LNTransform",                  SIZEOF_TRANSFORM],
             ["LNMatrix",                     SIZEOF_MATRIX],
             ["LNGraphicsProfiler",           SIZEOF_GRAPHICS_PROFILER],
+            ["LNParticleWorldSettings",      SIZEOF_PARTICLE_WORLD_SETTINGS],
+            ["LNParticleInstanceState",      SIZEOF_PARTICLE_INSTANCE_STATE],
+            ["LNParticleWorldSharedState",   SIZEOF_PARTICLE_WORLD_SHARED_STATE],
         ];
 
         const getStructSize = API.LNDebug_GetStructSize as

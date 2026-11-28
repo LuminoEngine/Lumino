@@ -9,6 +9,7 @@ namespace ln {
 class GraphicsContext;
 class Renderer;
 class Material;
+class ParticleWorld;
 
 //------------------------------------------------------------------------------
 // DrawCommand
@@ -17,6 +18,8 @@ class Material;
 enum class DrawCommandType : uint8_t {
     Sprite,
     SubMesh,
+    /** パーティクルの描画器 1 つ。スプライトと同じグループで、粒の数だけ四角形に展開する。 */
+    Particles,
 };
 
 // 同一 zIndex 内の二次ソート方法。zIndex 自体は常に主キー (エンジンが指定するレイヤ/
@@ -68,9 +71,18 @@ struct DrawCommand {
         Transform transform;
     };
 
+    // --- Particles ---
+    struct ParticlesData {
+        ParticleWorld* world; // 非所有。レンダーパスの終わりまで生きている必要がある
+        uint32_t instance;
+        uint32_t rendererIndex;
+        Matrix4x4 transform;  // 粒の空間からワールドへの変換
+    };
+
     union {
         SpriteData  sprite;
         SubMeshData submesh;
+        ParticlesData particles;
     };
 
     // 64 ビット整数にパックしたソートキー
@@ -94,6 +106,10 @@ public:
                     const Vector2& size, const Vector2& pivot,
                     const Vector2& uvOffset, const Vector2& uvSize,
                     const Color& color);
+
+    // パーティクルのインスタンスの描画器 1 つを描く。粒は flush 時に ParticleWorld から読む。
+    void drawParticles(Material* material, int32_t zIndex, ParticleWorld* world,
+                       uint32_t instance, uint32_t rendererIndex, const Matrix4x4& transform);
 
     // 主 API: サブメッシュ粒度 (1 コマンド = 1 マテリアル)
     void drawSubMesh(Mesh* mesh, uint32_t submeshIndex, Material* material,
@@ -191,6 +207,7 @@ private:
     BatchProcessor() = default;
 
     Result<void> flushSpriteGroup(Renderer* renderer, const DrawCommand* begin, uint32_t count);
+    static void writeSpriteQuad(const DrawCommand::SpriteData& sprite, bool layout2D, Vertex* out);
     Result<void> flushSubMeshGroup(Renderer* renderer, const DrawCommand* begin, uint32_t count);
 
     // フレームごとのスプライト DynamicMesh のバンプアロケータ (フラッシュごとに 1 スロット)。
@@ -200,6 +217,7 @@ private:
     std::vector<Vertex>  m_vertexStaging;
     std::vector<uint32_t>     m_indexStaging;
     std::vector<SubMesh> m_submeshStaging;
+    std::vector<Material*> m_materialStaging;
 
     GraphicsContext* m_ctx = nullptr;
 };

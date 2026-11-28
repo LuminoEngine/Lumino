@@ -1344,6 +1344,147 @@ extern LUMINO_API LNResult LNRenderer_SetScissorRect(
     int32_t width, int32_t height
 );
 
+/**
+ * パーティクルのインスタンスの描画器 1 つを描く描画コマンドを内部コマンドバッファに蓄積します。
+ * LNRenderer_DrawSprite と同じくソートとバッチの対象で、zIndex と呼び出し順でスプライトと並べ替えられます。
+ * 粒は LNRenderer_EndRenderPass 時にワールドから読み出し、C++ 側で頂点に展開します (粒の数によらず FFI は 1 回)。
+ * 連続する同じ Material の描画はまとめて 1 回のドローコールになります。
+ *
+ * 四角形は粒の空間 (Y-Up) で組み立て、transform で描画先の空間へ移します。
+ * Y-Down の 2D カメラ (LNCamera_SetOrthographic2D) で描くときは、y と z を反転する行列を掛けてください。
+ * テクスチャ・ブレンド・照明の有無は material で決まります。描画器ごと・照明の ON/OFF ごとに Material を用意してください。
+ * world は LNRenderer_EndRenderPass まで解放しないでください。
+ *
+ * @param[in] renderer      Renderer のハンドル
+ * @param[in] material      マテリアルのハンドル
+ * @param[in] world         LNParticleWorld のハンドル
+ * @param[in] instance      インスタンスのハンドル (クライアントが採番したもの)
+ * @param[in] rendererIndex 定義の描画器のインデックス (全エミッタの renderers を順に並べたもの)
+ * @param[in] zIndex        ソート優先度
+ * @param[in] transform     LNMatrix へのポインタ (NULL で単位行列)。粒の空間から描画先の空間への変換。
+ */
+extern LUMINO_API LNResult LNRenderer_DrawParticles(
+    LNHandle renderer,
+    LNHandle material,
+    LNHandle world,
+    uint32_t instance,
+    uint32_t rendererIndex,
+    int32_t zIndex,
+    const LNMatrix* transform
+);
+
+//------------------------------------------------------------------------------
+// LNParticleEffectDesc
+//
+// パーティクルエフェクトの定義です。GPU リソースは持ちません。
+// 定義の原本 (JSON) の検証・既定値の補完・バイナリへの変換はバインディング (luminojs) が行います。
+// 座標系は Lumino の空間 (Y-Up の右手系)、角度は反時計回りが正です。
+//------------------------------------------------------------------------------
+
+/**
+ * バイナリからパーティクルエフェクトの定義を作成します。
+ * バイナリは luminojs の compileParticleEffect が出力したものです。
+ *
+ * @param[in]  data      バイナリの先頭
+ * @param[in]  size      バイナリのバイト数
+ * @param[out] outHandle 作成した定義のハンドル。LNObject_Release で解放してください。
+ * @return 形式が正しくない場合は LN_ERROR_INVALID_ARGUMENT、バージョンが未対応なら LN_ERROR_NOT_SUPPORTED。
+ */
+extern LUMINO_API LNResult LNParticleEffectDesc_CreateFromBinary(
+    const void* data,
+    uint32_t size,
+    LNHandle* outHandle
+);
+
+/**
+ * 描画器が使うテクスチャの大きさ (px) を設定します。
+ * 粒の大きさ 1 は、テクスチャのコマ 1 つ分 (flipbook なら幅 / cols, 高さ / rows) です。
+ * 設定しなければ 1 x 1 です。
+ *
+ * @param[in] desc          定義のハンドル
+ * @param[in] rendererIndex 描画器のインデックス
+ * @param[in] width,height  テクスチャの大きさ (px)
+ */
+extern LUMINO_API LNResult LNParticleEffectDesc_SetTextureSize(
+    LNHandle desc,
+    uint32_t rendererIndex,
+    float width,
+    float height
+);
+
+//------------------------------------------------------------------------------
+// LNParticleWorld
+//
+// パーティクルのインスタンスを固定容量で管理し、固定ステップでシミュレーションします。
+// 1 フレームの FFI は LNParticleWorld_Submit と LNParticleWorld_Update の 2 回と、
+// 描画器ごとの LNRenderer_DrawParticles だけです。インスタンスの生成や設定はすべて
+// コマンドバッファ (LNParticleCommand) で送ります。
+//------------------------------------------------------------------------------
+
+/**
+ * パーティクルのワールドを作成します。
+ *
+ * @param[in]  settings  設定
+ * @param[out] outHandle 作成したワールドのハンドル。LNObject_Release で解放してください。
+ */
+extern LUMINO_API LNResult LNParticleWorld_Create(
+    const LNParticleWorldSettings* settings,
+    LNHandle* outHandle
+);
+
+/**
+ * コマンドバッファを処理します。形式は LNParticleCommand を参照してください。
+ * 破棄済みのインスタンスへのコマンドは無視します。
+ *
+ * @param[in] world    ワールドのハンドル
+ * @param[in] commands コマンドバッファの先頭
+ * @param[in] size     コマンドバッファのバイト数
+ * @return 形式が正しくない場合は LN_ERROR_INVALID_ARGUMENT (そのコマンドより前は処理済み)。
+ */
+extern LUMINO_API LNResult LNParticleWorld_Submit(
+    LNHandle world,
+    const void* commands,
+    uint32_t size
+);
+
+/**
+ * 経過秒数を渡してシミュレーションを進めます。
+ * 渡された秒数をためて固定ステップの倍数だけ進め、余りは描画時の位置の補間に使います。
+ * 1 回で進めるのは最大 4 ステップで、それ以上の遅れは捨てます。
+ *
+ * @param[in] world          ワールドのハンドル
+ * @param[in] elapsedSeconds 前回からの経過秒数
+ */
+extern LUMINO_API LNResult LNParticleWorld_Update(
+    LNHandle world,
+    float elapsedSeconds
+);
+
+/**
+ * ワールドの共有状態を取得します。指す先はワールドが生きている間有効で、内容は Submit / Update のたびに更新されます。
+ *
+ * @param[in]  world    ワールドのハンドル
+ * @param[out] outState 共有状態へのポインタ
+ */
+extern LUMINO_API LNResult LNParticleWorld_GetSharedState(
+    LNHandle world,
+    const LNParticleWorldSharedState** outState
+);
+
+/**
+ * インスタンスの状態のハッシュを取得します。位置を 1/1024 px に量子化してから求めます。
+ * 同じシード・同じコマンド列で、ネイティブと WASM の結果が一致するかを確かめるためのものです。
+ *
+ * @param[in]  world    ワールドのハンドル
+ * @param[in]  instance インスタンスのハンドル
+ * @param[out] outHash  ハッシュ (インスタンスが無ければ 0)
+ */
+extern LUMINO_API LNResult LNParticleWorld_GetStateHash(
+    LNHandle world,
+    uint32_t instance,
+    uint32_t* outHash
+);
+
 //------------------------------------------------------------------------------
 // LNDebug
 //------------------------------------------------------------------------------
