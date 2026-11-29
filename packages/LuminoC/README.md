@@ -1,4 +1,4 @@
-# LuminoC
+﻿# LuminoC
 
 Lumino の C API (FFI 境界) を提供するパッケージです。ネイティブ (C/C++) からも、`luminojs` などの言語バインディングからも、Lumino のすべての機能はこの C API を経由して利用します。
 
@@ -37,3 +37,4 @@ Lumino のオブジェクトは `LNHandle` で参照します。上位16bitが�
 | [CustomShader](examples/CustomShader/Main.cpp) | コンパイル済みシェーダ (`.lcsh`) から Material を作成 |
 | [RenderTargets](examples/RenderTargets/Main.cpp) | 複数のレンダーターゲットテクスチャへの描画 |
 | [SSR](examples/SSR/Main.cpp) | マルチパスのスクリーンスペースリフレクション |
+| [Particles](examples/Particles/Main.cpp) | ハードコードした設定による焚火、爆発、幻想的な粒子、雨、雪 ([実行方法](examples/Particles/README.md)) |

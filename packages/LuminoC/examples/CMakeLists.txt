@@ -20,4 +20,5 @@ add_subdirectory(BatchRendering)
 add_subdirectory(CustomShader)
 add_subdirectory(RenderTargets)
 add_subdirectory(SSR)
+add_subdirectory(Particles)
 
