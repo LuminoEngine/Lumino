@@ -6,14 +6,14 @@
 
 namespace ln {
 
-/** マテリアルに対応付けられた、メッシュのインデックスバッファの部分範囲。 */
+/** マテリアルに対応付けられた、インデックスバッファの部分範囲です。 */
 struct SubMesh {
     uint32_t indexOffset = 0;
     uint32_t indexCount = 0;
     uint32_t materialIndex = 0;
 };
 
-/** 頂点/インデックスの GPU バッファとサブメッシュの範囲を持つメッシュ。 */
+/** 頂点/インデックスの GPU バッファとサブメッシュの範囲を持つメッシュです。 */
 class Mesh : public Object {
 public:
     /** CPU 側のデータからメッシュを作成し、GPU へアップロードします。 */
@@ -24,20 +24,20 @@ public:
         const std::vector<SubMesh>& submeshes,
         rhi::PrimitiveTopology topology = rhi::PrimitiveTopology::TriangleList);
 
-    /** フレームごとの CPU 更新用に、ホストから見えるバッファを持つ動的メッシュを作成します。 */
+    /** CPU から毎フレーム更新できる動的メッシュを作成します。 */
     static Result<Ref<Mesh>> createDynamic(
         rhi::Device* device,
         uint32_t maxVertexCount,
         uint32_t maxIndexCount,
         rhi::PrimitiveTopology topology = rhi::PrimitiveTopology::TriangleList);
 
-    /** 頂点データを更新します (動的メッシュでのみ有効)。 */
+    /** 頂点データを更新します。(動的メッシュでのみ有効) */
     Result<void> updateVertices(uint32_t firstVertex, const Vertex* vertices, uint32_t count);
 
-    /** インデックスデータを更新します (動的メッシュでのみ有効)。 */
+    /** インデックスデータを更新します。(動的メッシュでのみ有効) */
     Result<void> updateIndices(uint32_t firstIndex, const uint32_t* indices, uint32_t count);
 
-    /** サブメッシュ配列を置き換え、それに合わせてマテリアルスロットをリサイズします。 */
+    /** サブメッシュ配列を置き換え、マテリアルスロットをリサイズします。 */
     void setSubmeshes(const SubMesh* submeshes, uint32_t count);
 
     rhi::Buffer* vertexBuffer() const { return m_vertexBuffer.get(); }
@@ -45,7 +45,7 @@ public:
     const std::vector<SubMesh>& submeshes() const { return m_submeshes; }
     rhi::PrimitiveTopology topology() const { return m_topology; }
 
-    /** このメッシュのマテリアルスロット。サブメッシュで使われる materialIndex ごとに 1 つ。 */
+    /** マテリアルスロットを取得します。(materialIndex ごとに 1 つ) */
     std::vector<Ref<Material>>& materials() { return m_materials; }
     const std::vector<Ref<Material>>& materials() const { return m_materials; }
 

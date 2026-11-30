@@ -16,16 +16,15 @@ function getSampleInputs(): Record<string, string> {
   return inputs;
 }
 
-// TypeScript ソースファイルを変換せずそのまま配信するプラグイン。
-// サンプルビューアが元のソース (コメントなどを含む) を表示できるようにする。
+// TypeScript ソースファイルを変換せずそのまま配信するプラグイン (サンプルビューアで元のソースを表示するため)
 function rawSourcePlugin() {
   const srcDir = resolve(__dirname, "src");
   return {
     name: "raw-source",
     configureServer(server: any) {
       server.middlewares.use((req: any, res: any, next: any) => {
-        // /src/<id>/main.ts?raw-source 形式のリクエストに一致させる (クエリパラメータで
-        // ソース表示用の fetch とモジュールスクリプトとしての import を区別する)
+        // /src/<id>/main.ts?raw-source 形式のリクエストに一致させる
+        // クエリパラメータでソース表示用の fetch とモジュールとしての import を区別する
         const m = req.url?.match(/^\/src\/([^/]+)\/main\.ts\?.*raw-source/);
         if (!m) return next();
         const filePath = resolve(srcDir, m[1], "main.ts");

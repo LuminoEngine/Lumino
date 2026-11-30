@@ -1,7 +1,7 @@
 // HelloTexture サンドボックス
 //
-// PNG テクスチャをロードし、Unlit マテリアルで四角形メッシュに描画する。
-// packages/LuminoC/examples/HelloTexture/Main.cpp と同等。
+// PNG テクスチャをロードし、Unlit マテリアルで四角形メッシュに描画する
+// packages/LuminoC/examples/HelloTexture/Main.cpp と同等
 
 import {
     Runtime,
@@ -23,7 +23,7 @@ function appendLog(line) {
 }
 
 try {
-    // 1. WASM モジュールをロードする
+    // 1. WASM モジュールのロード
     await Runtime.initialize({
         wasmPath: "../lib/LuminoC.wasm",
         print:    (t) => appendLog("[stdout] " + t),
@@ -32,25 +32,25 @@ try {
     appendLog("Runtime initialized.");
     appendLog("Build timestamp: " + Runtime.getBuildTimestamp());
 
-    // 2. Lumino インスタンスを初期化する (WebGPU デバイスが作成される)
+    // 2. Lumino インスタンスの初期化 (WebGPU デバイスが作成される)
     await Instance.initialize({ preferredBackend: GraphicsBackend.WebGPU });
     appendLog("Instance initialized.");
 
-    // 3. canvas から Window を作成する
+    // 3. canvas から Window を作成
     const win = await Window.createFromCanvas("#my_canvas", 1280, 720);
     const ctx = win.getGraphicsContext();
     appendLog("Window + GraphicsContext created.");
 
-    // 4. テクスチャをロードする
+    // 4. テクスチャのロード
     const texture = await Texture.loadFromURL(ctx, "./assets/picture1.png");
     appendLog("Texture loaded.");
 
-    // 5. テクスチャ付きの Unlit マテリアルを作成する
+    // 5. テクスチャ付きの Unlit マテリアルを作成
     const material = Material.createUnlit(ctx);
     material.setMainTexture(texture);
     appendLog("Material created.");
 
-    // 6. 四角形メッシュを作成する (頂点 4 つ、インデックス 6 つ、CCW ワインディング)
+    // 6. 四角形メッシュを作成 (CCW)
     //   v0(-0.5, 0.5) --- v1(0.5, 0.5)
     //      |           /      |
     //   v2(-0.5,-0.5) --- v3(0.5,-0.5)
@@ -64,7 +64,7 @@ try {
     mesh.setMaterial(0, material);
     appendLog("Mesh created.");
 
-    // 7. 透視投影カメラを作成する
+    // 7. 透視投影カメラを作成
     const camera = Camera.create();
     camera.setPerspective(60 * Math.PI / 180, 1280 / 720, 0.1, 100);
     camera.setLookAt(0, 0, 3, 0, 0, 0, 0, 1, 0);

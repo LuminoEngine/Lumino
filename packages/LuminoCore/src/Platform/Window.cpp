@@ -16,10 +16,10 @@
 
 namespace ln::platform {
 
-// ─── Impl ───
+// Impl
 struct PlatformWindow::Impl {
 #if defined(__EMSCRIPTEN__)
-    // Web: 紐づく canvas の CSS セレクタ (例: "#my_canvas") だけを保持する。
+    // Web: 紐づく canvas の CSS セレクタだけを保持する
     std::string canvasSelector;
 #else
     GLFWwindow* window = nullptr;
@@ -45,12 +45,12 @@ Result<Ref<PlatformWindow>> PlatformWindow::create(
     const WindowDesc& desc,
     const ln::GraphicsContextDesc& gfxDesc) {
 
-    // Web では canvas は HTML 側で用意済み。selector を保持するだけ。
+    // Web では canvas は HTML 側で用意済みなので、selector を保持するだけ
     auto win = Ref<PlatformWindow>::adopt(new PlatformWindow());
     win->m_impl = new Impl();
     win->m_impl->canvasSelector = desc.canvasSelector;
 
-    // GraphicsContext を canvas から作成する。
+    // GraphicsContext を canvas から作成
     auto ctxResult = ln::GraphicsContext::createForCanvas(
         module, desc.canvasSelector, desc.width, desc.height, gfxDesc);
     if (!ctxResult) return LN_FORWARD_ERROR(ctxResult);
@@ -60,7 +60,7 @@ Result<Ref<PlatformWindow>> PlatformWindow::create(
 }
 
 bool PlatformWindow::processEvents() {
-    // ブラウザ側で requestAnimationFrame が回るため no-op。終了は JS 側で表現する。
+    // ブラウザ側で requestAnimationFrame が回るため何もしない (終了は JS 側で扱う)
     return true;
 }
 
@@ -91,7 +91,7 @@ Result<Ref<PlatformWindow>> PlatformWindow::create(
     auto win = Ref<PlatformWindow>::adopt(new PlatformWindow());
     win->m_impl = new Impl();
 
-    // GLFW は CoreInstance で初期化済み。
+    // GLFW は CoreInstance で初期化済み
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
     glfwWindowHint(GLFW_RESIZABLE, desc.resizable ? GLFW_TRUE : GLFW_FALSE);
     win->m_impl->window = glfwCreateWindow(

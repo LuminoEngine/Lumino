@@ -4,14 +4,10 @@ import type { ResidentResource } from "./ResidencyManager";
 import { API, Runtime } from "./Runtime";
 
 /**
- * コンパイル済みシェーダ (.lcsh) から構築した GPU シェーダモジュールと
- * パイプラインレイアウトを保持する共有オブジェクト。
+ * コンパイル済みシェーダ (.lcsh) から構築した GPU シェーダモジュールとパイプラインレイアウトを保持する共有オブジェクトです。
  *
- * `Material.createFromShader` で作った Material はこれらを共有するため、
- * 同一シェーダの Material を何個作っても GPU リソースは増えません。
- * 1 フレーム内で異なるパラメータを使いたい場合 (`Material` のパラメータの後勝ちを参照) や、
- * テクスチャごとに Material を分けたい場合は、Shader を 1 つ作って
- * そこから Material を量産してください。
+ * `Material.createFromShader` で作った Material はこれらを共有します。
+ * 同一 Shader から Material を何個作っても GPU リソースは増えません。
  *
  * ```ts
  * const shader = Shader.createFromCompiledShader(bloomShaderData);
@@ -19,11 +15,10 @@ import { API, Runtime } from "./Runtime";
  * const passB = Material.createFromShader(shader);  // モジュールは共有される
  * ```
  *
- * 共有できているかは `GraphicsContext.getProfiler().shaderPassCount` で計測できます
- * (Material を増やしてもこの値が増えなければ共有されています)。
+ * 共有できているかは `GraphicsContext.getProfiler().shaderPassCount` で確認できます。
  *
- * GPU 側の生成は最初に使う Material の描画時まで遅延されます。バイナリは JS 側に
- * 保持しているため、Residency 管理による解放やデバイスロストの後も自動で再生成されます。
+ * GPU 側のリソースは最初に使う Material の描画時に作成されます。
+ * バイナリは JS 側に保持しているため、Residency 管理による解放やデバイスロストの後も再生成されます。
  */
 export class Shader extends LuminoObject implements ResidentResource {
     private _data: Uint8Array;
@@ -37,7 +32,7 @@ export class Shader extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * コンパイル済みシェーダバイナリ (.lcsh) からシェーダを作成します。GPU 側生成は遅延。
+     * コンパイル済みシェーダバイナリ (.lcsh) からシェーダを作成します。(GPU 側リソースは最初の描画時に作成)
      * @param data コンパイル済みシェーダのバイナリデータ
      */
     static createFromCompiledShader(data: Uint8Array): Shader {
@@ -53,7 +48,7 @@ export class Shader extends LuminoObject implements ResidentResource {
 
     /**
      * @internal Material.ensure から呼び出されます。
-     * 初回使用時に C++ Shader を生成します。
+     * 初回使用時に C++ Shader を作成します。
      */
     ensure(ctx: GraphicsContext): void {
         if (this._handle === 0) {
@@ -76,11 +71,9 @@ export class Shader extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * @internal GPU シェーダを解放します。次の ensure() で再生成されます。
+     * @internal GPU シェーダを解放します。(次の ensure() で再生成される)
      *
-     * この Shader から作られた Material は ShaderPass を参照し続けるため、
-     * 解放後も描画は継続できます。Material 側も同じ閾値で evict されるため、
-     * 再生成後は再び同じモジュールを共有します。
+     * この Shader から作られた Material は ShaderPass を参照し続けるため、解放後も描画は継続できます。
      */
     evict(): void {
         if (this._handle === 0) return;

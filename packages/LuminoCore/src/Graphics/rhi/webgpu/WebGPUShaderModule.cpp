@@ -21,8 +21,7 @@ VoidResult WebGPUShaderModule::init(WebGPUDevice* device, const ShaderModuleDesc
     wgslSource.code.data = reinterpret_cast<const char*>(desc.code);
     wgslSource.code.length = desc.codeSizeBytes;
 
-    // ラベルは WebGPU のエラーメッセージ (`[Invalid ShaderModule "..."]`) に現れるため、
-    // どのシェーダのどのエントリポイントなのかが分かる名前を入れる。
+    // ラベルは WebGPU のエラーメッセージ (`[Invalid ShaderModule "..."]`) に現れる
     m_debugName = desc.debugName.empty() ? std::string("LuminoShaderModule") : desc.debugName;
 
     WGPUShaderModuleDescriptor moduleDesc = {};

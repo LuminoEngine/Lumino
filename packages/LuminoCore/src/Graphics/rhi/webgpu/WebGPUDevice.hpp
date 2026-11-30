@@ -6,22 +6,26 @@
 
 namespace ln::rhi::webgpu {
 
-// ------ WebGPUDevice ----------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGPUDevice
 
 class WebGPUDevice final : public Device {
 public:
     WebGPUDevice();
 
-    /** ブロッキング初期化。initAsyncBegin + pumpAsyncInit の完了待ちループ。
-        Web では ASYNCIFY (emscripten_sleep) を使うため、ASYNCIFY 済みの
-        エントリポイント (LNInstance_Initialize) からのみ呼び出せる。 */
+    /**
+     * ブロッキングで初期化します。(initAsyncBegin + pumpAsyncInit の完了待ちループ)
+     * Web では ASYNCIFY を使うため、ASYNCIFY 済みのエントリポイント (LNInstance_Initialize) からのみ呼び出せます。
+     */
     VoidResult init(const DeviceDesc& desc);
 
-    /** 非ブロッキング初期化を開始する (インスタンス作成 + アダプタ要求)。
-        以後 pumpAsyncInit() で進行させる。デバイスロスト自動復旧用。 */
+    /**
+     * 非ブロッキング初期化 (インスタンス作成 + アダプタ要求) を開始します。(デバイスロスト自動復旧用)
+     * 以後 pumpAsyncInit() で進行させます。
+     */
     VoidResult initAsyncBegin(const DeviceDesc& desc);
 
-    /** 非ブロッキング初期化を 1 ステップ進める。 */
+    /** 非ブロッキング初期化を 1 ステップ進めます。 */
     AsyncInitStatus pumpAsyncInit() override;
 
     // RHI インターフェース
@@ -49,8 +53,7 @@ public:
     WGPUDevice wgpuDevice() const { return m_device; }
     WGPUQueue wgpuQueue() const { return m_queue; }
 
-    /** デバイスロストコールバックから参照する。擬似ロスト (deep) 中は
-        Destroyed 理由のコールバックもロスト扱いにするためのフラグ。 */
+    /** 擬似ロスト (deep) 中かどうかを取得します。(Destroyed 理由のコールバックもロスト扱いにするため) */
     bool isSimulatingDeviceLost() const { return m_simulatingDeviceLost; }
 
 private:
@@ -59,7 +62,7 @@ private:
         WGPUAdapter adapter;
     };
 
-    /** 非ブロッキング初期化の進行フェーズ。 */
+    /** 非ブロッキング初期化の進行フェーズ */
     enum class InitPhase {
         NotStarted,
         WaitingAdapter,
@@ -68,7 +71,7 @@ private:
         Failed,
     };
 
-    /** デバイス要求コールバックの結果格納先。非同期完了に備えメンバで保持する。 */
+    /** デバイス要求コールバックの結果格納先 (非同期完了に備えメンバで保持する) */
     struct DeviceRequest {
         WGPUDevice device = nullptr;
         WGPURequestDeviceStatus status = {};
@@ -77,22 +80,19 @@ private:
 
     void finalize() override;
 
-    /** アダプタ確定後にデバイスを要求する (pumpAsyncInit の一部)。 */
+    /** アダプタ確定後にデバイスを要求します。(pumpAsyncInit の一部) */
     void requestDeviceFromAdapter();
 
     /**
-     * キャプチャされなかったエラーを (間引きつつ) ログ出力する。
-     *
-     * 無効なパイプラインは描画のたびに同じエラーを報告するため、そのまま出力すると
-     * 毎フレーム同じ行が流れて最初の原因がログから埋もれてしまう。
-     * そのため同一メッセージは先頭 kMaxLogPerMessage 件までに制限する。
+     * キャプチャされなかったエラーを間引きつつログ出力します。
+     * 最初の原因が埋もれないよう、同一メッセージは先頭 kMaxLogPerMessage 件までに制限します。
      */
     void logUncapturedError(WGPUErrorType type, const std::string& message);
 
-    /** 同一メッセージをログ出力する上限。これを超えた分は抑制する。 */
+    /** 同一メッセージをログ出力する上限 */
     static constexpr uint32_t kMaxLogPerMessage = 3;
 
-    /** 種類の異なるメッセージを記録する上限 (メモリの無制限な増加を防ぐ)。 */
+    /** 種類の異なるメッセージを記録する上限 */
     static constexpr size_t kMaxTrackedMessages = 64;
 
     WGPUInstance m_instance = nullptr;
@@ -104,7 +104,7 @@ private:
     DeviceRequest m_deviceReq;
     bool m_simulatingDeviceLost = false;
 
-    /** キャプチャされなかったエラーのメッセージごとの発生回数。 */
+    /** キャプチャされなかったエラーのメッセージごとの発生回数 */
     std::unordered_map<std::string, uint32_t> m_uncapturedErrorCounts;
 
 #ifdef _WIN32

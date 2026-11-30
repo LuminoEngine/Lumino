@@ -3,9 +3,6 @@
  *
  * ForwardRenderer でプロシージャルメッシュを描画する。
  * Camera, Material, Mesh, ForwardRenderer の動作確認。
- *
- * PlatformWindow でウィンドウを作成し、
- * window->graphicsContext() で Device + SwapChain + DepthBuffer を取得する。
  */
 
 #include <LuminoCore/CoreInstance.hpp>
@@ -28,7 +25,7 @@ using namespace ln;
 using namespace ln::rhi;
 using namespace ln::platform;
 
-/// 単位キューブのメッシュを生成する (頂点 24 個、インデックス 36 個)。
+/// 単位キューブのメッシュを生成します。(頂点 24 個、インデックス 36 個)
 static Result<Ref<Mesh>> createCubeMesh(Device* device) {
     std::vector<Vertex> verts;
     std::vector<uint32_t> indices;

@@ -8,7 +8,8 @@
 
 namespace ln {
 
-// ------ Material ------------------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// Material
 
 Material::Material()
     : Object()
@@ -46,8 +47,8 @@ void Material::setFloat(const std::string& name, float value) {
 }
 
 void Material::setMatrix(const std::string& name, const float* values) {
-    // Renderer が ln_ViewProjection へ書くのと同じく、列優先の 16 要素を並べ替えずにコピーする。
-    // シェーダは列優先レイアウトでコンパイルされるので、全バックエンドで同じ解釈になる。
+    // ln_ViewProjection と同じく、列優先の 16 要素を並べ替えずにコピーする
+    // シェーダは列優先レイアウトでコンパイルされるので、全バックエンドで同じ解釈になる
     int offset = findMemberOffset(name);
     if (offset < 0 || static_cast<size_t>(offset) + sizeof(float) * 16 > m_paramBuffer.size()) return;
     std::memcpy(m_paramBuffer.data() + offset, values, sizeof(float) * 16);
@@ -56,18 +57,8 @@ void Material::setMatrix(const std::string& name, const float* values) {
 
 void Material::setColor(const Color& color) {
     m_baseColor = color;
-    // $Global スコープで名前付けされた CB メンバ内の "color" フィールドに書き込む。
-    // 組み込みシェーダでは CB は u_params で、レイアウトは { float4 color; ... }。
-    // color フィールドは CB 内のオフセット 0 にあり、CB 自体は "u_params" メンバの
-    // オフセット + 0 (color フィールド) の位置にある。
-    // $Global CB はベアな uniform と明示的な CB の両方をパックするため、u_params の
-    // オフセットは $Global バッファ内で CB データが始まる位置を表す。
-    // ただし ConstantBuffer<MaterialParams> の場合、CB は別のバインディングになる。
-    // 現在のレイアウトでは、暗黙の $Global CB (binding 0) と明示的な u_params CB
-    // (binding 1) がある。materialParamBufferSize は $Material ブロック内の
-    // *最初の* ConstantBuffer から得られる。
-    // 単純化のため、色をバッファの先頭 16 バイトとしてそのまま書き込む。
-    // BasicLit の MaterialParams が float4 color から始まるので、これで動作する。
+    // 単純化のため、色をバッファの先頭 16 バイトにそのまま書き込む
+    // 組み込みシェーダの MaterialParams は float4 color から始まる
     if (m_paramBuffer.size() >= sizeof(float) * 4) {
         float rgba[4] = { color.r, color.g, color.b, color.a };
         std::memcpy(m_paramBuffer.data(), rgba, sizeof(rgba));
@@ -76,7 +67,7 @@ void Material::setColor(const Color& color) {
 }
 
 void Material::setSpecular(const Color& color, float shininess) {
-    // オフセット 16 (float4 color の後) の "specular" フィールドに書き込む
+    // オフセット 16 (float4 color の後) の "specular" に書き込む
     if (m_paramBuffer.size() >= sizeof(float) * 8) {
         float spec[4] = { color.r, color.g, color.b, shininess };
         std::memcpy(m_paramBuffer.data() + sizeof(float) * 4, spec, sizeof(spec));
@@ -85,8 +76,7 @@ void Material::setSpecular(const Color& color, float shininess) {
 }
 
 void Material::setTexture(rhi::Texture* texture) {
-    // 同じテクスチャの再設定でバージョンを進めない。Renderer 側は bindingVersion が
-    // 動いたら BindGroup を捨てるだけなので、ここで弾かないと無駄な再生成になる。
+    // 同じテクスチャの再設定ではバージョンを進めない (BindGroup の無駄な再生成を防ぐ)
     rhi::Texture* newTexture =
         texture ? texture : CoreInstance::instance()->graphicsModule()->whiteTexture().get();
     if (m_baseTexture.get() == newTexture) return;
@@ -129,8 +119,7 @@ void Material::addDestroyCallback(DestroyCallback callback) {
 }
 
 void Material::finalize() {
-    // デストラクタではなく finalize で通知する。ここではまだメンバ (m_shaderPasses 等)
-    // が生きているため、コールバック側が Material の情報を読んでも安全。
+    // メンバが生きている finalize で通知する (コールバック側が Material の情報を読んでも安全)
     for (auto& cb : m_destroyCallbacks) {
         cb(this);
     }
@@ -144,16 +133,17 @@ void Material::setDepthTestEnabled(bool enabled) { m_depthTestEnabled = enabled;
 void Material::setDepthWriteEnabled(bool enabled) { m_depthWriteEnabled = enabled; }
 void Material::setDepthCompareFunction(rhi::CompareFunction func) { m_depthCompareFunction = func; }
 
-// ------ MaterialFactory -----------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// MaterialFactory
 
-// パス自身の名前をキーとして、Material に ShaderPass を登録する。
-// 最初に登録されたパスが「既定」のパスになる。
+// パス自身の名前をキーとして、Material に ShaderPass を登録する
+// 最初に登録されたパスが既定のパスになる
 void MaterialFactory::registerPass(Material* mat, Ref<ShaderPass> pass) {
     const std::string& name = pass->passName();
     if (!mat->m_defaultShaderPass) {
         mat->m_defaultShaderPass = pass;
     }
-    // 同名パスの再登録は上書き (unordered_map だったときの挙動を維持する)。
+    // 同名パスの再登録は上書き
     for (auto& existing : mat->m_shaderPasses) {
         if (existing->passName() == name) {
             existing = std::move(pass);
@@ -163,8 +153,8 @@ void MaterialFactory::registerPass(Material* mat, Ref<ShaderPass> pass) {
     mat->m_shaderPasses.push_back(std::move(pass));
 }
 
-// 既定パスのリフレクション情報から Material の $Material パラメータバッファを初期化する。
-// 先頭の float4 があれば、既定値として白を書き込む。
+// 既定パスのリフレクション情報から $Material パラメータバッファを初期化する
+// 先頭の float4 があれば、既定値として白を書き込む
 void MaterialFactory::initParamBufferFromDefaultPass(Material* mat) {
     auto bufSize = mat->m_defaultShaderPass->materialParamBufferSize();
     if (bufSize > 0) {
@@ -200,7 +190,7 @@ Result<Ref<Material>> MaterialFactory::createUnlit(GraphicsModule* module) {
 Result<Ref<Material>> MaterialFactory::createBasicLit(GraphicsModule* module) {
     auto result = createMaterialFromBuiltin(module, BuiltinShader::BasicLit);
     if (!result) return result;
-    // BasicLit の既定のスペキュラを設定する
+    // BasicLit の既定のスペキュラ
     auto& mat = *result;
     mat->setSpecular(Color::white(), 32.0f);
     return result;
@@ -231,8 +221,7 @@ Result<Ref<Material>> MaterialFactory::createFromShader(
         return LN_MAKE_ERROR("No shader passes found");
     }
 
-    // ビルトインシェーダと同じく、既存の ShaderPass を共有する
-    // (シェーダモジュール / パイプラインレイアウトは新規生成しない)。
+    // 既存の ShaderPass を共有する (シェーダモジュールとパイプラインレイアウトは新規生成しない)
     auto mat = Ref<Material>::adopt(new Material());
     for (const auto& p : passes) {
         registerPass(mat.get(), p);
@@ -250,8 +239,8 @@ Result<Ref<Material>> MaterialFactory::createFromShader(
 
 Result<Ref<Material>> MaterialFactory::createFromCompiledShader(
     GraphicsModule* module, const void* data, size_t size) {
-    // このマテリアル専用の Shader を作り、そこから作成する。Shader は Material が
-    // 各パスを Ref で保持するためここで解放してよい。
+    // このマテリアル専用の Shader から作成する
+    // Material が各パスを保持するため、Shader はここで解放してよい
     auto shaderResult = Shader::createFromCompiledShader(module, data, size);
     if (!shaderResult) return LN_FORWARD_ERROR(shaderResult);
     return createFromShader(module, shaderResult->get());

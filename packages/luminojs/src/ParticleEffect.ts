@@ -6,24 +6,24 @@ import type { Texture } from "./Texture";
 //------------------------------------------------------------------------------
 // 定義の型 (JSON)
 //
-// エフェクト 1 つを JSON 1 つで表し、「Effect -> emitters[]」の 2 階層にします。
-// 座標系は Lumino の空間 (Y-Up の右手系)、角度は度で反時計回りが正、距離は px、時間は秒です。
-// 方向を名前で指す設定は "+x" / "-x" / "+y" / "-y" と軸と符号で書きます。
-// 各プロパティは `"enabled": false` で無効にでき、省略したプロパティは使いません。
+// エフェクト 1 つを JSON 1 つで表し、Effect -> emitters[] の 2 階層にする
+// 座標系は Y-Up の右手系、角度は度で反時計回りが正、距離は px、時間は秒
+// 方向を名前で指す設定は "+x" / "-x" / "+y" / "-y" と軸と符号で書く
+// 各プロパティは `"enabled": false` で無効にでき、省略したプロパティは使わない
 //------------------------------------------------------------------------------
 
-/** ベクトル。2 要素でも 3 要素でも書けて、省いた z は 0。 */
+/** ベクトル (2 要素でも 3 要素でも書けて、省いた z は 0) */
 export type ParticleVec = [number, number] | [number, number, number];
 
-/** 色。`"#rrggbb"` / `"#rrggbbaa"`、または 0 - 1 の [r, g, b, a?]。 */
+/** 色 (`"#rrggbb"` / `"#rrggbbaa"`、または 0 - 1 の [r, g, b, a?]) */
 export type ParticleColor = string | [number, number, number] | [number, number, number, number];
 
-/** 基準の乱数の使い方。base を指定したプロパティ同士は連動する。 */
+/** 基準の乱数の使い方 (base を指定したプロパティ同士は連動する) */
 export type ParticleRandomSource = "self" | "base" | "baseInverse";
 
-/** カーブ。キーは [t, v] (3・4 番目の要素は接線として予約)。v1 は折れ線だけ。 */
+/** カーブ (キーは [t, v]、3, 4 番目の要素は接線として予約。v1 は折れ線だけ) */
 export interface IParticleCurve {
-    /** 横軸。life は寿命の割合 (0 - 1)、age は生まれてからの秒数、emitterTime はエミッタの経過秒数。既定は life。 */
+    /** 横軸 (life は寿命の割合 (0 - 1)、age は生まれてからの秒数、emitterTime はエミッタの経過秒数。既定は life) */
     over?: "life" | "age" | "emitterTime";
     keys: number[][];
 }
@@ -32,7 +32,7 @@ interface IEnableable {
     enabled?: boolean;
 }
 
-/** スカラー値。数値だけを書くと Constant。 */
+/** スカラー値 (数値だけを書くと Constant) */
 export type ParticleScalarValue =
     | number
     | (IEnableable & { const: number })
@@ -44,7 +44,7 @@ export interface IParticleGradient {
     keys: [number, ParticleColor][];
 }
 
-/** 色の値。色だけを書くと Constant。 */
+/** 色の値 (色だけを書くと Constant) */
 export type ParticleColorValue =
     | ParticleColor
     | (IEnableable & { const: ParticleColor })
@@ -55,18 +55,18 @@ export type ParticleColorValue =
 export type ParticleDirection = "+x" | "-x" | "+y" | "-y";
 
 export interface IParticleSpawn extends IEnableable {
-    /** rate: 1 秒あたりの数。fill: 実効の上限まで常に補充する。none: バーストと Emit だけ。 */
+    /** rate: 1 秒あたりの数, fill: 実効の上限まで常に補充する, none: バーストと Emit だけ */
     mode: "rate" | "fill" | "none";
     rate?: ParticleScalarValue;
-    /** fill のときの 1 秒あたりの上限。 */
+    /** fill のときの 1 秒あたりの上限 */
     maxPerSecond?: number;
     bursts?: (IEnableable & {
-        /** 最初のバーストの時刻 (秒)。既定 0。 */
+        /** 最初のバーストの時刻 (秒, 既定 0) */
         time?: number;
         count: ParticleScalarValue;
-        /** 間隔 (秒)。Range なら毎回引き直す。既定 1。 */
+        /** 間隔 (秒, Range なら毎回引き直す。既定 1) */
         interval?: ParticleScalarValue;
-        /** 回数。0 は無限。既定 1。 */
+        /** 回数 (0 は無限, 既定 1) */
         cycles?: number;
     })[];
 }
@@ -74,16 +74,16 @@ export interface IParticleSpawn extends IEnableable {
 export interface IParticleShape extends IEnableable {
     type: "point" | "circle" | "box" | "cameraRect";
     radius?: number;
-    /** box の大きさ [w, h, d]。 */
+    /** box の大きさ [w, h, d] */
     size?: ParticleVec;
     offset?: ParticleVec;
-    /** cameraRect: どの辺に沿って出すか。既定 all (矩形全体)。 */
+    /** cameraRect: どの辺に沿って出すか (既定 all) */
     region?: "all" | ParticleDirection;
-    /** cameraRect: region の辺から内側への帯の幅 (矩形の大きさに対する割合)。既定 1。 */
+    /** cameraRect: region の辺から内側への帯の幅 (矩形の大きさに対する割合, 既定 1) */
     band?: number;
-    /** cameraRect: 矩形を外側に広げる量 (px)。 */
+    /** cameraRect: 矩形を外側に広げる量 (px) */
     margin?: number;
-    /** cameraRect: z の範囲。 */
+    /** cameraRect: z の範囲 */
     zRange?: [number, number];
 }
 
@@ -121,7 +121,7 @@ export interface IParticleEmitter extends IEnableable {
     simulationSpace?: "world" | "local";
     spawn?: IParticleSpawn;
     shape?: IParticleShape;
-    /** 秒。省略すると無限 (kill で消す)。 */
+    /** 秒 (省略すると無限、kill で消す) */
     lifetime?: ParticleScalarValue;
     size?: ParticleScalarValue;
     rotation?: ParticleScalarValue;
@@ -136,7 +136,7 @@ export interface IParticleEmitter extends IEnableable {
         period?: ParticleScalarValue;
     };
     limitSpeed?: IEnableable & { max: ParticleScalarValue; dampen?: number };
-    /** 度/秒。 */
+    /** 度/秒 */
     angularVelocity?: ParticleScalarValue;
     sizeOverLife?: ParticleScalarValue;
     alphaOverLife?: ParticleScalarValue;
@@ -145,7 +145,7 @@ export interface IParticleEmitter extends IEnableable {
         outsideCamera?: IEnableable & { edges?: ParticleDirection[]; margin?: number };
     };
     renderers?: IParticleSpriteRenderer[];
-    /** プラグイン用の置き場 (`"<プラグイン名>.<機能>": {...}`)。 */
+    /** プラグイン用の置き場 (`"<プラグイン名>.<機能>": {...}`) */
     extensions?: Record<string, unknown>;
 }
 
@@ -155,13 +155,13 @@ export interface IParticleParam {
     default?: number | number[] | string;
 }
 
-/** パーティクルエフェクトの定義。 */
+/** パーティクルエフェクトの定義です。 */
 export interface IParticleEffect {
     schemaVersion: number;
     name?: unknown;
-    /** 乱数のシードの既定値。 */
+    /** 乱数のシードの既定値 */
     seed?: number;
-    /** prewarm() を引数なしで呼んだときの秒数。 */
+    /** prewarm() を引数なしで呼んだときの秒数 */
     prewarm?: number;
     params?: IParticleParam[];
     emitters: IParticleEmitter[];
@@ -173,12 +173,12 @@ export interface IParticleEffect {
 // upgrade
 //------------------------------------------------------------------------------
 
-/** 現在のスキーマのバージョン。 */
+/** 現在のスキーマのバージョン */
 export const PARTICLE_SCHEMA_VERSION = 1;
 
 /**
- * 古い形式の定義を現在の形式に変換します。何度適用しても結果は同じです。
- * 未知のプロパティは消さずに残します (compile が警告を出して無視します)。
+ * 古い形式の定義を現在の形式に変換します。(何度適用しても結果は同じ)
+ * 未知のプロパティは消さずに残します。(compile が警告を出して無視する)
  * 入力は変更せず、新しいオブジェクトを返します。
  */
 export function upgradeParticleEffect(json: unknown): IParticleEffect {
@@ -190,7 +190,7 @@ export function upgradeParticleEffect(json: unknown): IParticleEffect {
     if (version > PARTICLE_SCHEMA_VERSION) {
         throw new Error(`upgradeParticleEffect: 未対応の schemaVersion です (${version})`);
     }
-    // v1 が最初の形式なので、今は schemaVersion を補うだけ。
+    // v1 が最初の形式なので、今は schemaVersion を補うだけ
     def.schemaVersion = PARTICLE_SCHEMA_VERSION;
     def.emitters ??= [];
     return def;
@@ -200,7 +200,7 @@ export function upgradeParticleEffect(json: unknown): IParticleEffect {
 // compile (WASM に依存しない純粋な変換)
 //------------------------------------------------------------------------------
 
-/** compile 後の描画器の情報。インデックスは全エミッタの renderers を順に並べたもの。 */
+/** compile 後の描画器の情報 (インデックスは全エミッタの renderers を順に並べたもの) */
 export interface CompiledParticleRenderer {
     emitterIndex: number;
     emitterId: string;
@@ -212,14 +212,14 @@ export interface CompiledParticleRenderer {
 }
 
 export interface CompiledParticleEffect {
-    /** LNParticleEffectDesc_CreateFromBinary に渡すバイナリ。 */
+    /** LNParticleEffectDesc_CreateFromBinary に渡すバイナリ */
     binary: Uint8Array;
     warnings: string[];
     seed: number;
     prewarm: number;
-    /** 公開パラメータの名前 -> スロット。 */
+    /** 公開パラメータの名前 -> スロット */
     params: Map<string, { slot: number; type: IParticleParam["type"] }>;
-    /** エミッタの id -> インデックス。 */
+    /** エミッタの id -> インデックス */
     emitters: Map<string, number>;
     renderers: CompiledParticleRenderer[];
 }
@@ -236,7 +236,7 @@ const DOMAINS: Record<string, number> = { life: 0, age: 1, emitterTime: 2 };
 const REGIONS: Record<string, number> = { all: 0, "+x": 1, "-x": 2, "+y": 3, "-y": 4 };
 const EDGE_BITS: Record<string, number> = { "+x": 1, "-x": 2, "+y": 4, "-y": 8 };
 
-// 未知のプロパティの検出に使う、オブジェクトの種類ごとの既知のキー。
+// 未知のプロパティの検出に使う、オブジェクトの種類ごとの既知のキー
 const KEYS = {
     effect: ["schemaVersion", "name", "seed", "prewarm", "params", "emitters", "extensions"],
     param: ["name", "type", "default"],
@@ -309,7 +309,7 @@ function isObject(v: unknown): v is Record<string, any> {
     return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/** 省略されておらず、`enabled: false` でもないか。 */
+/** 省略されておらず、`enabled: false` でもないかどうかを返します。 */
 function isEnabled(v: unknown): boolean {
     if (v === undefined || v === null) return false;
     return !(isObject(v) && v.enabled === false);
@@ -358,7 +358,7 @@ class Compiler {
             paramDefaults.push(paramToVec4(p.type, p.default, path, this));
         });
 
-        // エミッタは先に変換してカーブとグラデーションを集め、ヘッダの後ろに書く。
+        // エミッタは先に変換してカーブとグラデーションを集め、ヘッダの後ろに書く
         const emitterIds = new Map<string, number>();
         const renderers: CompiledParticleRenderer[] = [];
         const body = new BinaryWriter();
@@ -582,7 +582,7 @@ class Compiler {
                 focal = 1000;
             }
             w.f32(focal);
-            // 加算の粒は順序で結果が変わらないので、既定では並べ替えない。
+            // 加算の粒は順序で結果が変わらないので、既定では並べ替えない
             w.u32((r.sortByDepth ?? (perspective && blend !== "add")) ? 1 : 0);
 
             renderers.push({
@@ -754,7 +754,7 @@ function samplePolyline(keys: [number, number][], t: number): number {
     return keys[keys.length - 1][1];
 }
 
-/** `"#rrggbb"` / `"#rrggbbaa"` / [r, g, b, a?] を 0 - 1 の RGBA にします。 */
+/** `"#rrggbb"` / `"#rrggbbaa"` / [r, g, b, a?] を 0 - 1 の RGBA に変換します。 */
 export function parseParticleColor(c: ParticleColor): Rgba | undefined {
     if (Array.isArray(c)) {
         if (c.length < 3) return undefined;
@@ -784,7 +784,7 @@ function paramToVec4(type: IParticleParam["type"], value: IParticleParam["defaul
 }
 
 /**
- * 定義を検証・既定値の補完・カーブの LUT 化をして、C++ に渡すバイナリにします。WASM には依存しません。
+ * 定義の検証、既定値の補完、カーブの LUT 化をして、C++ に渡すバイナリにします。(WASM には依存しない)
  * 範囲の上下が逆の値は並べ直し、未知のプロパティは無視して、それぞれ warnings に記録します。
  */
 export function compileParticleEffect(def: IParticleEffect): CompiledParticleEffect {
@@ -796,10 +796,10 @@ export function compileParticleEffect(def: IParticleEffect): CompiledParticleEff
 //------------------------------------------------------------------------------
 
 /**
- * パーティクルエフェクトの定義 (C++ 側の LNParticleEffectDesc)。
+ * パーティクルエフェクトの定義です。(C++ 側の LNParticleEffectDesc)
  *
  * GPU リソースを持たないので、Residency やデバイスロストの影響を受けません。
- * テクスチャ・ブレンド・照明は描画時に渡す Material で決まります。
+ * テクスチャ、ブレンド、照明は描画時に渡す Material で決まります。
  * `renderers` の情報 (texture / blend / lit / filter) をもとに、描画器ごとに Material を用意してください。
  */
 export class ParticleEffectDesc extends LuminoObject {
@@ -808,7 +808,7 @@ export class ParticleEffectDesc extends LuminoObject {
     }
 
     /**
-     * 定義を変換して C++ に 1 回だけ送ります。警告は Logger に出します。
+     * 定義を変換して C++ に 1 回だけ送ります。(警告は Logger に出す)
      * 古い形式の定義は先に `upgradeParticleEffect` を通してください。
      */
     static compile(def: IParticleEffect): ParticleEffectDesc {
@@ -829,13 +829,14 @@ export class ParticleEffectDesc extends LuminoObject {
         }
     }
 
-    /** 描画器の一覧 (全エミッタの renderers を順に並べたもの)。インデックスが rendererIndex。 */
+    /** 描画器の一覧 (全エミッタの renderers を順に並べたもの、インデックスが rendererIndex) */
     get renderers(): readonly CompiledParticleRenderer[] {
         return this.compiled.renderers;
     }
 
     /**
-     * 描画器が使うテクスチャを伝えます。C++ には大きさ (px) だけを渡し、粒の大きさ 1 がコマ 1 つ分になります。
+     * 描画器が使うテクスチャを設定します。
+     * C++ には大きさ (px) だけを渡し、粒の大きさ 1 がコマ 1 つ分になります。
      * テクスチャ自体は描画時の Material に設定してください。
      */
     setTexture(rendererIndex: number, texture: Texture): void {

@@ -12,10 +12,8 @@ import {
     LN_MAX_COLOR_ATTACHMENTS,
 } from "../../src/types";
 
-// これらの SIZEOF_* 定数は C 側の構造体 (lumino.h) と手動で同期されている
-// (実行時の照合は Runtime._verifyStructLayouts が担当、改善案 #10)。
-// ここでは「手計算とコード上の定数値が一致しているか」を固定し、
-// 定数だけをうっかり書き換えるリグレッションを検出する。
+// SIZEOF_* 定数は C 側の構造体 (lumino.h) と手動で同期されている (実行時の照合は Runtime._verifyStructLayouts)
+// ここでは手計算と定数値が一致していることを確認し、定数だけを書き換えるリグレッションを検出する
 
 describe("types.ts SIZEOF_* layout constants", () => {
     it("SIZEOF_COLOR_ATTACHMENT_DESC = renderTarget(u32,4) + clearColor(f32x4,16) + loadOp(u32,4)", () => {

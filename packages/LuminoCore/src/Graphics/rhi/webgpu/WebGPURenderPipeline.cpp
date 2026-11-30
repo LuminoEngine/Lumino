@@ -17,8 +17,7 @@ VoidResult WebGPURenderPipeline::init(WebGPUDevice* device, const RenderPipeline
         return LN_MAKE_ERROR("RenderPipelineDesc requires vertex and fragment shaders.");
     }
 
-    // ラベルは WebGPU のエラーメッセージ (`[Invalid RenderPipeline "..."]`) に現れるため、
-    // どのシェーダのどのパスなのかが分かる名前を入れる。
+    // ラベルは WebGPU のエラーメッセージ (`[Invalid RenderPipeline "..."]`) に現れる
     m_debugName = desc.debugName.empty() ? std::string("LuminoPipeline") : desc.debugName;
 
     WGPURenderPipelineDescriptor pipelineDesc = WGPU_RENDER_PIPELINE_DESCRIPTOR_INIT;
@@ -29,14 +28,14 @@ VoidResult WebGPURenderPipeline::init(WebGPUDevice* device, const RenderPipeline
         ? static_cast<WebGPUPipelineLayout*>(desc.layout)->handle()
         : nullptr;
 
-    // ---- Vertex state ----
+    // Vertex state
     auto* vsModule = static_cast<WebGPUShaderModule*>(desc.vertexShader);
     pipelineDesc.vertex.module = vsModule->handle();
     pipelineDesc.vertex.entryPoint = {desc.vertexEntry.c_str(), desc.vertexEntry.size()};
     pipelineDesc.vertex.constantCount = 0;
     pipelineDesc.vertex.constants = nullptr;
 
-    // 頂点バッファレイアウト - 属性の格納領域は wgpuDeviceCreateRenderPipeline() より長く生存させる必要がある。
+    // 頂点バッファレイアウト (属性の格納領域は wgpuDeviceCreateRenderPipeline() より長く生存させる)
     std::vector<std::vector<WGPUVertexAttribute>> attributeStorage(desc.vertexBuffers.size());
     std::vector<WGPUVertexBufferLayout> bufferLayouts(desc.vertexBuffers.size());
     for (size_t i = 0; i < desc.vertexBuffers.size(); ++i) {
@@ -61,20 +60,20 @@ VoidResult WebGPURenderPipeline::init(WebGPUDevice* device, const RenderPipeline
     pipelineDesc.vertex.bufferCount = bufferLayouts.size();
     pipelineDesc.vertex.buffers = bufferLayouts.data();
 
-    // ---- Primitive state ----
+    // Primitive state
     pipelineDesc.primitive.topology = toWGPUPrimitiveTopology(desc.topology);
     pipelineDesc.primitive.stripIndexFormat = WGPUIndexFormat_Undefined;
     pipelineDesc.primitive.frontFace = toWGPUFrontFace(desc.frontFace);
     pipelineDesc.primitive.cullMode = toWGPUCullMode(desc.cullMode);
     pipelineDesc.primitive.unclippedDepth = false;
 
-    // ---- Fragment state ----
+    // Fragment state
     const auto& renderPassLayout = desc.renderPassLayout;
 
     std::vector<WGPUBlendState> blendStates(renderPassLayout.colorFormats.size());
     std::vector<WGPUColorTargetState> colorTargets(renderPassLayout.colorFormats.size());
     for (size_t i = 0; i < renderPassLayout.colorFormats.size(); ++i) {
-        // このターゲットの BlendState を選ぶ (無ければインデックス 0、それも無ければデフォルト)。
+        // このターゲットの BlendState を選ぶ (無ければインデックス 0、それも無ければデフォルト)
         BlendState bs;
         if (i < desc.blendStates.size()) {
             bs = desc.blendStates[i];
@@ -108,7 +107,7 @@ VoidResult WebGPURenderPipeline::init(WebGPUDevice* device, const RenderPipeline
     fragmentState.targets = colorTargets.data();
     pipelineDesc.fragment = &fragmentState;
 
-    // ---- Depth-stencil state ----
+    // Depth-stencil state
     WGPUDepthStencilState depthStencilState = WGPU_DEPTH_STENCIL_STATE_INIT;
     if (renderPassLayout.depthStencilFormat != TextureFormat::Undefined) {
         depthStencilState.format = toWGPUTextureFormat(renderPassLayout.depthStencilFormat);
@@ -140,7 +139,7 @@ VoidResult WebGPURenderPipeline::init(WebGPUDevice* device, const RenderPipeline
         pipelineDesc.depthStencil = nullptr;
     }
 
-    // ---- Multisample state ----
+    // Multisample state
     pipelineDesc.multisample.count = 1;
     pipelineDesc.multisample.mask = ~0u;
     pipelineDesc.multisample.alphaToCoverageEnabled = false;

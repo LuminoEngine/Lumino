@@ -1,4 +1,4 @@
-﻿// GLFW より先に取り込むこと (理由は VulkanLoader.hpp の注意書きを参照)。
+﻿// GLFW より先に取り込むこと (VulkanLoader.hpp を参照)
 #include "VulkanLoader.hpp"
 #include <GLFW/glfw3.h>
 #include <LuminoBase/Logger.hpp>
@@ -57,7 +57,7 @@ VoidResult VulkanSwapChain::init(VulkanDevice* device, const SwapChainDesc& desc
     swapInfo.imageExtent = m_extent;
     swapInfo.imageArrayLayers = 1;
     swapInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-        VK_IMAGE_USAGE_TRANSFER_SRC_BIT; // readData できるようにするため、VK_IMAGE_USAGE_TRANSFER_SRC_BIT も指定しておく
+        VK_IMAGE_USAGE_TRANSFER_SRC_BIT; // readData 用
     swapInfo.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     swapInfo.preTransform = caps.currentTransform;
     swapInfo.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
@@ -71,13 +71,9 @@ VoidResult VulkanSwapChain::init(VulkanDevice* device, const SwapChainDesc& desc
     m_maxFrames = imageCount;
     vkGetSwapchainImagesKHR(m_device->vkDevice(), m_swapchain, &imageCount, m_images.data());
 
-    // バックバッファのデフォルトレイアウトは VK_IMAGE_LAYOUT_UNDEFINED であり、
-    // RenderPass 側 (VulkanDevice.cpp) は initialLayout=PRESENT_SRC_KHR を要求する。
-    // この差分を初回描画前に埋めたいが、presentable image は vkAcquireNextImageKHR で
-    // 取得した後でなければレイアウト遷移を含む一切の使用が許可されていない
-    // (VUID UNASSIGNED-non-acquired-swapchain-image-used)。
-    // そのため init 時に一括遷移するのではなく、acquireNextTexture() で各イメージを
-    // 初めて取得したときにのみ UNDEFINED -> PRESENT_SRC_KHR の barrier を積む。
+    // バックバッファの初期レイアウトは UNDEFINED だが、RenderPass は initialLayout=PRESENT_SRC_KHR を要求する
+    // presentable image は acquire した後でないと遷移できない (VUID UNASSIGNED-non-acquired-swapchain-image-used)
+    // そのため acquireNextTexture() で各イメージを初めて取得したときに UNDEFINED -> PRESENT_SRC_KHR の barrier を積む
     m_imageLayoutInitialized.assign(m_images.size(), false);
 
     // イメージビューを作成
@@ -98,7 +94,7 @@ VoidResult VulkanSwapChain::init(VulkanDevice* device, const SwapChainDesc& desc
         m_views[i] = view;
     }
 
-    // 描画用の CommandBuffer を作成する。
+    // 描画用の CommandBuffer 作成
     for (uint32_t i = 0; i < m_maxFrames; ++i) {
         auto commandBuffer = m_device->createCommandBuffer();
         if (!commandBuffer) {
@@ -124,12 +120,10 @@ void VulkanSwapChain::finalize() {
     auto dev = m_device->vkDevice();
     vkDeviceWaitIdle(dev);
 
-    // デバイスが握っている「現在アクティブな SwapChain」の参照を外す。
-    // これを外さないと、SwapChain 破棄後に呼ばれる VulkanDevice::currentFrameIndex()
-    // (リソース解放時の queueDelete が使う) が解放済みの this を読む。
-    // 実際に踏むのはデバイスロスト復旧の経路で、GraphicsContext が SwapChain を
-    // 捨てた後にクライアントが stale な Texture / Mesh / Material を解放したとき。
-    // 自分がアクティブでない場合 (別ウィンドウが acquire 済み) は触らない。
+    // デバイスが持つアクティブな SwapChain の参照を外す
+    // 外さないと、破棄後に VulkanDevice::currentFrameIndex() が解放済みの this を読む
+    // (デバイスロスト復旧後に stale なリソースを解放したときに起きる)
+    // 自分がアクティブでない場合は触らない
     if (m_device->activeSwapChain() == this) {
         m_device->setActiveSwapChain(nullptr);
     }
@@ -166,7 +160,7 @@ TextureView* VulkanSwapChain::acquireNextTexture() {
         return nullptr;
     }
 
-    // GPU がこのフレームインデックスの処理を終えたので、遅延破棄を実行する。
+    // GPU がこのフレームインデックスの処理を終えたので、遅延破棄を実行する
     m_device->beginFrame(m_currentFrame);
 
     // https://vulkan-tutorial.com/Drawing_a_triangle/Drawing/Rendering_and_presentation
@@ -179,18 +173,16 @@ TextureView* VulkanSwapChain::acquireNextTexture() {
             VK_NULL_HANDLE,
             &m_imageIndex),
         "vkAcquireNextImageKHR");
-    // VK_SUBOPTIMAL_KHR はイメージ取得自体は成功しているため続行する。
-    // VK_ERROR_OUT_OF_DATE_KHR / VK_ERROR_SURFACE_LOST_KHR はデバイスロストとは
-    // 別事象なので markDeviceLost せず、フレーム失敗として返す (リサイズ対応は別タスク)。
+    // VK_SUBOPTIMAL_KHR はイメージ取得自体は成功しているため続行する
+    // VK_ERROR_OUT_OF_DATE_KHR / VK_ERROR_SURFACE_LOST_KHR はデバイスロストではないので、フレーム失敗として返す
+    // TODO: リサイズ対応
     if (acquireResult != VK_SUCCESS && acquireResult != VK_SUBOPTIMAL_KHR) {
         LN_LOG_ERROR("[Vulkan] vkAcquireNextImageKHR failed: %d", static_cast<int>(acquireResult));
         return nullptr;
     }
 
-    // 取得したイメージが初めての acquire であれば、RenderPass が要求する
-    // initialLayout=PRESENT_SRC_KHR に合わせて UNDEFINED から遷移させる。
-    // 2 フレーム目以降は直前の present がイメージを PRESENT_SRC_KHR のまま残すため不要。
-    // acquire 後かつ present 前のこのタイミングで遷移するのは仕様上許可されている。
+    // 初めて acquire したイメージは UNDEFINED から PRESENT_SRC_KHR へ遷移させる
+    // 2 回目以降は直前の present が PRESENT_SRC_KHR のまま残すため不要
     if (!m_imageLayoutInitialized[m_imageIndex]) {
         VkImageMemoryBarrier barrier = {};
         barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -229,7 +221,7 @@ void VulkanSwapChain::present() {
     presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
     presentInfo.waitSemaphoreCount = 1;
     presentInfo.pWaitSemaphores =
-        &m_renderFinished[m_currentFrame]; // このセマフォの通知を待ってから実際に present する
+        &m_renderFinished[m_currentFrame]; // このセマフォの通知を待ってから present する
     presentInfo.swapchainCount = 1;
     presentInfo.pSwapchains = &m_swapchain;
     presentInfo.pImageIndices = &m_imageIndex;

@@ -5,7 +5,7 @@
 namespace ln {
 
 namespace {
-// 軸ベクトルが縮退しているかどうかの判定に使う長さの下限。
+// 軸ベクトルの縮退判定に使う長さの下限
 constexpr float kAxisEpsilon = 1e-6f;
 } // namespace
 
@@ -22,9 +22,8 @@ Matrix4x4::Matrix4x4(
     } {
 }
 
-// クリップ空間の Z を 0..1 とする右手系の射影 (perspectiveRH_ZO)。
-// WebGPU、Vulkan、D3D と同じ規約であり、docs/graphics-conventions.md と ortho() に整合する。
-// 結果は glm::perspectiveRH_ZO と一致する。
+// クリップ空間の Z を 0..1 とする右手系の射影 (glm::perspectiveRH_ZO と一致)
+// WebGPU, Vulkan, D3D と同じ規約 (docs/graphics-conventions.md)
 Matrix4x4 Matrix4x4::perspectiveRH(float fovY, float aspect, float nearZ, float farZ) {
     Matrix4x4 r;
     const float tanHalf = std::tan(fovY * 0.5f);
@@ -61,9 +60,8 @@ Matrix4x4 Matrix4x4::lookAtRH(const Vector3& position, const Vector3& lookAt_, c
     zaxis.normalize();
     // Z 軸と上方向のベクトルの外積をとると X 軸が求まる
     xaxis = Vector3::cross(zaxis, up);
-    // 視点と注視点が同じ場合は zaxis が (normalized() は長さ 0 でゼロベクトルを返す)、
-    // 上方向が視線と平行な場合は外積がゼロになる。そのまま進めると全頂点を 1 点に潰す
-    // ゼロ行列ができてしまうため、単位行列にフォールバックする。
+    // 視点と注視点が同じ場合は zaxis が、上方向が視線と平行な場合は外積がゼロになる
+    // そのままではゼロ行列になるため、単位行列にフォールバックする
     if (xaxis.length() <= kAxisEpsilon) {
         LN_LOG_WARNING("Matrix4x4::lookAtRH: view direction and up vector are degenerate; returning identity.");
         return identity();
@@ -83,7 +81,8 @@ Matrix4x4 Matrix4x4::lookAtRH(const Vector3& position, const Vector3& lookAt_, c
 }
 
 Vector3 Matrix4x4::transformCoord(const Vector3& v) const {
-    // 列優先 (m[col*4 + row])、列ベクトル規約 out = M * (v, 1)。平行移動は m[12..14]。
+    // 列優先 (m[col*4 + row])、列ベクトル規約 out = M * (v, 1)
+    // 平行移動は m[12..14]
     return Vector3{
         m[0] * v.x + m[4] * v.y + m[8]  * v.z + m[12],
         m[1] * v.x + m[5] * v.y + m[9]  * v.z + m[13],
@@ -178,7 +177,7 @@ Matrix4x4 Matrix4x4::transposed() const {
 }
 
 Matrix4x4 Matrix4x4::inversed() const {
-    // 余因子展開による一般的な 4x4 逆行列。
+    // 余因子展開による 4x4 逆行列
     float a00 = m[0], a01 = m[1], a02 = m[2],  a03 = m[3];
     float a10 = m[4], a11 = m[5], a12 = m[6],  a13 = m[7];
     float a20 = m[8], a21 = m[9], a22 = m[10], a23 = m[11];
@@ -199,9 +198,9 @@ Matrix4x4 Matrix4x4::inversed() const {
 
     float det = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06;
 
-    // det はスケールの 4 乗で変化するため、固定の絶対値をしきい値にすると小スケールの
-    // 可逆な行列まで特異と誤判定する (例: scale(0.0001) の det は 1e-12)。
-    // 代わりに逆数が有効な有限値になるかどうかだけを見る (0 なら inf、inf なら 0 になる)。
+    // det はスケールの 4 乗で変化するため、固定のしきい値では小スケールの行列を特異と誤判定する
+    // 例: scale(0.0001) の det は 1e-12
+    // 代わりに逆数が有限値になるかどうかを見る
     const float invDet = 1.0f / det;
     if (!std::isfinite(invDet) || invDet == 0.0f) {
         LN_LOG_WARNING("Matrix4x4::inversed: matrix is not invertible; returning identity. (det=%g)", static_cast<double>(det));

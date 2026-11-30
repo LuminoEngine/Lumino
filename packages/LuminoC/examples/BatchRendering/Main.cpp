@@ -1,13 +1,10 @@
 ﻿/**
  * BatchRendering サンプル
  *
- * LNRenderer_DrawSprite と LNRenderer_DrawMesh による透過的なバッチ描画のデモ。
- * 2 種類のマテリアルを交互に使う 1024 個のスプライトが自動的にバッチ化され、
- * 最小限のドローコールで描画される。
+ * LNRenderer_DrawSprite と LNRenderer_DrawMesh によるバッチ描画のデモ。
+ * 2 種類のマテリアルを交互に使う 1024 個のスプライトが自動的にバッチ化される。
  * 同じ Renderer でメッシュも 1 つ描画する。
- *
- * クライアント側でソート、頂点生成、動的メッシュの更新を手動で行っていた
- * 旧 BatchSprite サンプルと比較のこと。
+ * 手動でバッチ化する BatchSprite サンプルと比較のこと。
  */
 #include "../Utils.h"
 
@@ -28,7 +25,7 @@ int main() {
     LNTexture2D_LoadFromFile(graphicsContext, ASSETS_DIR "/picture1.png", &texture0);
     LNTexture2D_LoadFromFile(graphicsContext, ASSETS_DIR "/picture1.png", &texture1);
 
-    // マテリアル - Unlit マテリアルを 2 つ
+    // Unlit マテリアルを 2 つ
     LNHandle material0 = LN_NULL_HANDLE;
     LNHandle material1 = LN_NULL_HANDLE;
     LNMaterial_CreateFromBuiltinShader(graphicsContext, LN_BUILTIN_SHADER_UNLIT, &material0);
@@ -47,7 +44,7 @@ int main() {
         0.0f, 0.0f, 0.0f,
         0.0f, 1.0f, 0.0f);
 
-    // スプライトとメッシュの混在描画を示すための単純な四角形メッシュ
+    // スプライトと混在させる四角形メッシュ
     LNVertex quadVerts[4] = {};
     // 左上
     quadVerts[0].posX = -50.0f; quadVerts[0].posY =  50.0f; quadVerts[0].posZ = 0.0f;
@@ -78,7 +75,7 @@ int main() {
 
     printf("BatchRendering: %d sprites + 1 mesh. Rendering...\n", SPRITE_COUNT);
 
-    // --- メインループ ---
+    // メインループ
     int frame = 0;
     LNBool quit = LN_FALSE;
 
@@ -102,8 +99,7 @@ int main() {
         float offsetX = -(cols * spacing) * 0.5f;
         float offsetY = -(((float)SPRITE_COUNT / cols) * spacing) * 0.5f;
 
-        // ノード全体で 1 つの行列を共有し、スプライトごとには offset (x, y) だけ渡す。
-        // (タイルマップのように多数のスプライトを描く際の典型パターン)
+        // ノード全体で 1 つの行列を共有し、スプライトごとには offset だけ渡す
         LNMatrix nodeXf = { { 1, 0, 0, 0,  0, 1, 0, 0,  0, 0, 1, 0,  0, 0, 0, 1 } };
         for (int i = 0; i < SPRITE_COUNT; i++) {
             int col = i % cols;
@@ -136,7 +132,7 @@ int main() {
         frame++;
     }
 
-    // --- 解放 ---
+    // 解放
     LNObject_Release(mesh);
     LNObject_Release(material1);
     LNObject_Release(material0);

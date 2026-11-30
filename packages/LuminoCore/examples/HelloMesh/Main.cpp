@@ -1,9 +1,7 @@
 ﻿/**
  * HelloMesh.cpp
  *
- * Mesh API を使って色付き三角形を描画するデモ。
- * VertexBuffer や IndexBuffer を直接操作せず、Mesh にカプセル化された
- * 高レベル API のみで描画を行う。
+ * Mesh API だけを使って色付き三角形を描画するデモ。
  */
 
 #include <LuminoCore/CoreInstance.hpp>
@@ -53,7 +51,7 @@ int main() {
         //material->setCullMode(CullMode::None);
 
         // 4. 頂点ごとに色を持つ三角形メッシュ
-        // 反時計回り (CCW) が正面。右手座標系ということで。godot と同じ。
+        // 反時計回り (CCW) が正面 (右手座標系、godot と同じ)
         Vertex v0{};
         v0.position = {0.0f, 0.5f, 0.0f};
         v0.color = {1.0f, 0.0f, 0.0f, 1.0f};
@@ -104,7 +102,7 @@ int main() {
             frameCount++;
         }
 
-        // 現状、wait しないと実行中 Command が使っているリソースを解放しようとしてしまうので、必要。
+        // 現状、wait しないと実行中のコマンドが使っているリソースを解放してしまう
         ctx->waitIdle();
 
         printf("Done.\n");

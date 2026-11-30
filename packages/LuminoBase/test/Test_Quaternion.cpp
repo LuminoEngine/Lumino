@@ -16,9 +16,8 @@ TEST(Test_Quaternion, FromEuler_Identity) {
     expectQuatNear(Quaternion::fromEuler(0, 0, 0), Quaternion{0, 0, 0, 1});
 }
 
-// pitch=X, yaw=Y, roll=Z の軸割り当てを検証する。
-// fromEuler(0, 0, 0) は軸が入れ替わっていても単位クォータニオンになるため、
-// 各軸を個別に回転させて確認する必要がある。
+// pitch=X, yaw=Y, roll=Z の軸割り当てを検証する
+// fromEuler(0, 0, 0) では軸の入れ替わりを検出できないため、各軸を個別に回転させる
 TEST(Test_Quaternion, FromEuler_AxisAssignment) {
     const float a = kPi * 0.5f;
     expectQuatNear(Quaternion::fromEuler(a, 0, 0), Quaternion::fromAxisAngle(Vector3::unitX(), a));
@@ -26,7 +25,7 @@ TEST(Test_Quaternion, FromEuler_AxisAssignment) {
     expectQuatNear(Quaternion::fromEuler(0, 0, a), Quaternion::fromAxisAngle(Vector3::unitZ(), a));
 }
 
-// 合成順は roll(Z) -> pitch(X) -> yaw(Y)、すなわち q = Qy(yaw) * Qx(pitch) * Qz(roll)。
+// 合成順は roll(Z) -> pitch(X) -> yaw(Y)、すなわち q = Qy(yaw) * Qx(pitch) * Qz(roll)
 TEST(Test_Quaternion, FromEuler_CompositionOrder) {
     const float pitch = 0.3f, yaw = 0.7f, roll = -0.4f;
     Quaternion actual = Quaternion::fromEuler(pitch, yaw, roll);
@@ -38,7 +37,7 @@ TEST(Test_Quaternion, FromEuler_CompositionOrder) {
 
 TEST(Test_Quaternion, Slerp_Endpoints) {
     Quaternion a{0, 0, 0, 1};
-    // fromAxisAngle はラジアンを取る。90 度は pi/2。
+    // fromAxisAngle はラジアンを取る
     Quaternion b = Quaternion::fromAxisAngle({0, 1, 0}, kPi * 0.5f);
 
     expectQuatNear(Quaternion::slerp(a, b, 0.0f), a);

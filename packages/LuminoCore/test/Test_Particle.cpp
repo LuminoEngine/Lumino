@@ -18,7 +18,7 @@ uint32_t bits(float f) {
     return u;
 }
 
-/** LNParticleCommand のコマンドバッファを組み立てる。 */
+/** LNParticleCommand のコマンドバッファを組み立てます。 */
 struct Commands {
     std::vector<uint8_t> bytes;
 
@@ -42,7 +42,7 @@ struct Commands {
 
 constexpr uint32_t kInst = (1u << 16) | 0; // 世代 1、インデックス 0
 
-/** 粒の数が一定に保たれやすい、寿命のある単純なエミッタ。 */
+/** 粒の数が一定に保たれやすい、寿命のある単純なエミッタを返します。 */
 ParticleEmitterDesc simpleEmitter() {
     ParticleEmitterDesc e;
     e.capacity = 100;
@@ -94,7 +94,7 @@ TEST(Test_ParticleCurve, EvaluateClampsOutsideKeys) {
 }
 
 TEST(Test_ParticleCurve, IntegralMatchesFineNumericIntegration) {
-    // 揺り返しのような折れ線 (0 -> 100 -> -50 -> 0)。
+    // 揺り返しのような折れ線 (0 -> 100 -> -50 -> 0)
     auto c = ParticleCurve::fromKeys({{0, 0}, {0.3f, 100}, {0.7f, -50}, {1.0f, 0}}, ParticleCurveDomain::Life);
     for (float t : {0.1f, 0.35f, 0.5f, 0.9f, 1.0f, 1.5f}) {
         double sum = 0.0;
@@ -127,7 +127,7 @@ TEST(Test_ParticleWorld, SameSeedGivesSameState) {
 }
 
 TEST(Test_ParticleWorld, UpdateIsIndependentOfFrameSplit) {
-    // 固定ステップなので、経過秒数の刻み方が違っても同じステップ数なら同じ結果になる。
+    // 固定ステップなので、経過秒数の刻み方が違っても同じステップ数なら同じ結果になる
     auto desc = makeDesc(simpleEmitter());
     auto hashWith = [&](float dt) {
         auto world = makeWorld(desc.get());
@@ -153,7 +153,7 @@ TEST(Test_ParticleWorld, FillKeepsEffectiveCapacity) {
     Commands cmd;
     cmd.spawn(kInst, 1).f32(LN_PARTICLE_COMMAND_SET_CAPACITY_SCALE, kInst, 0.6f);
     EXPECT_TRUE(world->submit(cmd.bytes.data(), cmd.bytes.size()).has_value());
-    // 放出はステップの先頭、寿命切れはステップの最後なので、寿命で消えたステップだけ一時的に減る。
+    // 放出はステップの先頭、寿命切れはステップの最後なので、寿命で消えたステップだけ一時的に減る
     uint32_t full = 0;
     for (int i = 0; i < 120; ++i) {
         world->update(1.0f / 60.0f);
@@ -182,7 +182,7 @@ TEST(Test_ParticleWorld, LoweringCapacityKeepsExistingParticles) {
     world->update(1.0f / 60.0f);
     EXPECT_EQ(world->particleCount(kInst), 100u);
 
-    // 寿命で減ったあとは、新しい上限まで戻るだけ。
+    // 寿命で減ったあとは、新しい上限まで戻るだけ
     run(world.get(), 1.5f);
     EXPECT_EQ(world->particleCount(kInst), 20u);
 }
@@ -238,7 +238,7 @@ TEST(Test_ParticleWorld, CommandsToStaleHandleAreIgnored) {
     auto world = makeWorld(desc.get());
     Commands cmd;
     cmd.spawn(kInst, 1).op(LN_PARTICLE_COMMAND_DESTROY, {kInst});
-    // 世代の違うハンドル (破棄済みの別インスタンス) へのコマンドは無視される。
+    // 世代の違うハンドルへのコマンドは無視される
     cmd.spawn((2u << 16) | 0, 1).op(LN_PARTICLE_COMMAND_DESTROY, {kInst});
     EXPECT_TRUE(world->submit(cmd.bytes.data(), cmd.bytes.size()).has_value());
     EXPECT_TRUE(stateOf(world.get(), 0).flags & LN_PARTICLE_INSTANCE_ALIVE);
@@ -291,7 +291,7 @@ TEST(Test_ParticleWorld, BurstIntervalStaysInRange) {
         EXPECT_LE(interval, 4.0f + 2 * dt);
         if (std::abs(interval - (times[1] - times[0])) > 0.1f) varied = true;
     }
-    // 間隔は毎回引き直す (旧実装のように同じ間隔の繰り返しにならない)。
+    // 間隔は毎回引き直す
     EXPECT_TRUE(varied);
 }
 
@@ -306,7 +306,7 @@ TEST(Test_ParticleWorld, EmitCommandSpawnsWithoutEmission) {
     EXPECT_TRUE(world->submit(cmd.bytes.data(), cmd.bytes.size()).has_value());
     world->update(1.0f / 60.0f);
     EXPECT_EQ(world->particleCount(kInst), 12u);
-    // mode: none でバーストが無いエミッタは Emit 用なので、終わったとはみなさない。
+    // mode: none でバーストが無いエミッタは Emit 用なので、終わったとはみなさない
     run(world.get(), 0.5f);
     EXPECT_FALSE(stateOf(world.get(), kInst).flags & LN_PARTICLE_INSTANCE_FINISHED);
 }
@@ -337,7 +337,7 @@ TEST(Test_ParticleWorld, FiniteBurstReportsFinished) {
 //------------------------------------------------------------------------------
 
 TEST(Test_ParticleWorld, OutsideCameraKillsOnlyAtSelectedEdges) {
-    // 画面の中央から上下に飛ばし、下の辺でだけ消す。
+    // 画面の中央から上下に飛ばし、下の辺でだけ消す
     ParticleEmitterDesc e;
     e.capacity = 2;
     e.velocity[1] = ParticleScalar::constant(0);
@@ -355,7 +355,7 @@ TEST(Test_ParticleWorld, OutsideCameraKillsOnlyAtSelectedEdges) {
     world->update(1.0f / 60.0f);
     ASSERT_EQ(world->particleCount(kInst), 1u);
 
-    // 重力の向きを変えて、上へ飛ぶ粒は残り、下へ飛ぶ粒は消えることを確かめる。
+    // 重力の向きを変えて、上へ飛ぶ粒は残り、下へ飛ぶ粒は消えること
     auto up = e;
     up.forces.push_back({ParticleForceType::Constant, {0, 1000, 0}, {}, -1});
     auto down = e;
@@ -388,7 +388,7 @@ TEST(Test_ParticleWorld, PrewarmIsDeterministicAndReachesSteadyState) {
     auto a = prewarmed();
     auto b = prewarmed();
     EXPECT_EQ(a->stateHash(kInst), b->stateHash(kInst));
-    // rate 60 × 寿命 1 秒 = 定常で約 60 粒。
+    // rate 60 * 寿命 1 秒 = 定常で約 60 粒
     EXPECT_NEAR(static_cast<float>(a->particleCount(kInst)), 60.0f, 6.0f);
 }
 
@@ -419,10 +419,10 @@ TEST(Test_ParticleWorld, WriteQuadsUsesTextureFrameSizeAndTransform) {
 
     ASSERT_EQ(world->quadCount(kInst, 0), 1u);
     Vertex v[4];
-    // Y-Down の 2D 用に y と z を反転する行列 + 平行移動。
+    // Y-Down の 2D 用に y と z を反転する行列 + 平行移動
     const Matrix4x4 m = Matrix4x4::translate({100, 200, 0}) * Matrix4x4::scale({1, -1, -1});
     ASSERT_EQ(world->writeQuads(kInst, 0, m, v, 4), 1u);
-    // コマは 16 x 16、大きさ 2 倍で 32 x 32。pivot は中央。
+    // コマは 16 x 16、大きさ 2 倍で 32 x 32、pivot は中央
     EXPECT_NEAR(v[0].position.x, 84.0f, 1e-3f);  // 左上
     EXPECT_NEAR(v[0].position.y, 184.0f, 1e-3f); // Y-Up の上は Y-Down の上 (小さい y)
     EXPECT_NEAR(v[3].position.x, 116.0f, 1e-3f); // 右下
@@ -448,7 +448,7 @@ TEST(Test_ParticleWorld, WriteQuadsAlignsToVelocity) {
 
     Vertex v[4];
     ASSERT_EQ(world->writeQuads(kInst, 0, Matrix4x4::identity(), v, 4), 1u);
-    // +x に進む粒は、画像の下向きが +x を向く (縦長の画像が横倒しになる)。
+    // +x に進む粒は、画像の下向きが +x を向く
     const float width = std::abs(v[3].position.x - v[0].position.x);
     const float height = std::abs(v[3].position.y - v[0].position.y);
     EXPECT_NEAR(width, 10.0f, 1e-3f);
@@ -467,7 +467,7 @@ TEST(Test_ParticleWorld, DrawCommandSortsWithSprites) {
     buf.drawSprite(mat, 0, Matrix4x4::identity(), {}, {1, 1}, {}, {}, {1, 1}, Color::white());
     auto& cmds = buf.commands();
     BatchProcessor::sortCommands(cmds);
-    // 同じ zIndex なら投入順のまま (スプライトとパーティクルを同じグループで描く)。
+    // 同じ zIndex なら投入順のまま (スプライトとパーティクルを同じグループで描く)
     EXPECT_EQ(cmds[0].type, DrawCommandType::Sprite);
     EXPECT_EQ(cmds[1].type, DrawCommandType::Particles);
     EXPECT_EQ(cmds[2].type, DrawCommandType::Sprite);
@@ -483,8 +483,8 @@ TEST(Test_ParticleEffectDesc, RejectsMalformedBinary) {
 }
 
 TEST(Test_ParticleEffectDesc, LoadsFixtureFromLuminojs) {
-    // luminojs の compileParticleEffect が test/assets/particle-sample.json から作ったもの。
-    // luminojs 側のテストが、compile の結果がこのファイルと一致することを確かめている。
+    // luminojs の compileParticleEffect が test/assets/particle-sample.json から作ったもの
+    // luminojs 側のテストが、compile の結果がこのファイルと一致することを確かめている
     std::ifstream file(LN_TEST_ASSETS_DIR "/particle-sample.lnpe", std::ios::binary);
     ASSERT_TRUE(file.is_open());
     std::vector<uint8_t> data((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -499,9 +499,9 @@ TEST(Test_ParticleEffectDesc, LoadsFixtureFromLuminojs) {
     EXPECT_EQ(desc->renderers.size(), 2u);
     EXPECT_EQ(desc->renderers[1].emitterIndex, 1u);
 
-    // 同じシードで動かした状態のハッシュは、WASM の luminojs でも同じ値になる。
-    // luminojs の smoke テスト (test/smoke/smoke.spec.mjs の PARTICLE_SAMPLE_NATIVE_HASH) が同じ手順で比べている。
-    // 手順か結果が変わったら両方を更新すること。
+    // 同じシードで動かした状態のハッシュは、WASM の luminojs でも同じ値になる
+    // luminojs の smoke テスト (PARTICLE_SAMPLE_NATIVE_HASH) が同じ手順で比べている
+    // 手順か結果が変わったら両方を更新すること
     auto world = makeWorld(desc.get());
     Commands cmd;
     cmd.camera(0, -720, 1280, 720).spawn(kInst, 42);

@@ -1,10 +1,8 @@
 ﻿/**
- * フレームループ内のヒープ確保回数を数える計測テスト。
+ * フレームループ内のヒープ確保回数を数える計測テスト
  *
- * LuminoCore / LuminoBase は STATIC ライブラリとしてこの実行ファイルに直接リンク
- * されているため、グローバル operator new を置き換えると Lumino 側の確保をここで
- * 数えられる。Vulkan ローダやドライバ DLL の内部確保は別モジュールの operator new /
- * malloc を通るので数に入らない。計りたいのは Lumino 自身の確保なので、これは狙い通り。
+ * LuminoCore / LuminoBase は静的リンクなので、グローバル operator new を置き換えると Lumino 側の確保を数えられる。
+ * Vulkan ローダやドライバ DLL の内部確保は数に入らない。
  */
 #include <LuminoCore/CoreInstance.hpp>
 #include <LuminoCore/Platform/Window.hpp>
@@ -53,7 +51,7 @@ void operator delete(void* p, size_t) noexcept { std::free(p); }
 void operator delete[](void* p) noexcept { std::free(p); }
 void operator delete[](void* p, size_t) noexcept { std::free(p); }
 
-// アライメント指定版 (C++17)。置き換えないと過小カウントになるので合わせて数える。
+// アライメント指定版 (C++17) も数える
 void* operator new(size_t size, std::align_val_t align) {
     g_allocCount.fetch_add(1, std::memory_order_relaxed);
     g_allocBytes.fetch_add(size, std::memory_order_relaxed);
@@ -85,8 +83,7 @@ void operator delete[](void* p, size_t, std::align_val_t a) noexcept { operator 
 namespace {
 
 constexpr int kFrames = 10;
-// フレームスロットは 2 枚。パイプライン/BindGroup/スプライトプールのキャッシュが
-// 全スロット分埋まるまでを助走とし、それ以降を定常状態とみなす。
+// キャッシュが全フレームスロット分埋まるまでを助走とし、それ以降を定常状態とみなす
 constexpr int kWarmupFrames = 4;
 
 struct FrameStat {
@@ -96,8 +93,8 @@ struct FrameStat {
 
 } // namespace
 
-// フレームループが定常状態でヒープ確保を行わないことを確認する。
-// 失敗した場合は各フレームの確保回数がそのまま計測結果になる。
+// フレームループが定常状態でヒープ確保を行わないこと
+// 失敗した場合は各フレームの確保回数が計測結果になる
 static void measureFrameAllocations(Backend backend, const char* backendName) {
     CoreInstance::Settings coreSettings;
     coreSettings.preferredBackend = backend;
@@ -162,8 +159,8 @@ static void measureFrameAllocations(Backend backend, const char* backendName) {
         RenderObject obj;
         obj.mesh = triangle;
 
-        // ---- シナリオ 1: メッシュ 1 個 + 毎フレームのマテリアルパラメータ変更 ----
-        // パラメータ変更で BindGroup を作り直さない経路。
+        // シナリオ 1: メッシュ 1 個 + 毎フレームのマテリアルパラメータ変更
+        // パラメータ変更で BindGroup を作り直さない経路
         for (int i = 0; i < kFrames; ++i) {
             window->processEvents();
             const float t = static_cast<float>(i) / kFrames;
@@ -184,8 +181,8 @@ static void measureFrameAllocations(Backend backend, const char* backendName) {
             ASSERT_TRUE(r);
         }
 
-        // ---- シナリオ 2: スプライト 64 枚のバッチ描画 ----
-        // DrawCommandBuffer / BatchProcessor / SpriteMeshPool が通る経路。
+        // シナリオ 2: スプライト 64 枚のバッチ描画
+        // DrawCommandBuffer / BatchProcessor / SpriteMeshPool が通る経路
         for (int i = 0; i < kFrames; ++i) {
             window->processEvents();
 
@@ -218,7 +215,7 @@ static void measureFrameAllocations(Backend backend, const char* backendName) {
     }
     CoreInstance::terminate();
 
-    // 計測結果の出力 (測定区間の外で行う)。
+    // 計測結果の出力 (測定区間の外で行う)
     std::cout << "--- per-frame heap allocations [" << backendName << "] (count / bytes) ---\n";
     for (int i = 0; i < kFrames; ++i) {
         std::cout << "  frame " << i

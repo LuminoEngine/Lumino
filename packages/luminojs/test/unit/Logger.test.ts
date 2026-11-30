@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Logger } from "../../src/Logger";
 import { LogLevel } from "../../src/types";
 
-// Logger は static 状態を持つため、各テストで初期状態 (Info / sink なし) に戻す。
+// Logger は static 状態を持つため、各テストで初期状態 (Info / sink なし) に戻す
 
 const CONSOLE_METHODS = ["debug", "info", "warn", "error"] as const;
 type ConsoleMethod = (typeof CONSOLE_METHODS)[number];
@@ -22,7 +22,7 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
-/** どの console メソッドが何回呼ばれたかをまとめて取り出す。 */
+/** どの console メソッドが何回呼ばれたかをまとめて取り出します。 */
 function callCounts(): Record<ConsoleMethod, number> {
     const counts = {} as Record<ConsoleMethod, number>;
     for (const m of CONSOLE_METHODS) counts[m] = spies[m].mock.calls.length;
@@ -81,8 +81,8 @@ describe("Logger のレベルと console メソッドの対応", () => {
     });
 });
 
-// この一群は LuminoC/src/LuminoAPI.cpp の luminoLogToStdout が出力する書式に
-// 依存している。C 側の書式を変更するとここが落ちる。
+// LuminoC/src/LuminoAPI.cpp の luminoLogToStdout が出力する書式に依存している
+// C 側の書式を変更するとここが落ちる
 describe("Logger.writeNativeLine (ネイティブ出力の取り込み)", () => {
     it("プレフィックスのレベル文字に応じた console メソッドへ振り分ける", () => {
         Logger.writeNativeLine("[Lumino][W] Foo.cpp:12 something odd");

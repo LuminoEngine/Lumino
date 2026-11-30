@@ -27,7 +27,7 @@ VoidResult WebGPUTextureView::init(
     if (!m_view) {
         return LN_MAKE_ERROR("wgpuTextureCreateView failed.");
     }
-    // readback でコピー元として使えるよう、元テクスチャを保持する (非所有)。
+    // readback のコピー元として、元テクスチャを保持する (非所有)
     m_sourceTexture = texture;
     return LN_MAKE_SUCCESS();
 }

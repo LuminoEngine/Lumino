@@ -1,9 +1,8 @@
 ﻿/**
  * BatchSprite.c
  *
- * 1000 個以上のスプライトを動的メッシュ (LNMesh_CreateDynamic) で
- * バッチ描画するデモ。JavaScript 側で SpriteBatch を実装する想定の
- * プロトタイプです。
+ * 1000 個以上のスプライトを動的メッシュ (LNMesh_CreateDynamic) でバッチ描画するデモ。
+ * JavaScript 側で SpriteBatch を実装する想定のプロトタイプ。
  *
  * 処理の流れ:
  *   1. 動的メッシュを作成 (十分な頂点/インデックス容量を確保)
@@ -25,7 +24,7 @@
 #define SPRITE_SIZE  16.0f
 
 //------------------------------------------------------------------------------
-// スプライトデータ (クライアント側。JS が管理する想定のもの)
+// スプライトデータ (JS が管理する想定)
 //------------------------------------------------------------------------------
 typedef struct Sprite {
     float x, y;
@@ -33,13 +32,13 @@ typedef struct Sprite {
     float uvL, uvT, uvW, uvH;
     float r, g, b, a;
     int zIndex;
-    int textureSlot; /* 0 か 1 - 使用するマテリアル/テクスチャを決める */
+    int textureSlot; /* 使用するマテリアル (0 or 1) */
 } Sprite;
 
 static Sprite s_sprites[SPRITE_COUNT];
 
 //------------------------------------------------------------------------------
-// qsort 用の比較関数 (zIndex を優先し、次にバッチ化のため textureSlot で比較)
+// qsort 用の比較関数 (zIndex, textureSlot の順に比較)
 //------------------------------------------------------------------------------
 static int compareSprites(const void* a, const void* b) {
     const Sprite* sa = (const Sprite*)a;
@@ -174,13 +173,13 @@ int main() {
     LNHandle graphicsContext = LN_NULL_HANDLE;
     LNWindow_GetGraphicsContext(window, &graphicsContext);
 
-    // 2. テクスチャ - 両スロットに同じ画像を読み込む (デモのため)
+    // 2. テクスチャ (両スロットに同じ画像を読み込む)
     LNHandle texture0 = LN_NULL_HANDLE;
     LNHandle texture1 = LN_NULL_HANDLE;
     LNTexture2D_LoadFromFile(graphicsContext, ASSETS_DIR "/picture1.png", &texture0);
     LNTexture2D_LoadFromFile(graphicsContext, ASSETS_DIR "/picture1.png", &texture1);
 
-    // 3. マテリアル - 色味の異なる Unlit マテリアルを 2 つ
+    // 3. 色味の異なる Unlit マテリアルを 2 つ
     LNHandle material0 = LN_NULL_HANDLE;
     LNHandle material1 = LN_NULL_HANDLE;
     LNMaterial_CreateFromBuiltinShader(graphicsContext, LN_BUILTIN_SHADER_UNLIT, &material0);
@@ -192,11 +191,9 @@ int main() {
     LNHandle mesh = LN_NULL_HANDLE;
     LNMesh_CreateDynamic(graphicsContext, MAX_VERTICES, MAX_INDICES, &mesh);
 
-    // スロット 0 と 1 にマテリアルを事前に割り当てる
-    // マテリアル配列のサイズを決めるには、最初に 1 つ以上のサブメッシュが必要。
-    // SetSubMeshes が必要に応じて拡張するので、マテリアルは最初のビルド後に設定する。
+    // マテリアル配列は SetSubMeshes で拡張されるため、マテリアルは最初のビルド後に設定する
 
-    // 5. 正射影カメラ (ピクセル空間。原点は中央)
+    // 5. 正射影カメラ (ピクセル空間、原点は中央)
     LNHandle camera = LN_NULL_HANDLE;
     LNCamera_Create(&camera);
     LNCamera_SetOrthographic(camera, (float)WINDOW_W, (float)WINDOW_H, -1000.0f, 1000.0f);
@@ -223,7 +220,7 @@ int main() {
             s_sprites[i].zIndex = (int)(sinf(t + i * 0.1f) * 10.0f);
         }
 
-        // スプライトをソート (zIndex を主キー、バッチ効率のためテクスチャを副キーに)
+        // スプライトをソート
         qsort(s_sprites, SPRITE_COUNT, sizeof(Sprite), compareSprites);
 
         // 頂点データとバッチを構築
@@ -238,7 +235,7 @@ int main() {
         LNMesh_UpdateIndices(mesh, 0, s_indexBuf, idxCount);
         LNMesh_SetSubMeshes(mesh, s_submeshBuf, batchCount);
 
-        // マテリアルを割り当て (毎フレーム呼んでも安全で軽い)
+        // マテリアルを割り当て
         if (!materialsAssigned) {
             LNMesh_SetMaterial(mesh, 0, material0);
             LNMesh_SetMaterial(mesh, 1, material1);

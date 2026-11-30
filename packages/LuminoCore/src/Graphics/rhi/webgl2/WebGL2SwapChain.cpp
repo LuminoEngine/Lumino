@@ -42,8 +42,8 @@ VoidResult WebGL2SwapChain::init(WebGL2Device* device, const SwapChainDesc& desc
 #if defined(__EMSCRIPTEN__)
 
 VoidResult WebGL2SwapChain::initSurface(const SwapChainDesc& desc) {
-    // WebGL のコンテキストはデバイスの生成時に canvas と結び付いている。ここで別の canvas を
-    // 指定されても切り替えられないため、食い違いは警告して device 側の canvas を使う。
+    // WebGL のコンテキストはデバイスの生成時に canvas と結び付いていて切り替えられない
+    // 食い違いは警告して device 側の canvas を使う
     const char* selector = static_cast<const char*>(desc.nativeWindowHandle);
     m_canvasSelector = (selector && selector[0] != '\0') ? selector : m_device->canvasSelector();
     if (m_canvasSelector != m_device->canvasSelector()) {
@@ -62,8 +62,7 @@ void WebGL2SwapChain::resizeDefaultFramebuffer(uint32_t width, uint32_t height) 
 }
 
 void WebGL2SwapChain::swapBuffers() {
-    // 実際の表示はブラウザが requestAnimationFrame の区切りで行うため、
-    // ここから present に相当する呼び出しは無い。
+    // 実際の表示はブラウザが requestAnimationFrame の区切りで行うため、present に相当する呼び出しは無い
 }
 
 void WebGL2SwapChain::finalizeSurface() {
@@ -74,7 +73,7 @@ void WebGL2SwapChain::finalizeSurface() {
 VoidResult WebGL2SwapChain::initSurface(const SwapChainDesc& desc) {
     auto* glfwWindow = static_cast<GLFWwindow*>(desc.nativeWindowHandle);
     if (!glfwWindow) {
-        // ウィンドウ無しのオフスクリーン描画。デバイスの pbuffer をカレントのまま使う。
+        // ウィンドウ無しのオフスクリーン描画 (デバイスの pbuffer をカレントのまま使う)
         LN_LOG_INFO("[WebGL2] SwapChain has no window; rendering offscreen only.");
         return LN_MAKE_SUCCESS();
     }
@@ -94,14 +93,14 @@ VoidResult WebGL2SwapChain::initSurface(const SwapChainDesc& desc) {
     eglSwapInterval(m_device->eglDisplay(), desc.vsync ? 1 : 0);
     return LN_MAKE_SUCCESS();
 #else
-    // ponytail: Windows のみ対応。X11 / Wayland が要るようになったら
-    // glfwGetX11Window / glfwGetWaylandWindow で分岐を足す。
+    // ponytail: Windows のみ対応
+    // X11 / Wayland が要るようになったら glfwGetX11Window / glfwGetWaylandWindow で分岐を足す
     return LN_MAKE_ERROR("The desktop WebGL2 (ANGLE) backend supports Windows only.");
 #endif
 }
 
 void WebGL2SwapChain::resizeDefaultFramebuffer(uint32_t /*width*/, uint32_t /*height*/) {
-    // ウィンドウサーフェスのサイズはウィンドウ自体が決めるため、ここでは何もしない。
+    // ウィンドウサーフェスのサイズはウィンドウ自体が決めるため、何もしない
 }
 
 void WebGL2SwapChain::swapBuffers() {
@@ -112,8 +111,8 @@ void WebGL2SwapChain::swapBuffers() {
 
 void WebGL2SwapChain::finalizeSurface() {
     if (m_eglSurface != EGL_NO_SURFACE) {
-        // コンテキストを pbuffer へ戻してからサーフェスを破棄する。
-        // 破棄後もデバイスの GL リソースの解放が続くため、カレントを外してはいけない。
+        // コンテキストを pbuffer へ戻してからサーフェスを破棄する
+        // 破棄後もデバイスの GL リソースの解放が続くため、カレントを外してはいけない
         m_device->makeDefaultSurfaceCurrent();
         eglDestroySurface(m_device->eglDisplay(), m_eglSurface);
         m_eglSurface = EGL_NO_SURFACE;
@@ -141,7 +140,7 @@ VoidResult WebGL2SwapChain::recreateBackbuffer(uint32_t width, uint32_t height) 
     m_colorView = Ref<WebGL2TextureView>::adopt(new WebGL2TextureView());
     m_colorView->init(m_colorTexture.get());
 
-    // present の blit 元。カラーテクスチャを作り直すたびに張り替える。
+    // present の blit 元 (カラーテクスチャを作り直すたびに張り替える)
     glBindFramebuffer(GL_READ_FRAMEBUFFER, m_presentFbo);
     glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0,
                            GL_TEXTURE_2D, m_colorTexture->handle(), 0);
@@ -151,7 +150,7 @@ VoidResult WebGL2SwapChain::recreateBackbuffer(uint32_t width, uint32_t height) 
         return LN_MAKE_ERROR("Present framebuffer is incomplete. (0x%04x)", static_cast<unsigned>(status));
     }
 
-    // 既定のフレームバッファの解像度を合わせる。
+    // 既定のフレームバッファの解像度を合わせる
     resizeDefaultFramebuffer(width, height);
     return LN_MAKE_SUCCESS();
 }
@@ -161,15 +160,15 @@ TextureView* WebGL2SwapChain::acquireNextTexture() {
 }
 
 void WebGL2SwapChain::present() {
-    // 通常は Renderer::endFrame が先に submit しているため、ここでの submit は空振りになる。
-    // RHI を直接使うコード (examples) のために残してある。
+    // 通常は Renderer::endFrame が先に submit しているため空振りになる
+    // RHI を直接使うコード (examples) のために残してある
     m_commandBuffer->submit();
 
-    // オフスクリーンのバックバッファを既定のフレームバッファへ転送する。
-    // 転送先の y を逆順に指定して上下を反転する。
+    // オフスクリーンのバックバッファを既定のフレームバッファへ転送する
+    // 転送先の y を逆順に指定して上下を反転する
     glBindFramebuffer(GL_READ_FRAMEBUFFER, m_presentFbo);
     glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
-    // 直前のパイプラインが残したシザーとカラーマスクを戻してから転送する。
+    // 直前のパイプラインが残したシザーとカラーマスクを戻してから転送する
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glBlitFramebuffer(

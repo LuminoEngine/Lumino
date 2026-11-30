@@ -30,7 +30,7 @@ VoidResult VulkanTexture::init(
     imgInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
     imgInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
-    // Vulkan VK_IMAGE_LAYOUT_UNDEFINED または VK_IMAGE_LAYOUT_PREINITIALIZED でなければならない。
+    // VK_IMAGE_LAYOUT_UNDEFINED または VK_IMAGE_LAYOUT_PREINITIALIZED でなければならない
     // (VUID-VkImageCreateInfo-initialLayout-00993)
     imgInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
@@ -67,8 +67,7 @@ VoidResult VulkanTexture::init(
     }
     vkBindImageMemory(vkDevice, m_image, m_memory, 0);
 
-    // VkImageCreateInfo::initialLayout でレイアウトを指定できそうなものだけど、
-    // ↑のコメントの通り実際にはできないので、ここで明示的にレイアウト遷移しておく。
+    // VkImageCreateInfo::initialLayout では指定できないので、ここでレイアウト遷移しておく
     const bool isRenderTarget = (static_cast<uint32_t>(usage) &
                                  static_cast<uint32_t>(TextureUsage::RenderTarget)) != 0;
     const bool isDepthBuffer = (static_cast<uint32_t>(usage) &
@@ -86,11 +85,8 @@ VoidResult VulkanTexture::init(
         barrier.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
         barrier.oldLayout = VK_IMAGE_LAYOUT_UNDEFINED;
         if (isRenderTarget) {
-            // RenderTarget は、RenderPass で描画中以外は
-            // VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL (シェーダで読み取り可能) にしておく。
-            // VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL (レンダーターゲット書き込み用) にしておく例もあるが、
-            // どのみち使う時には VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL する処理をどこかに挟まないとならないので、
-            // 逆に複雑になると考え、このようにしている。
+            // RenderTarget は、描画中以外は VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL にしておく
+            // COLOR_ATTACHMENT_OPTIMAL にしておく例もあるが、使う時に SHADER_READ_ONLY_OPTIMAL への遷移が必要になり、かえって複雑になる
             barrier.newLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
             barrier.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         }
@@ -112,7 +108,7 @@ VoidResult VulkanTexture::init(
         vkCmdPipelineBarrier(
             commandBuffer,
             VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // Fragment Shader で使うまでにはレイアウト遷移しておく必要がある。
+            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, // Fragment Shader で使うまでにレイアウト遷移しておく
             0,
             0,
             nullptr,

@@ -6,8 +6,8 @@ import { API, Runtime } from "../../src/Runtime";
 import { Result } from "../../src/types";
 import { createFakeModule, type FakeModule } from "./fakeModule";
 
-// Material.setMatrix の JS 層が Matrix4x4.m (列優先の 16 要素) を並べ替えずに C-API へ渡すことを確かめる。
-// GPU 側の解釈 (mul(M, v) が A * v になること) は gtest (Test_Graphics.cpp の MaterialSetMatrix*) で検証する。
+// Material.setMatrix の JS 層が Matrix4x4.m (列優先の 16 要素) を並べ替えずに C-API へ渡すこと
+// GPU 側の解釈 (mul(M, v) が A * v になること) は C-API のテストで検証する
 
 describe("Material.setMatrix", () => {
     let fake: FakeModule;

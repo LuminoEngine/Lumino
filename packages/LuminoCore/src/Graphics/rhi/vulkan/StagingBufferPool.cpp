@@ -4,7 +4,7 @@
 
 namespace ln::rhi::vulkan {
 
-// イメージ全体 (mip 0, layer 0) を指すサブリソース範囲。
+// イメージ全体 (mip 0, layer 0) を指すサブリソース範囲
 static VkImageSubresourceRange colorSubresourceRange() {
     VkImageSubresourceRange range{};
     range.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
@@ -13,7 +13,7 @@ static VkImageSubresourceRange colorSubresourceRange() {
     return range;
 }
 
-// 隙間なく詰めたイメージ全体のコピー範囲。
+// 隙間なく詰めたイメージ全体のコピー範囲
 static VkBufferImageCopy fullImageCopyRegion(uint32_t width, uint32_t height) {
     VkBufferImageCopy region{};
     region.bufferRowLength = 0;
@@ -65,7 +65,7 @@ void StagingBufferPool::uploadTextureImmediate(VkImage dstImage, VkImageLayout o
         barrier.image = dstImage;
         barrier.subresourceRange = colorSubresourceRange();
 
-        // 既存の内容を残す場合は、先行するフレームのシェーダ読み込みが終わるのを待ってから書き込む。
+        // 既存の内容を残す場合は、先行するフレームのシェーダ読み込みを待ってから書き込む
         const bool keepContents = (oldLayout != VK_IMAGE_LAYOUT_UNDEFINED);
         barrier.oldLayout = oldLayout;
         barrier.newLayout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
@@ -130,7 +130,7 @@ std::vector<uint8_t> StagingBufferPool::downloadTextureImmediate(
         m_device->endSingleTimeCommands(*cmd);
     }
 
-    // ステージングバッファをマップして CPU 側の vector へコピーする。
+    // ステージングバッファをマップして CPU 側へコピー
     void* mapped = nullptr;
     vkMapMemory(m_vkDevice, staging.memory, 0, size, 0, &mapped);
     std::vector<uint8_t> result(size);
@@ -149,7 +149,7 @@ void StagingBufferPool::writePage(const Page& page, const void* data, VkDeviceSi
 }
 
 StagingBufferPool::Page StagingBufferPool::acquirePage(VkDeviceSize size) {
-    // 十分な大きさの空きページがあれば再利用する。
+    // 十分な大きさの空きページがあれば再利用する
     for (auto it = m_freePages.begin(); it != m_freePages.end(); ++it) {
         if (it->capacity >= size) {
             Page p = *it;

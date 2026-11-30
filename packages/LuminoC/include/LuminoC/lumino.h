@@ -12,16 +12,16 @@ extern "C" {
 //------------------------------------------------------------------------------
 
 /**
- * 動作確認用。stdout に "Lumino HelloTest: <value>" を出力して value を返す。
- * ランタイム初期化等は一切不要で、Emscripten のツールチェインとシンボルエクスポートの
- * 疎通確認のためだけに使用する。
+ * stdout に "Lumino HelloTest: <value>" を出力して value を返します。(動作確認用)
+ * ランタイムの初期化は不要です。
+ * Emscripten のツールチェインとシンボルエクスポートの疎通確認に使用します。
  */
 extern LUMINO_API int32_t LNHelloTest(int32_t value);
 
 /**
  * このバイナリのビルド情報を文字列で返します。
- * 内容は未定ですが、ビルド日時やコミットハッシュなどが含まれる予定です。
- * 正しいバイナリが読み込まれているかの確認用です。
+ * 正しいバイナリが読み込まれているかの確認に使用します。
+ * TODO: 内容は未定。ビルド日時やコミットハッシュなどを含める予定
  */
 extern LUMINO_API const char* LNBuildInfo_GetBuildTimestamp();
 
@@ -30,10 +30,11 @@ extern LUMINO_API const char* LNBuildInfo_GetBuildTimestamp();
 //------------------------------------------------------------------------------
 
 /**
- * ログ出力レベルを設定します。設定したレベル未満のログは破棄されます。 (Default: LN_LOG_LEVEL_INFO)
+ * ログ出力レベルを設定します。(Default: LN_LOG_LEVEL_INFO)
  *
- * この関数はランタイムの初期化を必要としません。初期化処理のログを制御したい場合は
- * LNInstance_Initialize より前に呼び出してください。
+ * 設定したレベル未満のログは破棄されます。
+ * ランタイムの初期化は不要です。
+ * 初期化処理のログを制御するには LNInstance_Initialize より前に呼び出してください。
  *
  * @param[in] level 出力するログの下限レベル
  */
@@ -46,20 +47,19 @@ typedef struct LNInstanceInitializeSettings {
     /** 使用するグラフィックスバックエンド (デフォルト: LN_GRAPHICS_BACKEND_DEFAULT) */
     LNGraphicsBackend preferredBackend;
     /**
-     * デバッグ用のバリデーションレイヤーを有効にするか。
+     * デバッグ用のバリデーションレイヤーを有効にするかどうか
      *
-     * @warning 性能計測時は LN_FALSE に。Vulkan は検証レイヤーでフレーム時間が 8 倍
-     *          (0.56ms -> 4.4ms)。WebGL2 は無効果なので、有効のまま比較すると
-     *          Vulkan だけ遅く見えます。
+     * @warning 性能計測時は LN_FALSE にしてください。
+     *          Vulkan は検証レイヤーでフレーム時間が約 8 倍になります。(0.56ms -> 4.4ms)
+     *          WebGL2 には効果が無いため、有効のまま比較すると Vulkan だけ遅く見えます。
      */
     LNBool enableValidation;
     /**
-     * 描画先 canvas の CSS セレクタ (例: "#my_canvas")。Web の WebGL2 バックエンドでのみ使用します。
+     * 描画先 canvas の CSS セレクタ (例: "#my_canvas")
      *
-     * WebGL のコンテキストは canvas に結び付いており、あとから別の canvas へ移せません。
-     * 初期化時に組み込みシェーダと既定テクスチャを構築するため、描画先はこの時点で
-     * 決まっている必要があります。NULL または空文字列の場合は Emscripten の既定 canvas
-     * ("#canvas") を使用します。他のバックエンドでは無視されます。
+     * Web の WebGL2 バックエンドでのみ使用します。他のバックエンドでは無視されます。
+     * NULL または空文字列の場合は Emscripten の既定 canvas ("#canvas") を使用します。
+     * WebGL のコンテキストはあとから別の canvas へ移せないため、初期化時に指定します。
      */
     const char* canvasSelector;
 } LNInstanceInitializeSettings;
@@ -88,9 +88,10 @@ extern LUMINO_API LNResult LNObject_Release(LNHandle handle);
 //------------------------------------------------------------------------------
 
 /**
- * ウィンドウを作成します。内部で GraphicsContext も作成されます。
- * デスクトップ専用。Web (WASM) ビルドでは GLFW ベースの Window を作成できないため
- * LN_ERROR_UNKNOWN を返します (Web では LNWindow_CreateFromCanvas を使用してください)。
+ * ウィンドウを作成します。(デスクトップ専用)
+ *
+ * 内部で GraphicsContext も作成されます。
+ * Web (WASM) ビルドでは LN_ERROR_UNKNOWN を返します。Web では LNWindow_CreateFromCanvas を使用してください。
  *
  * @param[in]  title     ウィンドウタイトル
  * @param[in]  width     幅 (ピクセル)
@@ -105,11 +106,11 @@ extern LUMINO_API LNResult LNWindow_Create(
 );
 
 /**
- * HTML canvas に紐づく Window を作成します。Web 専用。
- * canvasSelector は CSS セレクタ (例: "#my_canvas")。
+ * HTML canvas に紐づく Window を作成します。(Web 専用)
+ *
  * デスクトップビルドでは LN_ERROR_UNKNOWN を返します。
  *
- * @param[in]  canvasSelector CSS セレクタで指定された canvas
+ * @param[in]  canvasSelector canvas の CSS セレクタ (例: "#my_canvas")
  * @param[in]  width          キャンバスの幅 (ピクセル)
  * @param[in]  height         キャンバスの高さ (ピクセル)
  * @param[out] outHandle      作成されたウィンドウのハンドル
@@ -142,7 +143,7 @@ extern LUMINO_API LNResult LNWindow_ProcessEvents(LNHandle handle, LNBool* outQu
 // 定数
 //------------------------------------------------------------------------------
 
-/** 同時に指定できるカラーアタッチメントの最大数 (OpenGL ES 3.0 の MAX_DRAW_BUFFERS 保証下限)。 */
+/** 同時に指定できるカラーアタッチメントの最大数です。(OpenGL ES 3.0 の MAX_DRAW_BUFFERS 保証下限) */
 #define LN_MAX_COLOR_ATTACHMENTS 4
 
 //------------------------------------------------------------------------------
@@ -150,7 +151,7 @@ extern LUMINO_API LNResult LNWindow_ProcessEvents(LNHandle handle, LNBool* outQu
 //------------------------------------------------------------------------------
 
 /**
- * カラーアタッチメントの設定。
+ * カラーアタッチメントの設定です。
  * @note renderTarget が LN_NULL_HANDLE の場合、バックバッファが使用されます。
  */
 typedef struct LNColorAttachmentDesc {
@@ -160,7 +161,7 @@ typedef struct LNColorAttachmentDesc {
 } LNColorAttachmentDesc;
 
 /**
- * デプスステンシルアタッチメントの設定。
+ * デプスステンシルアタッチメントの設定です。
  * @note depthBuffer が LN_NULL_HANDLE の場合、バックバッファのデプスバッファが使用されます。
  */
 typedef struct LNDepthStencilAttachmentDesc {
@@ -172,24 +173,23 @@ typedef struct LNDepthStencilAttachmentDesc {
 } LNDepthStencilAttachmentDesc;
 
 /**
- * 同一 zIndex 内での描画順 (二次ソート)。
- * zIndex 自体は常に主キー (エンジンが指定するレイヤ/レンダーキュー番号) であり、
- * 本モードはその中での並びだけを決めます。
- * 距離はカメラ位置からのユークリッド距離ではなくビュー平面からの距離 (ビュー空間 Z) で
- * 計算されるため、Perspective / Orthographic の両方で正しく機能します。
+ * 同一 zIndex 内での描画順です。(二次ソート)
+ *
+ * zIndex は常に主キーで、このモードはその中での並びだけを決めます。
+ * 距離はビュー平面からの距離 (ビュー空間 Z) です。Perspective / Orthographic の両方で機能します。
  * @note 深度ソートはカメラを指定した RenderPass でのみ有効です。
  */
 typedef enum LNSortMode {
-    /** 投入順 (描画順 = 呼び出し順)。既定値。ソート方針はアプリ側が制御します。 */
+    /** 投入順 (描画順 = 呼び出し順) です。(既定値) */
     LN_SORT_MODE_STABLE = 0,
-    /** 手前→奥 (ビュー平面からの距離が小さい順)。不透明の overdraw 削減向け。 */
+    /** 手前から奥 (ビュー平面からの距離が小さい順) です。(不透明の overdraw 削減向け) */
     LN_SORT_MODE_FRONT_TO_BACK = 1,
-    /** 奥→手前 (ビュー平面からの距離が大きい順)。半透明の正しいアルファ合成向け。 */
+    /** 奥から手前 (ビュー平面からの距離が大きい順) です。(半透明のアルファ合成向け) */
     LN_SORT_MODE_BACK_TO_FRONT = 2,
 } LNSortMode;
 
 /**
- * レンダーパスの設定。
+ * レンダーパスの設定です。
  * LNRenderPassDesc_Init で初期化してから使用してください。
  */
 typedef struct LNRenderPassDesc {
@@ -197,17 +197,17 @@ typedef struct LNRenderPassDesc {
     LNColorAttachmentDesc colorAttachments[LN_MAX_COLOR_ATTACHMENTS]; /**< カラーアタッチメント配列 */
     LNDepthStencilAttachmentDesc depthStencil;     /**< デプスステンシルアタッチメント */
     /**
-     * このレンダーパス内でマテリアルから優先的に選択する ShaderPass の名前。
+     * このレンダーパス内でマテリアルから選択する ShaderPass の名前 (例: "Forward", "GBuffer", "Shadow")
+     *
      * NULL または空文字列の場合は "Forward" が使用されます。
-     * マテリアルがこの名前の ShaderPass を持たない場合、
-     * そのメッシュの描画はスキップされます (Unity の ShaderTagId と同じ挙動)。
-     * 代表的なパス名: "Forward", "GBuffer", "Shadow" など。
+     * マテリアルがこの名前の ShaderPass を持たない場合、そのメッシュの描画はスキップされます。(Unity の ShaderTagId と同じ)
      * 文字列は LNRenderer_BeginRenderPass の呼び出し中のみ有効である必要があります。
      */
     const char* shaderPassName;
     /**
-     * 同一 zIndex 内のスプライト/メッシュの描画順 (デフォルト: LN_SORT_MODE_STABLE = 投入順)。
-     * FRONT_TO_BACK / BACK_TO_FRONT はカメラ指定時のみ有効。
+     * 同一 zIndex 内のスプライト/メッシュの描画順 (デフォルト: LN_SORT_MODE_STABLE)
+     *
+     * FRONT_TO_BACK / BACK_TO_FRONT はカメラ指定時のみ有効です。
      */
     LNSortMode sortMode;
 } LNRenderPassDesc;
@@ -217,21 +217,21 @@ typedef struct LNRenderPassDesc {
 //------------------------------------------------------------------------------
 
 /**
- * フレームの描画を開始します。内部で Renderer の beginFrame も呼び出します。
- * width/height が前フレームと異なる場合、SwapChain と深度バッファを自動的にリサイズします。
- * 返された renderer, colorBuffer, depthBuffer ハンドルは graphicsContext が管理するため、
- * LNObject_Release を呼ぶ必要はありません。
+ * フレームの描画を開始します。
  *
- * デバイスロスト (GPU ドライバ更新、ブラウザのタブ復帰等) が検出された場合、
- * 本関数は LN_ERROR_DEVICE_LOST を返します。復旧は Lumino 内部で自動的に進行し、
- * 本関数の呼び出しが復旧処理を 1 ステップずつ進めるため、クライアントは
- * フレームループを回し続けるだけでよく、復旧が完了すると再び LN_OK を返します。
+ * 内部で Renderer の beginFrame も呼び出します。
+ * width/height が前フレームと異なる場合、SwapChain と深度バッファをリサイズします。
+ * 返されたハンドルは graphicsContext が管理するため、LNObject_Release を呼ぶ必要はありません。
  *
- * ハンドルの契約: Window / GraphicsContext / Camera のハンドルはロストをまたいで
- * 有効です。Texture / Mesh / Material のハンドルは stale となり、描画に渡しても
- * 無視 (スキップ) されるため、復旧後に LNObject_Release で解放して作り直して
- * ください (Release はロスト中も常に成功します)。RenderTarget / DepthStencil の
- * 内容は復旧時に失われます。
+ * デバイスロスト (GPU ドライバ更新、ブラウザのタブ復帰など) を検出すると LN_ERROR_DEVICE_LOST を返します。
+ * 復旧はこの関数の呼び出しごとに 1 ステップずつ進みます。
+ * クライアントはフレームループを回し続けるだけでよく、復旧が完了すると再び LN_OK を返します。
+ *
+ * ロスト時のハンドルの扱いは次の通りです。
+ * - Window / GraphicsContext / Camera のハンドルはロストをまたいで有効です。
+ * - Texture / Mesh / Material のハンドルは stale となり、描画に渡してもスキップされます。
+ *   復旧後に LNObject_Release で解放して作り直してください。(Release はロスト中も成功する)
+ * - RenderTarget / DepthStencil の内容は復旧時に失われます。
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
  * @param[in]  width          描画先の幅 (ピクセル)
@@ -265,9 +265,9 @@ extern LUMINO_API LNResult LNGraphicsContext_EndFrame(LNHandle graphicsContext);
 
 /**
  * @internal GPU の処理が完了するまで待機します。
- * 通常は必要ありません。主にライブラリ内部動作の問題調査に使用します。
+ * 通常は必要ありません。ライブラリ内部の問題調査に使用します。
  *
- * Web (WASM) ビルドでは非対応で、常に LN_ERROR_NOT_SUPPORTED を返します。
+ * Web (WASM) ビルドでは常に LN_ERROR_NOT_SUPPORTED を返します。
  */
 extern LUMINO_API LNResult LNGraphicsContext_WaitIdle(LNHandle graphicsContext);
 
@@ -275,12 +275,10 @@ extern LUMINO_API LNResult LNGraphicsContext_WaitIdle(LNHandle graphicsContext);
  * 現在のフレームのバックバッファをキャプチャするよう要求します。
  * LNGraphicsContext_EndFrame の前に呼び出してください。
  *
- * スワップチェーンイメージは present 後に acquire 解除されると一切使用できなくなる
- * (VUID UNASSIGNED-non-acquired-swapchain-image-used) ため、実際の読み戻しは
- * present 直前 (EndFrame 内) に行われます。読み戻した内容は EndFrame の後に
- * LNGraphicsContext_CaptureBackbuffer で取得します。
+ * 実際の読み戻しは present 直前 (EndFrame 内) に行われます。
+ * 読み戻した内容は EndFrame の後に LNGraphicsContext_CaptureBackbuffer で取得します。
  *
- * Web (WASM) ビルドでは非対応で、常に LN_ERROR_NOT_SUPPORTED を返します。
+ * Web (WASM) ビルドでは常に LN_ERROR_NOT_SUPPORTED を返します。
  *
  * @param[in] graphicsContext GraphicsContext のハンドル
  */
@@ -288,12 +286,11 @@ extern LUMINO_API LNResult LNGraphicsContext_RequestCaptureBackbuffer(LNHandle g
 
 /**
  * 直前のフレームのバックバッファの内容を RGBA8 ピクセルデータとして取得します。
- * 事前に (EndFrame の前に) LNGraphicsContext_RequestCaptureBackbuffer を呼び、
- * その後 LNGraphicsContext_EndFrame を呼んでから本関数を呼び出してください。
+ * EndFrame の前に LNGraphicsContext_RequestCaptureBackbuffer を呼び、EndFrame の後にこの関数を呼び出してください。
  * 返されるポインタは、次の LNGraphicsContext_CaptureBackbuffer 呼び出しまで有効です。
  *
- * Web (WASM) ビルドでは非対応で、常に LN_ERROR_NOT_SUPPORTED を返します
- * (outData に nullptr、outWidth/outHeight に 0 が設定されます)。
+ * Web (WASM) ビルドでは常に LN_ERROR_NOT_SUPPORTED を返します。
+ * このとき outData に nullptr、outWidth/outHeight に 0 が設定されます。
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
  * @param[out] outData         ピクセルデータの先頭ポインタ
@@ -312,7 +309,7 @@ extern LUMINO_API LNResult LNGraphicsContext_CaptureBackbuffer(
 //------------------------------------------------------------------------------
 
 /**
- * 標準頂点 (64 bytes, ln::Vertex と同一レイアウト)。
+ * 標準頂点です。(64 bytes, ln::Vertex と同一レイアウト)
  */
 typedef struct LNVertex {
     float posX, posY, posZ;
@@ -323,7 +320,7 @@ typedef struct LNVertex {
 } LNVertex;
 
 /**
- * サブメッシュ (インデックスバッファの部分範囲 + マテリアルインデックス)。
+ * サブメッシュです。(インデックスバッファの部分範囲 + マテリアルインデックス)
  */
 typedef struct LNSubMesh {
     uint32_t indexOffset;
@@ -332,7 +329,7 @@ typedef struct LNSubMesh {
 } LNSubMesh;
 
 /**
- * TRS トランスフォーム。
+ * TRS トランスフォームです。
  */
 typedef struct LNTransform {
     float posX, posY, posZ;
@@ -341,13 +338,12 @@ typedef struct LNTransform {
 } LNTransform;
 
 /**
- * 列優先 4x4 行列 (ln::Matrix4x4 と同一レイアウト)。
+ * 列優先の 4x4 行列です。(ln::Matrix4x4 と同一レイアウト)
  *
- * 要素は m[col * 4 + row] でアクセスし、平行移動成分は m[12], m[13], m[14]。
+ * 要素は m[col * 4 + row] でアクセスします。
+ * 平行移動成分は m[12], m[13], m[14] です。
  * 点の変換は列ベクトル規約 (world = M * (v, 1)) です。
- *
- * シーングラフのワールド変換のように、TRS では表現できない合成結果
- * (非一様スケール + 回転によるシア等) も指定できます。
+ * TRS では表現できない変換 (非一様スケールと回転によるシアなど) も指定できます。
  */
 typedef struct LNMatrix {
     float m[16];
@@ -374,11 +370,11 @@ extern LUMINO_API LNResult LNTexture2D_Create(
 
 /**
  * レンダーターゲットテクスチャ (カラーのみ) を作成します。
- * フォーマットはバックバッファ (スワップチェーン) と同じになります。環境によって BGRA8 / RGBA8 の
- * どちらにもなるため、特定のフォーマットが必要な場合は LNTexture2D_CreateRenderTargetEx を使ってください。
- * 深度バッファは LNTexture2D_CreateDepthStencil で別途作成し、
- * LNDepthStencilAttachmentDesc の depthBuffer に設定してください。
- * 作成されたテクスチャは LNRenderPassDesc の renderTarget に指定して描画先として使用でき、
+ *
+ * フォーマットはバックバッファと同じで、環境によって BGRA8 / RGBA8 のどちらにもなります。
+ * 特定のフォーマットが必要な場合は LNTexture2D_CreateRenderTargetEx を使用してください。
+ * 深度バッファは LNTexture2D_CreateDepthStencil で別途作成してください。
+ * 作成したテクスチャは LNRenderPassDesc の renderTarget に指定して描画先にできます。
  * 描画後は LNMaterial_SetMainTexture でマテリアルに設定してサンプリングできます。
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
@@ -394,8 +390,7 @@ extern LUMINO_API LNResult LNTexture2D_CreateRenderTarget(
 );
 
 /**
- * 指定フォーマットのレンダーターゲットテクスチャを作成します。
- * Sampled|RenderTarget のカラーテクスチャを生成します。
+ * 指定フォーマットのレンダーターゲットテクスチャを作成します。(Sampled | RenderTarget)
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
  * @param[in]  width           幅 (ピクセル)
@@ -457,7 +452,7 @@ extern LUMINO_API LNResult LNTexture2D_LoadFromMemory(
 
 /**
  * デコード済みのピクセルデータから 2D テクスチャを作成します。
- * ブラウザの createImageBitmap 等でデコードした RGBA 等の生ピクセルを直接アップロードする用途。
+ * ブラウザの createImageBitmap などでデコードしたピクセルのアップロードに使用します。
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
  * @param[in]  width           幅 (ピクセル)
@@ -479,9 +474,10 @@ extern LUMINO_API LNResult LNTexture2D_CreateFromPixels(
 
 /**
  * テクスチャの矩形領域へピクセルデータを書き込みます。
+ *
  * 引数の並びは WebGPU の queue.writeTexture に合わせています。
- * 対象は LNTexture2D_CreateFromPixels / LNTexture2D_LoadFromMemory / LNTexture2D_LoadFromFile で作成したテクスチャで、
- * レンダーターゲット・深度バッファには書き込めません (LN_ERROR_INVALID_ARGUMENT)。
+ * 対象は LNTexture2D_CreateFromPixels / LNTexture2D_LoadFromMemory / LNTexture2D_LoadFromFile で作成したテクスチャです。
+ * レンダーターゲットと深度バッファには書き込めません。(LN_ERROR_INVALID_ARGUMENT)
  * 同一フレーム内の描画は、書き込んだ順序によらずそのフレームで最後に書いた内容を読みます。
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
@@ -490,8 +486,8 @@ extern LUMINO_API LNResult LNTexture2D_CreateFromPixels(
  * @param[in]  y               書き込み先矩形の上端 (ピクセル)
  * @param[in]  width           書き込み先矩形の幅 (ピクセル)
  * @param[in]  height          書き込み先矩形の高さ (ピクセル)
- * @param[in]  pixelData       ピクセルデータへのポインタ (テクスチャのフォーマットに従い、行は上から下へ詰めて並べる)
- * @param[in]  dataSizeBytes   ピクセルデータサイズ (バイト)。width * height * 1 ピクセルのバイト数と一致すること
+ * @param[in]  pixelData       ピクセルデータへのポインタ (行は上から下へ詰めて並べる)
+ * @param[in]  dataSizeBytes   ピクセルデータサイズ (バイト, width * height * 1 ピクセルのバイト数と一致すること)
  */
 extern LUMINO_API LNResult LNTexture2D_WritePixels(
     LNHandle graphicsContext,
@@ -509,9 +505,8 @@ extern LUMINO_API LNResult LNTexture2D_WritePixels(
 //------------------------------------------------------------------------------
 
 /**
- * メモリ上の画像データ (PNG, JPG, BMP, TGA 等) をデコードし、
- * RGBA8 ピクセルデータとして返します。
- * GPU コンテキスト不要の純粋な CPU 処理です。
+ * メモリ上の画像データ (PNG, JPG, BMP, TGA 等) を RGBA8 ピクセルデータにデコードします。
+ * GPU コンテキストは不要です。
  * 返されたピクセルデータは LNImage_FreePixels で解放してください。
  *
  * @param[in]  data          画像データへのポインタ
@@ -545,11 +540,8 @@ extern LUMINO_API LNResult LNImage_FreePixels(const void* pixels);
  * コンパイル済みシェーダ (.lcsh) のバイナリデータから Shader を作成します。
  *
  * Shader は GPU シェーダモジュールとパイプラインレイアウトを保持する共有オブジェクトです。
- * LNMaterial_CreateFromShader で作成した Material はこれらを共有するため、
- * 同一シェーダの Material を何個作っても GPU リソースは増えません。
- *
- * フレーム内で異なるパラメータを使いたい場合や、テクスチャごとに Material を
- * 分けたい場合は、Shader を 1 つ作って Material を量産してください。
+ * LNMaterial_CreateFromShader で作成した Material はこれらを共有します。
+ * 同一 Shader から Material を何個作っても GPU リソースは増えません。
  * 共有できているかは LNGraphicsProfiler::shaderPassCount で確認できます。
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
@@ -566,9 +558,8 @@ extern LUMINO_API LNResult LNShader_CreateFromCompiledShader(
 
 /**
  * シェーダソースファイル (.slang) を実行時コンパイルして Shader を作成します。
- * デスクトップ環境 (LUMINO_USE_SLANG が有効な場合) のみ使用可能です。
- * テストやサンプルプログラムでの利用を想定しており、本番環境では
- * LNShader_CreateFromCompiledShader の使用を推奨します。
+ * デスクトップ環境 (LUMINO_USE_SLANG が有効な場合) のみ使用できます。
+ * テストやサンプル向けです。本番環境では LNShader_CreateFromCompiledShader を使用してください。
  *
  * @param[in]  graphicsContext  GraphicsContext のハンドル
  * @param[in]  shaderFilePath   コンパイルする .slang ファイルのパス
@@ -603,13 +594,13 @@ typedef enum LNBlendMode {
     /** 乗算合成 */
     LN_BLEND_MODE_MULTIPLY = 4,
     /**
-     * 乗算済みアルファのアルファブレンド (色も A も One, OneMinusSrcAlpha)。
+     * 乗算済みアルファのアルファブレンド (色も A も One, OneMinusSrcAlpha)
      * シェーダが RGB に A を掛けた色を出力する場合に使います。
      */
     LN_BLEND_MODE_PREMULTIPLIED_ALPHA = 5,
-    /** 比較 (暗) 合成。RGBA の各成分で描画先と小さい方を残します。アルファは考慮しません。 */
+    /** 比較 (暗) 合成 (RGBA の各成分で小さい方を残す。アルファは考慮しない) */
     LN_BLEND_MODE_MIN = 6,
-    /** 比較 (明) 合成。RGBA の各成分で描画先と大きい方を残します。アルファは考慮しません。 */
+    /** 比較 (明) 合成 (RGBA の各成分で大きい方を残す。アルファは考慮しない) */
     LN_BLEND_MODE_MAX = 7,
 } LNBlendMode;
 
@@ -691,8 +682,8 @@ extern LUMINO_API LNResult LNMaterial_CreateFromBuiltinShader(
 /**
  * 作成済みの Shader からマテリアルを作成します。
  *
- * GPU シェーダモジュールとパイプラインレイアウトは Shader が保持しているものを
- * 共有するため、同一 Shader から Material を何個作っても GPU リソースは増えません。
+ * GPU シェーダモジュールとパイプラインレイアウトは Shader のものを共有します。
+ * 同一 Shader から Material を何個作っても GPU リソースは増えません。
  *
  * @param[in]  shader    LNShader_CreateFromCompiledShader 等で作成したシェーダのハンドル
  * @param[out] outHandle 作成されたマテリアルのハンドル
@@ -705,10 +696,8 @@ extern LUMINO_API LNResult LNMaterial_CreateFromShader(
 /**
  * コンパイル済みシェーダ (.lcsh) のバイナリデータからマテリアルを作成します。
  *
- * この関数は呼び出しごとに GPU シェーダモジュールとパイプラインレイアウトを
- * 新規生成します。同一シェーダから複数の Material を作る場合は
- * LNShader_CreateFromCompiledShader と LNMaterial_CreateFromShader を
- * 使用してください。
+ * 呼び出しごとに GPU シェーダモジュールとパイプラインレイアウトを新規作成します。
+ * 同一シェーダから複数の Material を作る場合は LNShader_CreateFromCompiledShader と LNMaterial_CreateFromShader を使用してください。
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
  * @param[in]  data            コンパイル済みシェーダのバイナリデータ
@@ -724,13 +713,12 @@ extern LUMINO_API LNResult LNMaterial_CreateFromCompiledShader(
 
 /**
  * シェーダソースファイル (.slang) を実行時コンパイルしてマテリアルを作成します。
- * デスクトップ環境 (LUMINO_USE_SLANG が有効な場合) のみ使用可能です。
- * テストやサンプルプログラムでの利用を想定しており、本番環境では
- * LNMaterial_CreateFromCompiledShader の使用を推奨します。
+ * デスクトップ環境 (LUMINO_USE_SLANG が有効な場合) のみ使用できます。
+ * テストやサンプル向けです。本番環境では LNMaterial_CreateFromCompiledShader を使用してください。
  *
- * @param[in]  graphicsContext GraphicsContext のハンドル
- * @param[in]  shaderFilePath  コンパイルする .slang ファイルのパス
- * @param[in]  searchPathOrNull      lumino.slang を含むディレクトリのパス (NULL 可)
+ * @param[in]  graphicsContext  GraphicsContext のハンドル
+ * @param[in]  shaderFilePath   コンパイルする .slang ファイルのパス
+ * @param[in]  searchPathOrNull lumino.slang を含むディレクトリのパス (NULL 可)
  * @param[out] outHandle       作成されたマテリアルのハンドル
  */
 extern LUMINO_API LNResult LNMaterial_CreateFromShaderSourceFile(
@@ -778,19 +766,19 @@ extern LUMINO_API LNResult LNMaterial_SetFloat4(
 /**
  * シェーダの float4x4 パラメータを名前で設定します。
  *
- * values は LNMatrix::m と同じ列優先の 16 要素 (values[12], values[13], values[14] が平行移動) です。
- * Lumino はこれを並べ替えずに定数バッファへ 64 バイトそのまま書き込みます。
- * ln_ViewProjection などシステムの行列 (LNCamera_SetMatrices で渡す行列) とまったく同じ書き方なので、
- * 呼び出し側で転置する必要はありません。全バックエンドで同じ結果になります。
+ * values は LNMatrix::m と同じ列優先の 16 要素です。(values[12], values[13], values[14] が平行移動)
+ * 並べ替えずに定数バッファへ 64 バイトそのまま書き込みます。
+ * LNCamera_SetMatrices で渡す行列と同じ書き方なので、呼び出し側で転置する必要はありません。
+ * 全バックエンドで同じ結果になります。
  *
  * シェーダで uniform float4x4 M と宣言し、行列 A を渡した場合:
- * - mul(M, v) は数学の A * v です (mul(ln_ViewProjection, v) と同じ書き方で使えます)。
+ * - mul(M, v) は数学の A * v です。(mul(ln_ViewProjection, v) と同じ書き方)
  * - M[i] は数学の i 行目 (values[i], values[4 + i], values[8 + i], values[12 + i]) です。
  * - M[i][j] は A の i 行 j 列 = values[j * 4 + i] です。
  *
  * 名前が見つからない、または定数バッファの範囲に収まらない場合は何もせず LN_OK を返します。
- * パラメータは GPU で描画されるときに読まれるため、同じフレームでは後勝ちです
- * (1 フレームの中で別の値で描きたい場合は Material を分けてください)。
+ * パラメータは GPU で描画されるときに読まれるため、同じフレームでは後勝ちです。
+ * 1 フレームの中で別の値で描くには Material を分けてください。
  *
  * @param[in] material マテリアルのハンドル
  * @param[in] name     シェーダ内の uniform 変数名 (UTF-8)
@@ -819,7 +807,7 @@ extern LUMINO_API LNResult LNMaterial_SetFloat(
 
 /**
  * シェーダバインディング名でテクスチャを設定します。
- * シェーダの uniform Texture2D 変数名（例: "u_sceneColor"）を指定します。
+ * シェーダの uniform Texture2D 変数名 (例: "u_sceneColor") を指定します。
  *
  * @param[in] material マテリアルのハンドル
  * @param[in] name     シェーダ内のテクスチャバインディング名 (UTF-8)
@@ -834,13 +822,9 @@ extern LUMINO_API LNResult LNMaterial_SetNamedTexture(
 /**
  * マテリアル全体のテクスチャサンプリング方法を設定します。
  *
- * このマテリアルが参照する全テクスチャの既定値になります。個別のテクスチャだけ
- * 変えたい場合は LNMaterial_SetNamedSamplerState で上書きしてください。
- *
+ * このマテリアルが参照する全テクスチャの既定値になります。
+ * 個別のテクスチャは LNMaterial_SetNamedSamplerState で上書きできます。
  * 既定は LN_TEXTURE_FILTER_MODE_LINEAR + LN_TEXTURE_ADDRESS_MODE_CLAMP_TO_EDGE です。
- * ドット絵を拡大表示する場合は LN_TEXTURE_FILTER_MODE_NEAREST を、
- * タイリングする模様やノイズテクスチャには LN_TEXTURE_ADDRESS_MODE_REPEAT を
- * 指定します。
  *
  * @param[in] material    マテリアルのハンドル
  * @param[in] filterMode  拡大/縮小フィルタ
@@ -917,8 +901,7 @@ extern LUMINO_API LNResult LNMaterial_SetDepthWriteEnabled(
 );
 
 /**
- * マテリアルの深度テストの比較関数を設定します。既定は LN_COMPARE_FUNCTION_LESS です。
- * LN_COMPARE_FUNCTION_LESS_EQUAL にすると、同じ深度では後に描いた物が残ります。
+ * マテリアルの深度テストの比較関数を設定します。(Default: LN_COMPARE_FUNCTION_LESS)
  * 深度テストが無効のときは無視されます。
  *
  * @param[in] material マテリアルのハンドル
@@ -1089,19 +1072,15 @@ extern LUMINO_API LNResult LNCamera_SetOrthographic(
 );
 
 /**
- * カメラに 2D 用の正射影投影 (左上原点、Y軸下向き) を設定します。
+ * カメラに 2D 用の正射影投影 (左上原点、Y 軸下向き) を設定します。
+ *
  * 画面座標 (0, 0) が左上、(width, height) が右下に対応します。
  * ビュー行列は単位行列に設定されます。
- * このカメラで LNRenderer_DrawSprite による描画を行うと、スプライト頂点が
- * 左上原点、Y軸下向きのレイアウトで自動生成されます (UV 反転やマテリアルの
- * カリング設定変更は不要です)。
+ * LNRenderer_DrawSprite のスプライト頂点は左上原点、Y 軸下向きで生成されます。(UV 反転やカリング設定の変更は不要)
+ * pivotX, pivotY で原点の位置を指定します。(0,0) で左上、(0.5,0.5) で画面中央、(1,1) で右下が原点になります。
  *
- * 注意: このカメラで 3D メッシュ (LNRenderer_DrawMesh) を描画する場合は、
- * Y 軸反転によりワインディングが反転するため、マテリアルの CullMode を
- * None に設定するか、フロントフェイス向きを CW に揃える必要があります。
- *
- * pivotX, pivotY (0..1) で原点 (画面座標 (0,0)) の位置を指定できます。
- * pivot=(0,0) で左上、(0.5,0.5) で画面中央、(1,1) で右下が原点になります。
+ * @note 3D メッシュ (LNRenderer_DrawMesh) はワインディングが反転します。
+ *       マテリアルの CullMode を None にするか、フロントフェイス向きを CW に揃えてください。
  *
  * @param[in] camera   カメラのハンドル
  * @param[in] width    画面幅 (ピクセル)
@@ -1152,17 +1131,17 @@ extern LUMINO_API LNResult LNCamera_SetMatrices(
 //------------------------------------------------------------------------------
 
 /**
- * レンダーパスを開始します。LNRenderPassDesc で描画先やクリア方法を指定します。
+ * レンダーパスを開始します。
+ *
  * desc は LNRenderPassDesc_Init で初期化してから使用してください。
  * renderTarget / depthBuffer が LN_NULL_HANDLE の場合、バックバッファが使用されます。
- * cameraOrNull が有効な場合、カメラデータを set=0 View UBO に自動アップロードします。
- * cameraOrNull が LN_NULL_HANDLE の場合は単位行列のビューデータが使われるため、
- * 頂点を NDC で指定する描画 (LNRenderer_DrawScreenRect など) にそのまま使えます。
+ * cameraOrNull を指定した場合、カメラデータを set=0 の View UBO にアップロードします。
+ * cameraOrNull が LN_NULL_HANDLE の場合は単位行列のビューデータを使います。(LNRenderer_DrawScreenRect など NDC で描く用途)
  *
  * @param[in] renderer         Renderer のハンドル
  * @param[in] graphicsContext  GraphicsContext のハンドル (バックバッファ取得用)
  * @param[in] desc             レンダーパスの設定
- * @param[in] cameraOrNull     カメラのハンドル (LN_NULL_HANDLE でカメラなし - ポストエフェクト用)
+ * @param[in] cameraOrNull     カメラのハンドル (LN_NULL_HANDLE でカメラなし)
  */
 extern LUMINO_API LNResult LNRenderer_BeginRenderPass(
     LNHandle renderer,
@@ -1180,7 +1159,7 @@ extern LUMINO_API LNResult LNRenderer_EndRenderPass(LNHandle renderer);
 
 /**
  * メッシュ描画コマンドを内部コマンドバッファに蓄積します。
- * 蓄積されたコマンドは LNRenderer_EndRenderPass 時に自動的にソート→バッチ化→描画されます。
+ * 蓄積されたコマンドは LNRenderer_EndRenderPass 時にソート、バッチ化され、描画されます。
  * メッシュに設定されたマテリアルを使用します。
  *
  * @param[in] renderer   Renderer のハンドル
@@ -1196,8 +1175,7 @@ extern LUMINO_API LNResult LNRenderer_DrawMesh(
 );
 
 /**
- * メッシュを即座に描画します (バッチ化なし)。
- * レンダーパス内で即時に GPU コマンドを発行します。
+ * メッシュを即座に描画します。(バッチ化なし)
  *
  * @param[in] renderer   Renderer のハンドル
  * @param[in] mesh       メッシュのハンドル
@@ -1210,7 +1188,7 @@ extern LUMINO_API LNResult LNRenderer_DrawMeshImmediate(
 );
 
 /**
- * メッシュを指定マテリアルで即座に描画します (バッチ化なし)。
+ * メッシュを指定マテリアルで即座に描画します。(バッチ化なし)
  * メッシュに設定されたマテリアルではなく、引数のマテリアルを使用します。
  *
  * @param[in] renderer  Renderer のハンドル
@@ -1226,9 +1204,7 @@ extern LUMINO_API LNResult LNRenderer_DrawMeshImmediateWithMaterial(
 );
 
 /**
- * フルスクリーン矩形を指定マテリアルで描画します。
- * ポストプロセスやスクリーンスペースエフェクト用です。
- * NDC [-1,1]x[-1,1] をカバーする矩形を描画します。
+ * NDC [-1,1]x[-1,1] を覆う矩形を指定マテリアルで描画します。(ポストプロセス用)
  *
  * @param[in] renderer  Renderer のハンドル
  * @param[in] material  マテリアルのハンドル
@@ -1241,45 +1217,36 @@ extern LUMINO_API LNResult LNRenderer_DrawScreenRect(
 /**
  * スプライト描画コマンドを内部コマンドバッファに蓄積します。
  *
- * スプライトは size と pivot で定義されるローカル矩形を offset だけずらし、transform で
- * ワールド空間へ配置して描画します (world = transform * (localCorner + offset))。
- * 位置、回転、スケールは transform に畳み込んでください (LNRenderer_DrawMesh と同じく、
- * クライアント側のシーングラフから求めたワールド行列をそのまま渡せます)。
- * size / pivot / uv / color / offset はスプライトローカルのプロパティです。
+ * size と pivot で決まるローカル矩形を offset だけずらし、transform でワールド空間へ配置します。
+ * (world = transform * (localCorner + offset))
+ * 位置、回転、スケールは transform に畳み込んでください。
+ * offset は、Tilemap のように transform を共有しつつタイルごとの位置だけを変えるために使います。
  *
- * offset は、Tilemap / Tiling Sprite / 9-Sliced Sprite のように 1 ノード内で多数の
- * スプライトを描く際、transform (= ノードのワールド行列) を共有しつつタイルごとの位置だけを
- * 軽量に変えるためのオフセットです (行列を毎回作らずに済みます)。
+ * 頂点の法線は、ローカルの法線 (0, 0, 1) を transform の逆転置で変換して正規化したワールド座標の法線です。
+ * 頂点はワールド座標でまとめて描くため、シェーダの ln_World と ln_WorldIT は単位行列です。
+ * そのため、メッシュと同じ式 normalize(mul(ln_WorldIT, float4(input.normal, 0)).xyz) でスプライトも扱えます。
+ * 2D の変換 (z 軸まわりの回転、x, y の拡大や反転、平行移動) では法線は (0, 0, 1) のままです。
+ * 行列式が 0 で向きが決まらないときは (0, 0, 1) になります。
+ * 接ベクトル (tangent) は (1, 0, 0, 1) で固定です。
  *
- * 頂点の法線は、transform の逆転置でローカルの法線 (0, 0, 1) を変換して正規化した
- * ワールド座標の法線です (LNRenderer_DrawMesh で使う ln_WorldIT と同じ考え方)。頂点はワールド座標で
- * まとめて描くため、シェーダの ln_World と ln_WorldIT は単位行列です。
- * したがってシェーダでは、メッシュと同じ式
- * normalize(mul(ln_WorldIT, float4(input.normal, 0)).xyz) でスプライトも扱えます。
- * 2D の変換 (z 軸まわりの回転、x・y の拡大や反転、平行移動) では法線は (0, 0, 1) のままです。
- * 行列式が 0 (拡大率 0 など) で向きが決まらないときは (0, 0, 1) になります。
- * 接ベクトル (tangent) は transform によらず (1, 0, 0, 1) の固定値です。
+ * 蓄積されたコマンドは LNRenderer_EndRenderPass 時にソート、バッチ化され、描画されます。
  *
  * @param[in] renderer  Renderer のハンドル
  * @param[in] material  マテリアルのハンドル
  * @param[in] zIndex    ソート優先度
- * @param[in] transform LNMatrix へのポインタ (NULL で単位変換)。ワールド変換行列。
- * @param[in] offsetX,offsetY ノードローカル空間でのスプライト位置 (transform 適用前に加算)。
+ * @param[in] transform LNMatrix へのポインタ (ワールド変換行列, NULL で単位行列)
+ * @param[in] offsetX,offsetY ノードローカル空間でのスプライト位置 (transform 適用前に加算)
  *                            矩形上の pivot 位置がこの座標に配置されます。
  * @param[in] sizeW,sizeH     サイズ (ローカル)
- * @param[in] pivotX,pivotY   矩形上の基準点 (0.0-1.0)。(0,0)=視覚的な左上, (0.5,0.5)=中央, (1,1)=右下。
+ * @param[in] pivotX,pivotY   矩形上の基準点 (0.0-1.0, (0,0)=左上, (0.5,0.5)=中央, (1,1)=右下)
  *                            この点が offset 位置に配置され、transform の回転軸にもなります。
- *                            CanvasRenderingContext2D の fillRect のように左上原点で描きたい場合は (0,0) を指定します。
  * @param[in] uvX,uvY,uvW,uvH UV 矩形
  * @param[in] colorR,colorG,colorB,colorA 頂点カラー
  *
- * 蓄積されたコマンドは LNRenderer_EndRenderPass 時に自動的にソート→バッチ化→描画されます。
- *
- * ## DrawMesh vs DrawSprite
- * 例えば4頂点の四角形Mesh を 5000 個描画する場合、DrawMesh は 5000 ドローコールになりますが、DrawSprite は 1 ドローコールで描画できます。
- * Intel Core i9, GeForce RTX 3070 の環境でも顕著で、前者では 20ms 近くかかるのに対し、後者は 1ms 未満で描画できます。
- * もちろん自前で Mesh を作成して DrawMesh で描画することも可能ですが、DrawSprite は内部でバッチングを行うため、
- * タイルマップなど、同一マテリアルで多数のスプライトを描画する場合は DrawSprite が便利でしょう。
+ * ## DrawMesh と DrawSprite
+ * 4 頂点の四角形 Mesh を 5000 個描画する場合、DrawMesh は 5000 ドローコール、DrawSprite は 1 ドローコールになります。
+ * Intel Core i9, GeForce RTX 3070 の環境で、前者は 20ms 近く、後者は 1ms 未満でした。
+ * 同一マテリアルで多数のスプライトを描画する場合は DrawSprite を使用してください。
  */
 extern LUMINO_API LNResult LNRenderer_DrawSprite(
     LNHandle renderer,
@@ -1295,12 +1262,13 @@ extern LUMINO_API LNResult LNRenderer_DrawSprite(
 
 /**
  * ステンシルマスクをプッシュします。
- * maskMesh をステンシルバッファにのみ描画し（カラー書き込みなし）、
- * 以降の DrawMesh 呼び出しはマスク領域内のみ描画されます。
- * ネスト可能（内部でステンシル参照値をインクリメント）。
+ *
+ * mesh をステンシルバッファにのみ描画します。(カラー書き込みなし)
+ * 以降の描画はマスク領域内のみに制限されます。
+ * ネストできます。(内部でステンシル参照値をインクリメントする)
  *
  * @param[in] renderer   Renderer のハンドル
- * @param[in] mesh       マスク形状のメッシュ（アルファマスクテクスチャ付き）
+ * @param[in] mesh       マスク形状のメッシュ (アルファマスクテクスチャ付き)
  * @param[in] transform  LNTransform へのポインタ (NULL で単位変換)
  * @param[in] material   マスク描画に使うマテリアルのハンドル
  */
@@ -1322,21 +1290,20 @@ extern LUMINO_API LNResult LNRenderer_PopStencilMask(LNHandle renderer);
 /**
  * 以降の描画をシザー矩形の内側に制限します。
  *
- * 座標は現在のレンダーパスのカラーターゲットのピクセル座標で、左上原点です
- * (バックバッファでもレンダーターゲットでも同じ)。
- * ターゲットの範囲外の部分は Lumino が切り詰めるため、負の座標やターゲットより大きい矩形もそのまま渡せます。
+ * 座標は現在のレンダーパスのカラーターゲットのピクセル座標 (左上原点) です。
+ * ターゲットの範囲外は切り詰めるため、負の座標やターゲットより大きい矩形もそのまま渡せます。
  * 幅か高さが 0 以下なら、以降の描画は何も出力されなくなります。
  * 設定はレンダーパスの中だけで有効で、LNRenderer_BeginRenderPass でターゲット全体に戻ります。
- * パスの途中でターゲット全体に戻すには、(0, 0, INT32_MAX, INT32_MAX) のようにターゲットを覆う矩形を渡してください。
+ * パスの途中でターゲット全体に戻すには、(0, 0, INT32_MAX, INT32_MAX) を渡してください。
  *
- * 呼び出しより前に積んだ描画には効きません (内部でそれまでの描画コマンドを先に描画します)。
+ * 呼び出しより前に積んだ描画には効きません。(それまでの描画コマンドを先に描画する)
  * そのため zIndex によるソートは、この呼び出しの前後で区切られます。
- * ステンシルマスクの解除もシザーの内側だけに効くため、PushStencilMask と PopStencilMask の間ではシザーを変えないでください。
+ * ステンシルマスクの解除もシザーの内側だけに効きます。PushStencilMask と PopStencilMask の間ではシザーを変えないでください。
  *
  * @param[in] renderer       Renderer のハンドル
  * @param[in] x,y            矩形の左上 (ピクセル)
  * @param[in] width,height   矩形のサイズ (ピクセル)
- * @return レンダーパスの外で呼び出した場合は LN_ERROR_UNKNOWN。
+ * @return レンダーパスの外で呼び出した場合は LN_ERROR_UNKNOWN
  */
 extern LUMINO_API LNResult LNRenderer_SetScissorRect(
     LNHandle renderer,
@@ -1346,13 +1313,14 @@ extern LUMINO_API LNResult LNRenderer_SetScissorRect(
 
 /**
  * パーティクルのインスタンスの描画器 1 つを描く描画コマンドを内部コマンドバッファに蓄積します。
- * LNRenderer_DrawSprite と同じくソートとバッチの対象で、zIndex と呼び出し順でスプライトと並べ替えられます。
- * 粒は LNRenderer_EndRenderPass 時にワールドから読み出し、C++ 側で頂点に展開します (粒の数によらず FFI は 1 回)。
- * 連続する同じ Material の描画はまとめて 1 回のドローコールになります。
+ *
+ * LNRenderer_DrawSprite と同じくソートとバッチの対象です。
+ * 粒は LNRenderer_EndRenderPass 時にワールドから読み出して頂点に展開します。(粒の数によらず FFI は 1 回)
+ * 連続する同じ Material の描画は 1 回のドローコールにまとめられます。
  *
  * 四角形は粒の空間 (Y-Up) で組み立て、transform で描画先の空間へ移します。
  * Y-Down の 2D カメラ (LNCamera_SetOrthographic2D) で描くときは、y と z を反転する行列を掛けてください。
- * テクスチャ・ブレンド・照明の有無は material で決まります。描画器ごと・照明の ON/OFF ごとに Material を用意してください。
+ * テクスチャ、ブレンド、照明の有無は material で決まります。
  * world は LNRenderer_EndRenderPass まで解放しないでください。
  *
  * @param[in] renderer      Renderer のハンドル
@@ -1361,7 +1329,7 @@ extern LUMINO_API LNResult LNRenderer_SetScissorRect(
  * @param[in] instance      インスタンスのハンドル (クライアントが採番したもの)
  * @param[in] rendererIndex 定義の描画器のインデックス (全エミッタの renderers を順に並べたもの)
  * @param[in] zIndex        ソート優先度
- * @param[in] transform     LNMatrix へのポインタ (NULL で単位行列)。粒の空間から描画先の空間への変換。
+ * @param[in] transform     粒の空間から描画先の空間への変換行列 (NULL で単位行列)
  */
 extern LUMINO_API LNResult LNRenderer_DrawParticles(
     LNHandle renderer,
@@ -1376,9 +1344,9 @@ extern LUMINO_API LNResult LNRenderer_DrawParticles(
 //------------------------------------------------------------------------------
 // LNParticleEffectDesc
 //
-// パーティクルエフェクトの定義です。GPU リソースは持ちません。
-// 定義の原本 (JSON) の検証・既定値の補完・バイナリへの変換はバインディング (luminojs) が行います。
-// 座標系は Lumino の空間 (Y-Up の右手系)、角度は反時計回りが正です。
+// パーティクルエフェクトの定義 (GPU リソースは持たない)
+// JSON の検証、既定値の補完、バイナリへの変換は luminojs が行う
+// 座標系は Y-Up の右手系、角度は反時計回りが正
 //------------------------------------------------------------------------------
 
 /**
@@ -1387,8 +1355,8 @@ extern LUMINO_API LNResult LNRenderer_DrawParticles(
  *
  * @param[in]  data      バイナリの先頭
  * @param[in]  size      バイナリのバイト数
- * @param[out] outHandle 作成した定義のハンドル。LNObject_Release で解放してください。
- * @return 形式が正しくない場合は LN_ERROR_INVALID_ARGUMENT、バージョンが未対応なら LN_ERROR_NOT_SUPPORTED。
+ * @param[out] outHandle 作成した定義のハンドル (LNObject_Release で解放する)
+ * @return 形式が正しくない場合は LN_ERROR_INVALID_ARGUMENT、バージョンが未対応なら LN_ERROR_NOT_SUPPORTED
  */
 extern LUMINO_API LNResult LNParticleEffectDesc_CreateFromBinary(
     const void* data,
@@ -1399,7 +1367,7 @@ extern LUMINO_API LNResult LNParticleEffectDesc_CreateFromBinary(
 /**
  * 描画器が使うテクスチャの大きさ (px) を設定します。
  * 粒の大きさ 1 は、テクスチャのコマ 1 つ分 (flipbook なら幅 / cols, 高さ / rows) です。
- * 設定しなければ 1 x 1 です。
+ * 既定は 1 x 1 です。
  *
  * @param[in] desc          定義のハンドル
  * @param[in] rendererIndex 描画器のインデックス
@@ -1415,17 +1383,16 @@ extern LUMINO_API LNResult LNParticleEffectDesc_SetTextureSize(
 //------------------------------------------------------------------------------
 // LNParticleWorld
 //
-// パーティクルのインスタンスを固定容量で管理し、固定ステップでシミュレーションします。
-// 1 フレームの FFI は LNParticleWorld_Submit と LNParticleWorld_Update の 2 回と、
-// 描画器ごとの LNRenderer_DrawParticles だけです。インスタンスの生成や設定はすべて
-// コマンドバッファ (LNParticleCommand) で送ります。
+// パーティクルのインスタンスを固定容量で管理し、固定ステップでシミュレーションする
+// 1 フレームの FFI は Submit, Update の 2 回と、描画器ごとの LNRenderer_DrawParticles だけ
+// インスタンスの生成や設定はすべてコマンドバッファ (LNParticleCommand) で送る
 //------------------------------------------------------------------------------
 
 /**
  * パーティクルのワールドを作成します。
  *
  * @param[in]  settings  設定
- * @param[out] outHandle 作成したワールドのハンドル。LNObject_Release で解放してください。
+ * @param[out] outHandle 作成したワールドのハンドル (LNObject_Release で解放する)
  */
 extern LUMINO_API LNResult LNParticleWorld_Create(
     const LNParticleWorldSettings* settings,
@@ -1433,13 +1400,13 @@ extern LUMINO_API LNResult LNParticleWorld_Create(
 );
 
 /**
- * コマンドバッファを処理します。形式は LNParticleCommand を参照してください。
+ * コマンドバッファを処理します。(形式は LNParticleCommand を参照)
  * 破棄済みのインスタンスへのコマンドは無視します。
  *
  * @param[in] world    ワールドのハンドル
  * @param[in] commands コマンドバッファの先頭
  * @param[in] size     コマンドバッファのバイト数
- * @return 形式が正しくない場合は LN_ERROR_INVALID_ARGUMENT (そのコマンドより前は処理済み)。
+ * @return 形式が正しくない場合は LN_ERROR_INVALID_ARGUMENT (そのコマンドより前は処理済み)
  */
 extern LUMINO_API LNResult LNParticleWorld_Submit(
     LNHandle world,
@@ -1449,7 +1416,8 @@ extern LUMINO_API LNResult LNParticleWorld_Submit(
 
 /**
  * 経過秒数を渡してシミュレーションを進めます。
- * 渡された秒数をためて固定ステップの倍数だけ進め、余りは描画時の位置の補間に使います。
+ * 渡された秒数をためて固定ステップの倍数だけ進めます。
+ * 余りは描画時の位置の補間に使います。
  * 1 回で進めるのは最大 4 ステップで、それ以上の遅れは捨てます。
  *
  * @param[in] world          ワールドのハンドル
@@ -1461,7 +1429,9 @@ extern LUMINO_API LNResult LNParticleWorld_Update(
 );
 
 /**
- * ワールドの共有状態を取得します。指す先はワールドが生きている間有効で、内容は Submit / Update のたびに更新されます。
+ * ワールドの共有状態を取得します。
+ * 指す先はワールドが生きている間有効です。
+ * 内容は Submit / Update のたびに更新されます。
  *
  * @param[in]  world    ワールドのハンドル
  * @param[out] outState 共有状態へのポインタ
@@ -1472,8 +1442,9 @@ extern LUMINO_API LNResult LNParticleWorld_GetSharedState(
 );
 
 /**
- * インスタンスの状態のハッシュを取得します。位置を 1/1024 px に量子化してから求めます。
- * 同じシード・同じコマンド列で、ネイティブと WASM の結果が一致するかを確かめるためのものです。
+ * インスタンスの状態のハッシュを取得します。
+ * 位置は 1/1024 px に量子化してから求めます。
+ * ネイティブと WASM の結果の一致を確かめるために使用します。
  *
  * @param[in]  world    ワールドのハンドル
  * @param[in]  instance インスタンスのハンドル
@@ -1490,46 +1461,41 @@ extern LUMINO_API LNResult LNParticleWorld_GetStateHash(
 //------------------------------------------------------------------------------
 
 /**
- * グラフィックスプロファイリング情報。
+ * グラフィックスプロファイリング情報です。
  */
 typedef struct LNGraphicsProfiler {
-    /** 現在フレームのドローコール数。 */
+    /** 現在フレームのドローコール数 */
     int32_t drawCallCount;
 
-    /** 実際のフレームレート (FPS)。 */
+    /** 実際のフレームレート (FPS) */
     float fps;
 
-    /** 直前フレームの所要時間 (ミリ秒)。 */
+    /** 直前フレームの所要時間 (ミリ秒) */
     float lastFrameTimeMs;
 
     /**
-     * 生存しているシェーダパスの数 (プロセス全体、フレームでリセットされません)。
+     * 生存しているシェーダパスの数 (プロセス全体, フレームでリセットされない)
      *
-     * 1 パスが GPU シェーダモジュール 2 個 (頂点/フラグメント) と
-     * パイプラインレイアウト 1 個を所有するため、
-     * 「シェーダモジュール数 = この値 x 2」「パイプラインレイアウト数 = この値」です。
-     *
-     * LNShader_CreateFromCompiledShader で作った 1 つの Shader から
-     * LNMaterial_CreateFromShader で Material を複数作った場合、
-     * Material を増やしてもこの値は増えません。逆に
+     * 1 パスは GPU シェーダモジュール 2 個 (頂点/フラグメント) とパイプラインレイアウト 1 個を所有します。
+     * LNMaterial_CreateFromShader で同じ Shader から Material を増やしてもこの値は増えません。
      * LNMaterial_CreateFromCompiledShader は呼び出しごとに増えます。
-     * ビルトインシェーダの分も含まれるため、絶対値ではなく
-     * 「Material を増やしたときの増分」で確認してください。
+     * ビルトインシェーダの分も含まれるため、Material を増やしたときの増分で確認してください。
      */
     int32_t shaderPassCount;
 
     /**
-     * マテリアル BindGroup キャッシュのエントリ数 (フレームでリセットされません)。
-     * Material の破棄でエビクトされるため、増え続ける場合は Material が
-     * どこかで保持されたままになっています。
+     * マテリアル BindGroup キャッシュのエントリ数 (フレームでリセットされない)
+     *
+     * Material の破棄でエビクトされます。
+     * 増え続ける場合は Material がどこかで保持されたままになっています。
      */
     int32_t materialCacheCount;
 
     /**
-     * LNGraphicsContext_EndFrame を完了したフレームの累計数 (フレームでリセットされません)。
+     * LNGraphicsContext_EndFrame を完了したフレームの累計数 (フレームでリセットされない)
+     *
      * LNGraphicsContext_BeginFrame が失敗したフレームは数えません。
-     * フレームが処理されたことの確認には、タイマーの分解能に左右される
-     * lastFrameTimeMs ではなく、この値の増分を使ってください。
+     * フレームが処理されたことの確認には、lastFrameTimeMs ではなくこの値の増分を使ってください。
      */
     uint32_t frameCount;
 } LNGraphicsProfiler;
@@ -1537,8 +1503,7 @@ typedef struct LNGraphicsProfiler {
 /**
  * グラフィックスプロファイリング情報を取得します。
  * LNGraphicsContext_EndFrame の後に呼び出すと前フレームの計測値が得られます。
- * (drawCallCount は LNGraphicsContext_BeginFrame でリセットされるため、
- *  BeginFrame - EndFrame の間に呼び出すとその時点までの途中経過になります)
+ * BeginFrame と EndFrame の間に呼び出すと、drawCallCount はその時点までの途中経過になります。
  *
  * @param[in]  graphicsContext GraphicsContext のハンドル
  * @param[out] outProfiler    プロファイリング情報の出力先
@@ -1549,7 +1514,7 @@ extern LUMINO_API LNResult LNDebug_GetGraphicsProfiler(
 
 /**
  * デバッグ文字列を画面左上に描画します。
- * ASCII 文字のみ使用可能で、最大 512 文字まで蓄積できます。
+ * ASCII 文字のみ使用できます。最大 512 文字まで蓄積できます。
  * 実際の描画は LNGraphicsContext_EndFrame の内部で行われます。
  *
  * @param[in] graphicsContext GraphicsContext のハンドル
@@ -1560,32 +1525,29 @@ extern LUMINO_API LNResult LNDebug_Print(
     const char* str);
 
 /**
- * 指定した公開構造体の sizeof (バイト数) を返します。
- * C API と各言語バインディング間の構造体レイアウト同期を実行時に検証するための
- * デバッグ用関数です。ランタイムの初期化は不要です。
+ * 指定した公開構造体の sizeof (バイト数) を返します。(デバッグ用)
  *
- * 構造体サイズはポインタ幅などプラットフォームによって異なります
- * (例: LNRenderPassDesc は const char* を含むため wasm32 と x64 で異なる)。
- * このため、バインディング側は自身が想定する定数値をハードコードで比較するのではなく、
- * 実行中のバイナリに本関数で問い合わせた値と照合してください。
+ * C API と各言語バインディングの構造体レイアウトの一致を実行時に検証するために使用します。
+ * ランタイムの初期化は不要です。
+ * 構造体サイズはポインタ幅などでプラットフォームごとに異なります。(例: LNRenderPassDesc は wasm32 と x64 で異なる)
+ * バインディング側は定数をハードコードせず、この関数で問い合わせた値と照合してください。
  *
  * @param[in]  structName 構造体名 (lumino.h の typedef 名。例: "LNRenderPassDesc")
  * @param[out] outSize    sizeof の結果 (バイト数)
- * @return 成功時は LN_OK。未知の構造体名の場合は LN_ERROR_INVALID_ARGUMENT。
+ * @return 成功時は LN_OK、未知の構造体名の場合は LN_ERROR_INVALID_ARGUMENT
  */
 extern LUMINO_API LNResult LNDebug_GetStructSize(
     const char* structName,
     uint32_t* outSize);
 
 /**
- * デバイスロストをシミュレートします。テスト用。
- * 以後の LNGraphicsContext_BeginFrame をはじめとする GPU 依存の API は
- * LN_ERROR_DEVICE_LOST を返します。内部の自動復旧が完了すると
- * LNGraphicsContext_BeginFrame は再び LN_OK を返すようになります。
+ * デバイスロストをシミュレートします。(テスト用)
  *
- * @param[in] deep LN_TRUE の場合、WebGPU では実際にデバイスを破棄し、
- *                 後続 API のエラー挙動まで再現します (Vulkan では無視され、
- *                 ロストフラグを立てるのみ)。
+ * 以後、LNGraphicsContext_BeginFrame などの GPU 依存の API は LN_ERROR_DEVICE_LOST を返します。
+ * 内部の自動復旧が完了すると、LNGraphicsContext_BeginFrame は再び LN_OK を返します。
+ *
+ * @param[in] deep LN_TRUE の場合、WebGPU では実際にデバイスを破棄し、後続 API のエラー挙動まで再現します。
+ *                 Vulkan では無視され、ロストフラグを立てるのみです。
  */
 extern LUMINO_API LNResult LNDebug_SimulateDeviceLost(LNBool deep);
 

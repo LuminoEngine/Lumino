@@ -11,7 +11,7 @@ namespace shader {
 namespace {
 
 //----------------------------------------------------------------------
-// Thin binary writer/reader over std streams
+// std ストリーム上のバイナリ読み書き
 
 class BinaryWriter2 final {
 public:
@@ -55,7 +55,7 @@ private:
 };
 
 //----------------------------------------------------------------------
-// String / byte-array helpers
+// 文字列とバイト列のヘルパー
 
 void writeString(BinaryWriter2& w, const std::string& str) {
     w.writeUInt32(static_cast<uint32_t>(str.length()));
@@ -94,7 +94,7 @@ VoidResult checkSignature(BinaryReader2& r, const char* sig, size_t len) {
 }
 
 //----------------------------------------------------------------------
-// v2 Binding layout write/read
+// v2 バインディングレイアウトの読み書き
 
 void writeBindingLayout2(BinaryWriter2& writer, const TargetBindingLayout2& layout) {
     const auto& bindings = layout.bindings;
@@ -107,7 +107,7 @@ void writeBindingLayout2(BinaryWriter2& writer, const TargetBindingLayout2& layo
         writer.writeInt16(b.size);
         writer.writeInt8(static_cast<int8_t>(b.used));
     }
-    // v4: GLSL ターゲット専用。他のターゲットでは要素数 0 なので 2 バイトしか増えない。
+    // v4: GLSL ターゲット専用 (他のターゲットでは要素数 0 なので 2 バイトしか増えない)
     writer.writeInt16(static_cast<int16_t>(layout.combinedSamplers.size()));
     for (const auto& c : layout.combinedSamplers) {
         writeString(writer, c.name);
@@ -158,7 +158,7 @@ VoidResult UnifiedShaderSerializer2::saveToFile(const UnifiedShader2* shader, co
     }
     BinaryWriter2 writer(fs);
 
-    // File header
+    // ファイルヘッダ
     {
         writer.write("lcs2", 4);
         writer.writeInt16(FileVersion_Current);
@@ -265,7 +265,7 @@ Result<Ref<UnifiedShader2>> UnifiedShaderSerializer2::loadFromData(
     Ref<UnifiedShader2> shader = Ref<UnifiedShader2>::adopt(new UnifiedShader2());
     int fileVersion = 0;
 
-    // File header
+    // ファイルヘッダ
     {
         auto r1 = checkSignature(reader, "lcs2", 4);
         if (!r1) return tl::make_unexpected(r1.error());
@@ -281,8 +281,8 @@ Result<Ref<UnifiedShader2>> UnifiedShaderSerializer2::loadFromData(
     }
 
     // Blob
-    // どの blob がどのターゲットのものかは TargetEntryPoint を読むまで分からないため、
-    // ここでは位置と長さだけを控えて読み飛ばし、実体化はエントリポイントを読んだあとで行う。
+    // どの blob がどのターゲットのものかは TargetEntryPoint を読むまで分からない
+    // ここでは位置と長さだけを控えて読み飛ばし、実体化はエントリポイントを読んだあとで行う
     std::vector<std::pair<size_t, uint32_t>> blobRanges;
     {
         auto r1 = checkSignature(reader, "lcs2.bl.", 8);
@@ -360,7 +360,7 @@ Result<Ref<UnifiedShader2>> UnifiedShaderSerializer2::loadFromData(
         }
     }
 
-    // 必要なコード blob だけを実体化する。
+    // 必要なコード blob だけを実体化
     {
         const uint8_t* base = static_cast<const uint8_t*>(data);
         auto materialize = [&](size_t i) {

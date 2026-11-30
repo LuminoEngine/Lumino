@@ -5,14 +5,14 @@
 #include <LuminoCore/Graphics/TextureLoader.hpp>
 #include <LuminoCore/Graphics/Transform.hpp>
 
-// 埋め込みビットマップフォントの PNG: 16x8 の ASCII グリフグリッドで、1 グリフは幅 16px、高さ 20px。
+// 埋め込みビットマップフォントの PNG (16x8 の ASCII グリフグリッド、1 グリフは 16x20px)
 static const unsigned char s_fontPngData[] = {
 #include "text_16.png.inl"
 };
 
 namespace ln {
 
-// フォントアトラスのレイアウト (埋め込み PNG と一致させること)
+// フォントアトラスのレイアウト (埋め込み PNG と一致させる)
 static constexpr float kGlyphW    = 16.0f;
 static constexpr float kGlyphH    = 20.0f;
 static constexpr int   kAtlasCols = 16;
@@ -22,7 +22,7 @@ static constexpr float kPadTop    = 8.0f;
 Result<Ref<DebugPrint>> DebugPrint::create(GraphicsContext* ctx) {
     auto dp = Ref<DebugPrint>::adopt(new DebugPrint());
 
-    // 埋め込み PNG からフォントテクスチャを読み込む。
+    // フォントテクスチャ読み込み
     auto texResult = TextureLoader::loadFromMemory(
         ctx->device(), s_fontPngData, sizeof(s_fontPngData));
     if (!texResult) {
@@ -30,7 +30,7 @@ Result<Ref<DebugPrint>> DebugPrint::create(GraphicsContext* ctx) {
     }
     dp->m_fontTexture = std::move(*texResult);
 
-    // Unlit マテリアル: アルファブレンド有効、深度無効 (オーバーレイ)。
+    // Unlit マテリアル (アルファブレンド有効、深度無効)
     auto matResult = MaterialFactory::createUnlit(ctx);
     if (!matResult) {
         return LN_FORWARD_ERROR(matResult);
@@ -75,7 +75,7 @@ Result<void> DebugPrint::render(GraphicsContext* ctx) {
     const float textureWidth = static_cast<float>(m_fontTexture->width());
     const float textureHeight = static_cast<float>(m_fontTexture->height());
 
-    // スクリーン空間のピクセルを NDC へ変換する。原点は左上。
+    // スクリーン空間のピクセルを NDC へ変換する (原点は左上)
     const auto ndcX = [&](float x) { return (x / screenWidth) * 2.0f - 1.0f; };
     const auto ndcY = [&](float y) { return 1.0f - (y / screenHeight) * 2.0f; };
     const auto makeVertex = [](float x, float y, float u, float v) {
@@ -103,19 +103,19 @@ Result<void> DebugPrint::render(GraphicsContext* ctx) {
             cp = '?';
         }
 
-        // スクリーン空間でのピクセルの 4 隅。
+        // スクリーン空間の 4 隅
         const float sx0 = kPadLeft + textX;
         const float sy0 = kPadTop + textY;
         const float sx1 = sx0 + kGlyphW;
         const float sy1 = sy0 + kGlyphH;
 
-        // フォントアトラス内の UV。
+        // フォントアトラス内の UV
         const float u0 = (cp % kAtlasCols) * kGlyphW / textureWidth;
         const float v0 = (cp / kAtlasCols) * kGlyphH / textureHeight;
         const float u1 = u0 + kGlyphW / textureWidth;
         const float v1 = v0 + kGlyphH / textureHeight;
 
-        // NDC での 4 隅。
+        // NDC の 4 隅
         const float nx0 = ndcX(sx0), ny0 = ndcY(sy0);
         const float nx1 = ndcX(sx1), ny1 = ndcY(sy1);
 
@@ -134,7 +134,7 @@ Result<void> DebugPrint::render(GraphicsContext* ctx) {
         return {};
     }
 
-    // ジオメトリをアップロードする。
+    // ジオメトリのアップロード
     auto r1 = m_mesh->updateVertices(0, m_vertexStaging.data(), static_cast<uint32_t>(m_vertexStaging.size()));
     if (!r1) {
         return r1;
@@ -146,7 +146,7 @@ Result<void> DebugPrint::render(GraphicsContext* ctx) {
     const SubMesh submesh{0, static_cast<uint32_t>(m_indexStaging.size()), 0};
     m_mesh->setSubmeshes(&submesh, 1);
 
-    // オーバーレイとして描画する (LoadOp::Load - シーンを保持する)。
+    // オーバーレイとして描画 (LoadOp::Load)
     Renderer* renderer = ctx->renderer();
     const FramebufferInfo* fb = ctx->currentFramebuffer();
     renderer->beginOverlayRenderPass(fb->colorTexture->rhiTextureView());

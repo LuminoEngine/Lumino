@@ -1,11 +1,11 @@
-// テスト用の小さな PNG を生成するための最小エンコーダ。
+// テスト用の小さな PNG を生成する最小エンコーダ
 //
-// 外部依存を増やさずに「既知のピクセル値を持つ PNG」を作り、デコード結果を
-// バイト単位で検証できるようにする。フィルタなし (filter type 0) の RGBA8 画像のみ対応。
+// 既知のピクセル値を持つ PNG を作り、デコード結果をバイト単位で検証するために使う
+// フィルタなし (filter type 0) の RGBA8 画像のみ対応
 
 import zlib from "node:zlib";
 
-/** PNG チャンクの CRC32 を計算する。 */
+/** PNG チャンクの CRC32 を計算します。 */
 function crc32(buf) {
     let c = ~0;
     for (let i = 0; i < buf.length; i++) {
@@ -17,7 +17,7 @@ function crc32(buf) {
     return (~c) >>> 0;
 }
 
-/** 長さ + タイプ + データ + CRC の PNG チャンクを組み立てる。 */
+/** 長さ + タイプ + データ + CRC の PNG チャンクを組み立てます。 */
 function chunk(type, data) {
     const typeBuf = Buffer.from(type, "latin1");
     const lenBuf = Buffer.alloc(4);
@@ -28,7 +28,7 @@ function chunk(type, data) {
 }
 
 /**
- * RGBA8 ピクセル列から PNG バイト列を生成する。
+ * RGBA8 ピクセル列から PNG バイト列を生成します。
  * @param {number} width  画像の幅
  * @param {number} height 画像の高さ
  * @param {Buffer} rgba   長さ width*height*4 の RGBA8 ピクセル列 (行優先, 上から下)
@@ -46,7 +46,7 @@ export function makePng(width, height, rgba) {
     ihdr[11] = 0; // フィルタ方式
     ihdr[12] = 0; // インターレース方式
 
-    // 各スキャンラインの先頭にフィルタバイト 0 を付与する。
+    // 各スキャンラインの先頭にフィルタバイト 0 を付与
     const stride = width * 4;
     const raw = Buffer.alloc((stride + 1) * height);
     for (let y = 0; y < height; y++) {

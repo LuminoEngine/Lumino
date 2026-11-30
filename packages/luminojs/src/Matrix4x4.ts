@@ -8,17 +8,14 @@ export interface Vec3 {
 const _mulTmp = new Float32Array(16);
 
 /**
- * 列優先 4x4 行列。C++ ln::Matrix4x4 と同一レイアウト。
- * GC Pressure を抑えるため、各メソッドは this を変更して返す。
+ * 列優先の 4x4 行列です。(C++ ln::Matrix4x4 と同一レイアウト)
+ * GC Pressure を抑えるため、各メソッドは this を変更して返します。
  */
 export class Matrix4x4 {
-    // NOTE: なぜ result 引数を取るのか？
-    //   既存の行列を上書きして再利用したいケースがあるため。
-    //   新しい行列を返すだけだと、 GC Pressure が発生してしまう。
-    //   Lumino は別のゲームエンジンを作るための基盤、つまり低レイヤーに位置するライブラリなので、
-    //   オーバーヘッドは可能な限り抑えたい。
-    //   …けれども、サンプルなどで使う場合はさすがに冗長なので、result 引数はオプショナルにして、
-    //   指定しない場合は新しい行列を返すようにする。
+    // ADR: なぜ result 引数を取るのか？
+    //   新しい行列を返すだけだと GC Pressure が発生するため、既存の行列を上書きして再利用できるようにする
+    //   Lumino は低レイヤーに位置するライブラリなので、オーバーヘッドは可能な限り抑えたい
+    //   ただしサンプルなどでは冗長なので、result 引数はオプショナルにして、省略時は新しい行列を返す
 
     readonly m: Float32Array;
 
@@ -116,30 +113,27 @@ export class Matrix4x4 {
     }
 
     /**
-     * C++ Camera::setOrthographic2D が作成する射影行列と同一。
-     * 左上原点、Y軸下向きの 2D 用正射影投影行列を作成する。
-     *
-     * pivotX, pivotY (0..1) で原点 (スクリーン座標 (0,0)) の位置を指定する。
-     * pivot=(0,0) で左上、(0.5,0.5) で画面中央、(1,1) で右下が原点になる。
+     * 左上原点、Y 軸下向きの 2D 用正射影行列を作成します。(C++ Camera::setOrthographic2D と同一)
+     * pivotX, pivotY で原点の位置を指定します。(0,0) で左上、(0.5,0.5) で画面中央、(1,1) で右下です。
      *
      * @param width    画面幅 (ピクセル)
      * @param height   画面高さ (ピクセル)
      * @param nearZ    ニアクリップ距離
      * @param farZ     ファークリップ距離
-     * @param pivotX   原点の水平位置 (0..1)。0=左, 0.5=中央, 1=右 (既定 0)
-     * @param pivotY   原点の垂直位置 (0..1)。0=上, 0.5=中央, 1=下 (既定 0)
+     * @param pivotX   原点の水平位置 (0..1, 0=左, 0.5=中央, 1=右, 既定 0)
+     * @param pivotY   原点の垂直位置 (0..1, 0=上, 0.5=中央, 1=下, 既定 0)
      */
     public static makeOrthographic2D(
         width: number, height: number, nearZ: number, farZ: number,
         pivotX = 0, pivotY = 0, result?: Matrix4x4,
     ): Matrix4x4 {
         result = result ?? new Matrix4x4();
-        // 原点は画面左上から (pivotX*width, pivotY*height) ピクセルの位置に置かれる。
+        // 原点を画面左上から (pivotX*width, pivotY*height) ピクセルの位置に置く
         const left = -pivotX * width;
         const right = (1.0 - pivotX) * width;
         const top = -pivotY * height;
         const bottom = (1.0 - pivotY) * height;
-        // C++ Matrix4x4::ortho(left, right, bottom, top, nearZ, farZ) と同一。
+        // C++ Matrix4x4::ortho(left, right, bottom, top, nearZ, farZ) と同一
         const m = result.m;
         m[0]  = 2.0 / (right - left);
         m[1]  = 0; m[2]  = 0; m[3]  = 0;
@@ -156,7 +150,7 @@ export class Matrix4x4 {
         return result;
     }
 
-    /** C++ Matrix4x4::translate と同一 (平行移動行列)。 */
+    /** C++ Matrix4x4::translate と同一 (平行移動行列) */
     public static makeTranslation(x: number, y: number, z: number, result?: Matrix4x4): Matrix4x4 {
         result = result ?? new Matrix4x4();
         const m = result.m;
@@ -167,7 +161,7 @@ export class Matrix4x4 {
         return result;
     }
 
-    /** C++ Matrix4x4::scale と同一 (スケール行列)。 */
+    /** C++ Matrix4x4::scale と同一 (スケール行列) */
     public static makeScale(x: number, y: number, z: number, result?: Matrix4x4): Matrix4x4 {
         result = result ?? new Matrix4x4();
         const m = result.m;
@@ -178,7 +172,7 @@ export class Matrix4x4 {
         return result;
     }
 
-    /** C++ Matrix4x4::rotateZ と同一 (Z 軸回転, ラジアン)。 */
+    /** C++ Matrix4x4::rotateZ と同一 (Z 軸回転, ラジアン) */
     public static makeRotationZ(angle: number, result?: Matrix4x4): Matrix4x4 {
         result = result ?? new Matrix4x4();
         const c = Math.cos(angle), s = Math.sin(angle);
@@ -190,15 +184,15 @@ export class Matrix4x4 {
         return result;
     }
 
-    /** src の値を this へコピーする。 */
+    /** src の値を this へコピーします。 */
     copyFrom(src: Matrix4x4): this {
         this.m.set(src.m);
         return this;
     }
 
     /**
-     * result = a * b。result は a や b と同じインスタンスでもよい。
-     * @param result 結果の書き込み先。省略すると新しい行列を返す。
+     * result = a * b を求めます。(result は a や b と同じインスタンスでもよい)
+     * @param result 結果の書き込み先 (省略すると新しい行列を返す)
      */
     public static multiply(a: Matrix4x4, b: Matrix4x4, result?: Matrix4x4): Matrix4x4 {
         result = result ?? new Matrix4x4();

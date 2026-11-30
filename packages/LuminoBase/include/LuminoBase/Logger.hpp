@@ -11,7 +11,7 @@
 // ログ出力マクロ
 //------------------------------------------------------------------------------
 
-// 破棄されるログの引数 (std::string 構築など) を評価しないよう、呼び出し側で短絡する。
+// 破棄されるログの引数を評価しないよう、呼び出し側で短絡する
 #define LN_LOG_IMPL(level, ...) \
     do { \
         if (::ln::Logger::shouldLog(level)) { \
@@ -29,11 +29,10 @@
 
 namespace ln {
 
-// ログレベルは C API と共通の LNLogLevel (lumino_types.h) を使用します。
-// C++ 側と C API 側で enum を二重定義すると値の同期を取り続ける必要があるため、
-// 定義を一本化しています。
+// ログレベルは C API と共通の LNLogLevel (lumino_types.h) を使う
+// enum を二重定義すると値の同期が必要になるため、定義は一本化している
 
-/** LogLocation ソースコード上の位置情報 */
+/** ソースコード上の位置情報 */
 struct LogLocation {
     const char* file;
     int         line;
@@ -44,22 +43,22 @@ struct LogLocation {
 };
 
 /**
- * LogCallback カスタム出力コールバック
- * 
- * 登録されている場合、Logger はデフォルトの stderr 出力を行わず、このコールバックへログ情報を渡す。
+ * ログ出力のカスタムコールバックです。
+ *
+ * 登録されている場合、Logger は stderr へは出力せず、このコールバックへログ情報を渡します。
  *
  * level   : ログレベル
- * file    : ソースファイル名（basename のみ）
+ * file    : ソースファイル名 (basename のみ)
  * line    : 行番号
  * func    : 関数名
- * message : printf 展開済みのメッセージ文字列（UTF-8
+ * message : printf 展開済みのメッセージ文字列 (UTF-8)
  */
 using LogCallback = void (*)(LNLogLevel level, const char* file, int line,
                               const char* func, const char* message);
 
 /**
  * ログ出力を制御するクラスです。
- * ログを出力するときは、通常は LN_LOG_INFO などのマクロを使用してください。
+ * ログの出力には、通常は LN_LOG_INFO などのマクロを使用します。
  *
  * @example
  * ```
@@ -68,23 +67,22 @@ using LogCallback = void (*)(LNLogLevel level, const char* file, int line,
  */
 class Logger {
 public:
-    /** ログ出力レベルフィルタを設定する。設定レベル未満のログは破棄される。 */
+    /** ログ出力レベルを設定します。(設定レベル未満のログは破棄される) */
     static void setLevel(LNLogLevel level);
 
-    /** 現在のログ出力レベルフィルタを取得する。 */
+    /** ログ出力レベルを取得します。 */
     static LNLogLevel level();
 
-    /** 指定レベルのログを出力すべきか判定する。 */
+    /** 指定レベルのログを出力するかどうかを判定します。 */
     static bool shouldLog(LNLogLevel level);
 
     /**
-     * カスタムコールバックを登録する。
-     * nullptr を渡すと登録を解除し、stderr へのデフォルト出力に戻る。
-     * 登録後は stderr へのデフォルト出力は行われない。
+     * カスタムコールバックを登録します。
+     * 登録中は stderr へは出力しません。nullptr を渡すと登録を解除します。
      */
     static void setCallback(LogCallback cb);
 
-    /** ログを出力する。printf 互換の書式指定子が使用可能。 */
+    /** ログを出力します。(printf 互換の書式指定子を使用できる) */
     static void log(LogLocation location, LNLogLevel level, const char* format, ...);
 
     /** @internal */

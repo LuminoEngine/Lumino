@@ -5,7 +5,7 @@
 namespace ln {
 
 Object::~Object() {
-    // ランタイムを使わずに作ったオブジェクト (CPU だけのパーティクルの単体テストなど) は登録されていない。
+    // ランタイムを使わずに作ったオブジェクト (単体テストなど) は登録されていない
     if (auto* core = CoreInstance::instance()) {
         core->objectRegistry()->unregister(this);
     }

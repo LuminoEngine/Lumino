@@ -14,8 +14,8 @@ namespace shader {
 
 namespace {
 
-// Dawn の非同期 API は WGPUCallbackMode_AllowSpontaneous であればネイティブ環境では
-// 呼び出し中に同期的に発火する。ただし将来の実装変更に備えて明示的にポンプする。
+// Dawn の非同期 API は AllowSpontaneous であればネイティブ環境では同期的に発火する
+// 将来の実装変更に備えてポンプしておく
 static const int kMaxPumpCount = 1000;
 
 std::string toStdString(WGPUStringView view) {
@@ -78,8 +78,7 @@ VoidResult WgslValidator::init() {
         }
     }
 
-    // Adapter (Null バックエンド)
-    // GPU を必要としないため、CI やリモートデスクトップ環境でも動作する。
+    // Adapter (Null バックエンド, GPU 不要)
     {
         struct AdapterRequest {
             WGPURequestAdapterStatus status = WGPURequestAdapterStatus_Error;
@@ -125,7 +124,7 @@ VoidResult WgslValidator::init() {
 
         WGPUDeviceDescriptor deviceDesc = WGPU_DEVICE_DESCRIPTOR_INIT;
         deviceDesc.label = { "LuminoWgslValidator", WGPU_STRLEN };
-        // 検証結果はエラースコープで受け取るため、キャプチャされなかったエラーは無視する。
+        // 検証結果はエラースコープで受け取るため、キャプチャされなかったエラーは無視する
         deviceDesc.uncapturedErrorCallbackInfo.callback =
             [](WGPUDevice const*, WGPUErrorType, WGPUStringView, void*, void*) {};
 
@@ -177,7 +176,7 @@ Result<WgslValidationReport> WgslValidator::validate(
 
     WGPUShaderModule module = wgpuDeviceCreateShaderModule(m_impl->device, &moduleDesc);
 
-    // エラースコープを閉じて検証エラーを取り出す。
+    // エラースコープを閉じて検証エラーを取り出す
     {
         struct PopRequest {
             bool done = false;
@@ -207,7 +206,7 @@ Result<WgslValidationReport> WgslValidator::validate(
         }
     }
 
-    // 行番号付きの診断を取り出す。エラーだけでなく警告も取得できる。
+    // 行番号付きの診断を取り出す (警告も取得できる)
     if (module) {
         struct InfoRequest {
             bool done = false;

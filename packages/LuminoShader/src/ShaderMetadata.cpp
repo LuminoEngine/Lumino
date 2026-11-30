@@ -12,7 +12,7 @@ ShaderMetadata::ShaderMetadata() {
 }
 
 VoidResult ShaderMetadata::parse(const std::string& code) {
-    // Find `#ifdef LUMINO_METADATA`
+    // `#ifdef LUMINO_METADATA` を探す
     size_t start = code.find("#ifdef");
     size_t metadataPos = std::string::npos;
     while (start != std::string::npos) {
@@ -26,19 +26,19 @@ VoidResult ShaderMetadata::parse(const std::string& code) {
         return LNSHADER_MAKE_ERROR("#ifdef LUMINO_METADATA not found.");
     }
 
-    // Find `#endif`
+    // `#endif` を探す
     size_t end = code.find("#endif", metadataPos);
     if (end == std::string::npos) {
         return LNSHADER_MAKE_ERROR("Missing #endif after LUMINO_METADATA.");
     }
 
-    // Extract the code from `#ifdef LUMINO_METADATA` to `#endif`
+    // `#ifdef LUMINO_METADATA` から `#endif` までを取り出す
     const size_t metadataLength = strlen("LUMINO_METADATA");
     std::string metadataCode = code.substr(
         metadataPos + metadataLength,
         end - metadataPos - metadataLength);
 
-    // Parse the metadata JSON.
+    // メタデータの JSON を解析
     try {
         json j = json::parse(metadataCode, nullptr, true, true);
         size_t count = j["passes"].size();

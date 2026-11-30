@@ -7,20 +7,18 @@
 namespace ln {
 
 /**
- * C-API で公開する 2D テクスチャオブジェクト。
- * RHI テクスチャをラップし、ハンドル管理の基盤として機能する。
+ * C-API で公開する 2D テクスチャオブジェクトです。(RHI テクスチャのラッパー)
  */
 class Texture : public Object {
 public:
     Texture(uint32_t width, uint32_t height, rhi::TextureFormat format);
 
-    /** RHI テクスチャから構築（TextureLoader の結果をラップ）。 */
+    /** RHI テクスチャから構築します。(TextureLoader の結果をラップ) */
     Texture(Ref<rhi::Texture> rhiTexture, uint32_t width, uint32_t height);
 
     /**
-     * バックバッファをラップしてクライアントに提供するダミーの Texture オブジェクトを作成します。
-     * この Texture は実際のテクスチャリソースを持たず、GraphicsContext::beginFrame() で
-     * 毎フレーム更新されるバックバッファビューを提供するためのものです。
+     * バックバッファをラップするダミーの Texture オブジェクトを作成します。
+     * 実際のテクスチャリソースは持たず、GraphicsContext::beginFrame() で毎フレーム更新されるバックバッファビューを提供します。
      */
     static Ref<Texture> createBackbufferWrapper();
 
@@ -33,10 +31,8 @@ public:
         uint32_t height);
 
     /**
-     * 指定フォーマットのレンダーターゲットテクスチャ (カラーのみ) を作成します。
-     * Sampled|RenderTarget のカラーテクスチャを生成します。
-     * バックバッファと互換にする場合は GraphicsContext::colorFormat() を渡してください
-     * (スワップチェーンのフォーマットは環境依存で、BGRA8 とは限りません)。
+     * 指定フォーマットのレンダーターゲットテクスチャ (カラーのみ, Sampled | RenderTarget) を作成します。
+     * バックバッファと互換にする場合は GraphicsContext::colorFormat() を渡してください。(環境依存で BGRA8 とは限らない)
      * 深度バッファは createDepthStencil() で別途作成してください。
      */
     static Result<Ref<Texture>> createRenderTarget(
@@ -46,18 +42,19 @@ public:
     uint32_t height() const { return m_height; }
     rhi::TextureFormat format() const { return m_format; }
 
-    /** 内部の RHI テクスチャ（未設定時は nullptr）。 */
+    /** RHI テクスチャを取得します。(未設定時は nullptr) */
     rhi::Texture* rhiTexture() const { return m_rhiTexture.get(); }
 
-    /** カラーテクスチャの TextureView（RT の場合のみ有効）。 */
+    /** カラーテクスチャの TextureView を取得します。(RT の場合のみ有効) */
     rhi::TextureView* rhiTextureView() const { return m_rhiTextureView.get(); }
 
-    /** レンダーターゲットとして作成されたかどうか。 */
+    /** レンダーターゲットとして作成されたかどうかを取得します。 */
     bool isRenderTarget() const { return m_isRenderTarget; }
 
     /**
      * テクスチャの矩形領域へピクセルデータを書き込みます。
-     * 対象はピクセルデータや画像から作成したテクスチャです。レンダーターゲット・深度・バックバッファには書き込めません。
+     * 対象はピクセルデータや画像から作成したテクスチャです。
+     * レンダーターゲット、深度、バックバッファには書き込めません。
      * data は width * height * (1 ピクセルのバイト数) バイトで、行は上から下へ詰めて並べます。
      */
     VoidResult writePixels(

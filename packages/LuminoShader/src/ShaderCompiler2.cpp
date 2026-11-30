@@ -137,8 +137,8 @@ VoidResult ShaderCompiler2::build(const fs::path& inputFilePath) {
     m_shader = Ref<UnifiedShader2>::adopt(new UnifiedShader2());
     m_parameterBlocksBuilt = false;
 
-    // 実行時のエラーメッセージ / デバッグラベル用の識別名。
-    // フルパスはビルド環境依存なのでファイル名だけを記録する。
+    // エラーメッセージとデバッグラベル用の識別名
+    // フルパスはビルド環境依存なのでファイル名だけを記録する
     m_shader->setSourceName(inputFilePath.filename().string());
 
     if (m_dump) {
@@ -147,7 +147,7 @@ VoidResult ShaderCompiler2::build(const fs::path& inputFilePath) {
         fs::create_directories(m_dumpDirPath);
     }
 
-    // テキスト全体を読み込む。
+    // テキスト全体を読み込む
     std::string code;
     {
         try {
@@ -164,7 +164,7 @@ VoidResult ShaderCompiler2::build(const fs::path& inputFilePath) {
         }
     }
 
-    // メタデータを解析する。
+    // メタデータ解析
     {
         ShaderMetadata parser;
         auto result = parser.parse(code);
@@ -204,10 +204,8 @@ VoidResult ShaderCompiler2::buildModule() {
     sessionDesc.targetCount = targetDescs.size();
     sessionDesc.compilerOptionEntries = options.data();
     sessionDesc.compilerOptionEntryCount = options.size();
-    // CPU 側の Matrix4x4 は列優先なので、アップロードしたバイト列を GPU が正しく
-    // 解釈できるよう、Slang にも定数バッファ内で列優先レイアウトを使わせる。
-    // これを指定しないと Slang は SPIR-V で行優先を既定とするため、
-    // GPU からは意図した行列の転置に見えてしまう。
+    // CPU 側の Matrix4x4 は列優先なので、Slang にも定数バッファ内で列優先レイアウトを使わせる
+    // 指定しないと SPIR-V では行優先が既定になり、転置に見えてしまう
     sessionDesc.defaultMatrixLayoutMode = SLANG_MATRIX_LAYOUT_COLUMN_MAJOR;
 
     // インクルード/モジュールの検索パス
@@ -228,7 +226,7 @@ VoidResult ShaderCompiler2::buildModule() {
         return LNSHADER_MAKE_ERROR("createSession failed. (" + std::to_string(result) + ")");
     }
 
-    // シェーダファイルをロードする
+    // シェーダファイルのロード
     std::string inputFilePath = m_inputFilePath.string();
     Slang::ComPtr<slang::IBlob> diagnostics;
     m_module = session->loadModule(inputFilePath.c_str(), diagnostics.writeRef());
@@ -240,7 +238,7 @@ VoidResult ShaderCompiler2::buildModule() {
         return LNSHADER_MAKE_ERROR("ISession::loadModule failed." + (diag.empty() ? "" : " " + diag));
     }
 
-    // すべてのエントリポイントを合成する
+    // すべてのエントリポイントを合成
     std::vector<Slang::ComPtr<slang::IEntryPoint>> componentsRefs;
     std::vector<slang::IComponentType*> components = { m_module };
     for (int i = 0; i < m_module->getDefinedEntryPointCount(); i++) {
@@ -285,8 +283,7 @@ VoidResult ShaderCompiler2::buildModule() {
 }
 
 VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
-    // パラメータブロックのレイアウトはターゲット非依存なので、一度だけ構築する。
-    // レイアウトの抽出には最初のターゲットのリフレクションを使う。
+    // パラメータブロックのレイアウトはターゲット非依存なので、最初のターゲットのリフレクションから一度だけ構築する
     if (m_parameterBlocksBuilt) {
         return LNSHADER_OK();
     }
@@ -294,7 +291,7 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
     slang::ProgramLayout* programLayout = m_program->getLayout(targetIndex);
     int parameterCount = programLayout->getParameterCount();
 
-    // --- パス 1: ParameterBlock パラメータを収集する ---
+    // パス 1: ParameterBlock パラメータの収集
     for (int i = 0; i < parameterCount; i++) {
         slang::VariableLayoutReflection* parameter = programLayout->getParameterByIndex(i);
         slang::TypeReflection* type = parameter->getType();
@@ -309,8 +306,8 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
         layout.name = parameter->getName();
         layout.hasImplicitConstantBuffer = false;
 
-        // セットインデックスの取得を複数の方法で試みる。
-        // ParameterBlock は RegisterSpace を占有するため、SubElementRegisterSpace を指定した getOffset を使う。
+        // セットインデックスの取得を複数の方法で試みる
+        // ParameterBlock は RegisterSpace を占有するため、SubElementRegisterSpace を指定した getOffset を使う
         {
             int categoryCount = parameter->getCategoryCount();
             int16_t setIdx = -1;
@@ -323,14 +320,14 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
                 }
             }
             if (setIdx < 0) {
-                // フォールバック: バインディングスペースを使う
+                // 取れなければバインディングスペースを使う
                 setIdx = static_cast<int16_t>(
                     parameter->getBindingSpace(slang::ParameterCategory::RegisterSpace));
             }
             layout.setIndex = setIdx;
         }
 
-        // 要素型のレイアウト (ParameterBlock<T> 内の構造体) を取得する
+        // 要素型 (ParameterBlock<T> 内の構造体) のレイアウトを取得
         slang::TypeLayoutReflection* elementTypeLayout = typeLayout->getElementTypeLayout();
         slang::TypeReflection* elementType = elementTypeLayout->getType();
         slang::TypeReflection::Kind elementKind = elementType->getKind();
@@ -351,7 +348,7 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
                         ParameterBlockElement2 elem;
                         elem.name = field->getName();
                         elem.kind = ParameterBlockElementKind_ConstantBuffer;
-                        // 定数バッファの内容のサイズを取得する
+                        // 定数バッファの内容のサイズ
                         slang::TypeLayoutReflection* fieldTypeLayout = field->getTypeLayout();
                         slang::TypeLayoutReflection* cbElementLayout =
                             fieldTypeLayout->getElementTypeLayout();
@@ -377,33 +374,33 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
                         break;
                     }
                     default:
-                        // スカラー、ベクトル、行列、構造体のフィールド -> 単純なデータ (暗黙の CB)
+                        // スカラー、ベクトル、行列、構造体のフィールドは暗黙の CB
                         hasPlainData = true;
                         break;
                 }
             }
         }
         else {
-            // 構造体でない要素型 (ParameterBlock に直接スカラー、ベクトル、行列を置いた場合など)
+            // 構造体でない要素型 (ParameterBlock に直接スカラーなどを置いた場合)
             hasPlainData = true;
         }
 
         if (hasPlainData && !hasExplicitCB) {
-            // 構造体全体が暗黙の定数バッファになる
+            // 構造体全体が暗黙の定数バッファ
             layout.hasImplicitConstantBuffer = true;
             ParameterBlockElement2 elem;
             elem.name = "";
             elem.kind = ParameterBlockElementKind_ConstantBuffer;
             elem.constantBufferSize = static_cast<int16_t>(
                 elementTypeLayout->getSize(SLANG_PARAMETER_CATEGORY_UNIFORM));
-            // 先頭に挿入する (暗黙の CB は通常 binding 0)
+            // 先頭に挿入 (暗黙の CB は通常 binding 0)
             layout.elements.insert(layout.elements.begin(), elem);
         }
 
         m_shader->addParameterBlock(std::move(layout));
     }
 
-    // --- パス 2: $Global (裸の uniform) パラメータを合成ブロック "$Material" に収集する ---
+    // パス 2: $Global (裸の uniform) パラメータを合成ブロック "$Material" に収集
     {
         ParameterBlockLayout2 globalLayout;
         globalLayout.name = "$Material";
@@ -412,7 +409,7 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
 
         bool hasGlobalCB = false;
         int globalCBSize = 0;
-        // 最初の明示的な ConstantBuffer のフィールド。Material の setFloat4 などで名前で引けるようにする。
+        // 最初の明示的な ConstantBuffer のフィールド (Material の setFloat4 などで名前で引くため)
         std::vector<GlobalMemberInfo> explicitCBMembers;
         bool hasExplicitCB = false;
 
@@ -422,12 +419,12 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
             slang::TypeReflection::Kind kind = type->getKind();
             slang::ParameterCategory category = parameter->getCategory();
 
-            // ParameterBlock (パス 1 で処理済み) と varying の入出力はスキップする
+            // ParameterBlock (パス 1 で処理済み) と varying の入出力はスキップ
             if (kind == slang::TypeReflection::Kind::ParameterBlock) continue;
             if (category == slang::ParameterCategory::VaryingInput ||
                 category == slang::ParameterCategory::VaryingOutput) continue;
 
-            // 裸の uniform (スカラー/ベクトル/行列) -> $Global CB のメンバ
+            // 裸の uniform (スカラー/ベクトル/行列) は $Global CB のメンバ
             if (category == slang::ParameterCategory::Uniform) {
                 slang::TypeLayoutReflection* typeLayout = parameter->getTypeLayout();
                 GlobalMemberInfo memberInfo;
@@ -468,7 +465,7 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
                     }
                 }
 
-                // バインディングスペースからセットインデックスを決める ($Global スペースなら 0 のはず)
+                // バインディングスペースからセットインデックスを決める ($Global なら 0 のはず)
                 if (globalLayout.setIndex < 0) {
                     globalLayout.setIndex = static_cast<int16_t>(
                         parameter->getBindingSpace(slang::ParameterCategory::DescriptorTableSlot));
@@ -507,7 +504,7 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
             }
         }
 
-        // $Global の uniform メンバがあれば、暗黙の CB 要素を追加する
+        // $Global の uniform メンバがあれば、暗黙の CB 要素を追加
         if (hasGlobalCB) {
             globalCBSize = static_cast<int>(
                 programLayout->getGlobalConstantBufferSize());
@@ -525,14 +522,14 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
             }
         }
 
-        // Material のパラメータバッファは最初の CB 1 本だけで、全 UBO バインディングに同じものを結ぶ。
-        // 素の uniform があればそれ ($Global) が最初の CB になるので、明示的な CB のフィールドは登録しない
-        // (オフセットが別のバッファ基準になり、間違った位置に書いてしまうため)。
+        // Material のパラメータバッファは最初の CB 1 本だけで、全 UBO バインディングに同じものを結ぶ
+        // 素の uniform があれば $Global が最初の CB になるので、明示的な CB のフィールドは登録しない
+        // (オフセットが別のバッファ基準になるため)
         if (!hasGlobalCB) {
             globalLayout.members = std::move(explicitCBMembers);
         }
 
-        // 裸のリソースが 1 つでも見つかった場合のみ追加する
+        // 裸のリソースが 1 つでも見つかった場合のみ追加
         if (!globalLayout.elements.empty()) {
             if (globalLayout.setIndex < 0) {
                 globalLayout.setIndex = 0;
@@ -548,7 +545,7 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
 VoidResult ShaderCompiler2::buildTarget(ShaderTarget target, int targetIndex) {
     slang::ProgramLayout* layout = m_program->getLayout(targetIndex);
 
-    // ターゲットのリフレクションをダンプする
+    // ターゲットのリフレクションをダンプ
     if (m_dump) {
         fs::path filePath = m_dumpDirPath / (std::string(getTargetName(target)) + ".target-reflection.json");
         Slang::ComPtr<slang::IBlob> text;
@@ -561,14 +558,14 @@ VoidResult ShaderCompiler2::buildTarget(ShaderTarget target, int targetIndex) {
         }
     }
 
-    // エントリポイントを構築する
+    // エントリポイント構築
     int entryPointCount = m_module->getDefinedEntryPointCount();
     for (int iEntryPoint = 0; iEntryPoint < entryPointCount; iEntryPoint++) {
         auto r = buildEntryPoint(target, targetIndex, iEntryPoint);
         if (!r) return r;
     }
 
-    // シェーダパスをリンクする。
+    // シェーダパスのリンク
     for (auto& globalShaderPass : m_shader->globalShaderPasses()) {
         auto result = buildTargetShaderPass(target, globalShaderPass.get());
         if (!result) return result;
@@ -585,7 +582,7 @@ VoidResult ShaderCompiler2::buildEntryPoint(
     slang::EntryPointReflection* entryPointReflection = programLayout->getEntryPointByIndex(entryPointIndex);
     SlangStage stage = entryPointReflection->getStage();
 
-    // EntryPointMetadata を取得する。
+    // EntryPointMetadata 取得
     Slang::ComPtr<slang::IMetadata> entryPointMetadata;
     Slang::ComPtr<slang::IBlob> diag;
     SlangResult result = m_program->getEntryPointMetadata(
@@ -598,7 +595,7 @@ VoidResult ShaderCompiler2::buildEntryPoint(
         return LNSHADER_MAKE_ERROR("getEntryPointMetadata failed. (" + std::to_string(result) + "): " + message);
     }
 
-    // varying (頂点属性) を解析する。
+    // varying (頂点属性) 解析
     std::vector<VaryingDumpInfo> varyingDumpInfos;
     std::vector<VertexInputAttribute> inputAttributes;
     {
@@ -627,7 +624,7 @@ VoidResult ShaderCompiler2::buildEntryPoint(
         }
     }
 
-    // コードを生成する。
+    // コード生成
     Blob* codeBlob = nullptr;
     {
         Slang::ComPtr<slang::IBlob> kernelBlob;
@@ -648,9 +645,7 @@ VoidResult ShaderCompiler2::buildEntryPoint(
             target, entryPointReflection->getName(),
             kernelBlob->getBufferPointer(), kernelBlob->getBufferSize());
 
-        // WGSL を検証する。
-        // Slang は WGSL 固有の制約を検査しないため、ここで実際の WebGPU 実装に通しておく。
-        // これを省くと、不正なシェーダはブラウザで実行するまで気づけない。
+        // WGSL 検証 (Slang は WGSL 固有の制約を検査しない)
         if (target == ShaderTarget_WGSL) {
             auto r = validateWgsl(
                 entryPointReflection->getName(),
@@ -684,7 +679,7 @@ VoidResult ShaderCompiler2::buildEntryPoint(
         return LNSHADER_MAKE_ERROR("Invalid stage. (" + std::to_string(stage) + ")");
     }
 
-    // このターゲットの ParameterBlock ごとのバインディング情報を抽出する。
+    // このターゲットの ParameterBlock ごとのバインディング情報を抽出
     int programParameterCount = programLayout->getParameterCount();
     for (int i = 0; i < programParameterCount; i++) {
         slang::VariableLayoutReflection* parameter = programLayout->getParameterByIndex(i);
@@ -793,7 +788,7 @@ VoidResult ShaderCompiler2::buildEntryPoint(
         }
     }
 
-    // --- $Global (裸の uniform) のバインディングを収集する ---
+    // $Global (裸の uniform) のバインディングを収集
     {
         int16_t globalSetIndex = 0; // $Global は常に space 0
 
@@ -819,7 +814,7 @@ VoidResult ShaderCompiler2::buildEntryPoint(
             slang::TypeReflection::Kind kind = type->getKind();
             slang::ParameterCategory category = parameter->getCategory();
 
-            // ParameterBlock、varying の入出力、Uniform ($Global CB のメンバ) はスキップする
+            // ParameterBlock、varying の入出力、Uniform ($Global CB のメンバ) はスキップ
             if (kind == slang::TypeReflection::Kind::ParameterBlock) continue;
             if (category == slang::ParameterCategory::VaryingInput ||
                 category == slang::ParameterCategory::VaryingOutput) continue;
@@ -910,8 +905,8 @@ void ShaderCompiler2::dumpCode(
 
 //------------------------------------------------------------------------------
 VoidResult ShaderCompiler2::buildGlslEs300Target() {
-    // 変換中にエントリポイントを追加するため、先に件数を控える。TargetEntryPoint2 は
-    // unique_ptr で保持されているので、追加によってポインタが無効化されることはない。
+    // 変換中にエントリポイントを追加するため、先に件数を控える
+    // TargetEntryPoint2 は unique_ptr で保持されているので、追加でポインタは無効化されない
     const size_t count = m_shader->targetEntryPoints().size();
     for (size_t i = 0; i < count; i++) {
         const TargetEntryPoint2* src = m_shader->targetEntryPoints()[i].get();
@@ -945,15 +940,13 @@ VoidResult ShaderCompiler2::buildGlslEs300EntryPoint(const TargetEntryPoint2* sp
         auto options = compiler.get_common_options();
         options.version = 300;
         options.es = true;
-        // NDC Z の規約差 (Lumino は 0..1、GL は -1..1) と、レンダーターゲットの上下の差を
-        // 頂点シェーダ側で吸収する。実行時のコストを他のバックエンドに持ち込まないための選択。
+        // NDC Z の規約差 (Lumino は 0..1、GL は -1..1) と、レンダーターゲットの上下の差を頂点シェーダ側で吸収する
         options.vertex.fixup_clipspace = true;
         options.vertex.flip_vert_y = true;
         compiler.set_common_options(options);
 
-        // ESSL 300 は sampler2D しか持たないため、テクスチャとサンプラーを結合する。
-        // サンプラーを伴わないテクスチャ読み出し (texelFetch など) が必要になったら、
-        // ここより先に build_dummy_sampler_for_combined_images() を呼ぶ。
+        // ESSL 300 は sampler2D しか持たないため、テクスチャとサンプラーを結合する
+        // TODO: texelFetch などが必要になったら、ここより先に build_dummy_sampler_for_combined_images() を呼ぶ
         compiler.build_combined_image_samplers();
         for (const auto& remap : compiler.get_combined_image_samplers()) {
             if (remap.sampler_id == 0) {
@@ -977,16 +970,13 @@ VoidResult ShaderCompiler2::buildGlslEs300EntryPoint(const TargetEntryPoint2* sp
             combinedSamplers.push_back(std::move(c));
         }
 
-        // ステージ間の varying は名前を揃える。
+        // ステージ間の varying は名前を揃える
         //
-        // SPIR-V はステージ間のインターフェイスを location で対応付けるが、GLSL ES 300 の
-        // varying に layout(location = N) は無く (ES 3.1 以降の機能)、リンク時の対応付けは
-        // 名前で行われる。SPIRV-Cross はステージごとに独立した名前を付けるため
-        // (頂点は entryPointParam_vsMain_color、フラグメントは input_color のように)
-        // そのままでは "does not match any VERTEX varying" でリンクに失敗する。
-        // location から決まる名前へ両ステージで書き換えて対応付ける。
+        // GLSL ES 300 の varying に layout(location = N) は無く、リンク時の対応付けは名前で行われる
+        // SPIRV-Cross はステージごとに独立した名前を付けるため、そのままではリンクに失敗する
+        // location から決まる名前へ両ステージで書き換える
         //
-        // 頂点入力とフラグメント出力は ESSL 300 でも layout(location = N) が使えるため対象外。
+        // 頂点入力とフラグメント出力は ESSL 300 でも layout(location = N) が使えるため対象外
         {
             const spv::ExecutionModel model = compiler.get_execution_model();
             const auto& resources = compiler.get_shader_resources();
@@ -1008,9 +998,8 @@ VoidResult ShaderCompiler2::buildGlslEs300EntryPoint(const TargetEntryPoint2* sp
             }
         }
 
-        // ESSL 300 には layout(binding = N) が無く、実行時はブロック名でユニフォームブロックを
-        // 特定する。SPIRV-Cross の既定名は Slang の型名由来で (set, binding) から導けないため、
-        // 規則的な名前へ書き換える。実行時は glslUniformBlockName() で同じ名前を組み立てる。
+        // ESSL 300 には layout(binding = N) が無く、実行時はブロック名でユニフォームブロックを特定する
+        // (set, binding) から決まる名前へ書き換える (実行時は glslUniformBlockName() で同じ名前を組み立てる)
         for (const auto& ub : compiler.get_shader_resources().uniform_buffers) {
             compiler.set_name(
                 ub.base_type_id,
@@ -1021,9 +1010,8 @@ VoidResult ShaderCompiler2::buildGlslEs300EntryPoint(const TargetEntryPoint2* sp
 
         source = compiler.compile();
 
-        // Slang が付ける "materialData.baseTexture" のような名前には識別子として使えない
-        // 文字が含まれ、SPIRV-Cross が compile() の中で置き換える。glGetUniformLocation で
-        // 引くのは置き換え後の名前なので、ここで読み直す。
+        // "materialData.baseTexture" のような名前は SPIRV-Cross が compile() の中で置き換える
+        // glGetUniformLocation で引くのは置き換え後の名前なので、ここで読み直す
         size_t i = 0;
         for (const auto& remap : compiler.get_combined_image_samplers()) {
             combinedSamplers[i++].name = compiler.get_name(remap.combined_id);
@@ -1039,7 +1027,7 @@ VoidResult ShaderCompiler2::buildGlslEs300EntryPoint(const TargetEntryPoint2* sp
     Blob* codeBlob = m_shader->createBlob();
     codeBlob->data.assign(source.begin(), source.end());
 
-    // バインディングと頂点属性はターゲット間で変わらないため SPIRV から引き継ぐ。
+    // バインディングと頂点属性はターゲット間で変わらないため SPIRV から引き継ぐ
     TargetEntryPoint2* entryPoint = m_shader->createEntryPoint();
     entryPoint->target = ShaderTarget_GLSL_ES300;
     entryPoint->name = spirvEntryPoint->name;
@@ -1084,8 +1072,7 @@ VoidResult ShaderCompiler2::validateWgsl(
     if (!m_wgslValidator) {
         auto createResult = WgslValidator::create();
         if (!createResult) {
-            // 検証器を用意できない環境 (DLL が無いなど) ではコンパイル自体は止めない。
-            // ただし WGSL の不正を見逃す状態になるため警告する。
+            // 検証器を用意できない環境 (DLL が無いなど) ではコンパイルは止めず、警告する
             LN_LOG_WARNING(
                 "WGSL validation is disabled: %s", createResult.error().message.c_str());
             m_validateWgsl = false;
@@ -1103,7 +1090,7 @@ VoidResult ShaderCompiler2::validateWgsl(
 
     const WgslValidationReport& report = *validateResult;
 
-    // 警告はコンパイルを止めない。
+    // 警告はコンパイルを止めない
     for (const auto& d : report.diagnostics) {
         if (d.severity == WgslDiagnostic::Severity::Warning) {
             LN_LOG_WARNING(
@@ -1120,7 +1107,7 @@ VoidResult ShaderCompiler2::validateWgsl(
         return LNSHADER_OK();
     }
 
-    // 生成された WGSL を書き出しておく。診断の行番号はこのファイルに対応する。
+    // 生成された WGSL を書き出しておく (診断の行番号はこのファイルに対応する)
     const fs::path dumpedPath = dumpFailedWgsl(entryPointName, code, length);
 
     std::string message =
@@ -1133,8 +1120,8 @@ VoidResult ShaderCompiler2::validateWgsl(
     message +=
         "  note       : line:column below refer to the generated WGSL, not the .slang source.\n";
 
-    // よくある原因に対するヒントを添える。
-    // メッセージはコンソールの文字化けを避けるため英語で出力する。
+    // よくある原因に対するヒントを添える
+    // メッセージはコンソールの文字化けを避けるため英語で出力する
     if (report.detail.find("uniform control flow") != std::string::npos) {
         message +=
             "  hint       : WGSL requires texture sampling to happen in uniform control flow.\n"
@@ -1172,7 +1159,7 @@ fs::path ShaderCompiler2::dumpFailedWgsl(
         return filePath;
     }
     catch (const std::exception&) {
-        // 書き出せなくても検証結果自体は報告したいので、パスを空にして続行する。
+        // 書き出せなくても検証結果は報告するため、パスを空にして続行する
         return fs::path();
     }
 }

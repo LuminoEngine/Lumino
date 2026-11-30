@@ -24,7 +24,7 @@ VoidResult VulkanBuffer::init(VulkanDevice* device, VkPhysicalDevice physicalDev
     if (desc.usage & BufferUsage::Storage) bufInfo.usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
     if (desc.usage & BufferUsage::CopySrc) bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
     if (desc.usage & BufferUsage::CopyDst) bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
-    // デバイスローカルなバッファはステージングからコピーできるよう TRANSFER_DST が必要。
+    // デバイスローカルなバッファはステージングからコピーするため TRANSFER_DST が必要
     if (deviceLocal) bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
 
     bufInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
@@ -48,8 +48,8 @@ VoidResult VulkanBuffer::init(VulkanDevice* device, VkPhysicalDevice physicalDev
     }
     vkBindBufferMemory(dev, m_buffer, m_memory, 0);
 
-    // デバイスローカルなバッファ: initialData は呼び出し側が (StagingBufferPool 経由で) アップロードする。
-    // ホスト可視なバッファ: 直接コピーする。
+    // デバイスローカル: initialData は呼び出し側が StagingBufferPool 経由でアップロードする
+    // ホスト可視: 直接コピーする
     if (!deviceLocal && desc.initialData) {
         void* mapped = mappedMemory();
         if (mapped) {
@@ -72,10 +72,9 @@ void VulkanBuffer::finalize() {
 
 void* VulkanBuffer::mappedMemory() {
     if (m_deviceLocal) return nullptr;  // デバイスローカルなメモリは CPU からマップできない
-    // 永続マップ。一度マップしたらバッファの寿命が尽きるまで保持し続けるので、毎フレームの
-    // vkMapMemory/vkUnmapMemory が不要になる。ホストビジブルなメモリは HOST_COHERENT で
-    // 確保しているため flush も不要で、書き込みは memcpy のみで完結する。
-    // マップしたまま解放してよい (finalize() 側の追加処理は不要):
+    // 永続マップ (バッファの寿命が尽きるまで保持する)
+    // HOST_COHERENT で確保しているため flush は不要
+    // マップしたまま解放してよい:
     // "If a memory object is mapped at the time it is freed, it is implicitly unmapped."
     // https://docs.vulkan.org/refpages/latest/refpages/source/vkFreeMemory.html
     if (!m_mapped) vkMapMemory(m_device->vkDevice(), m_memory, 0, m_size, 0, &m_mapped);

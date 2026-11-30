@@ -9,16 +9,13 @@ namespace ln::rhi::webgl2 {
 namespace {
 
 #if defined(__EMSCRIPTEN__)
-/** Emscripten の既定 canvas。DeviceDesc::canvasSelector が空のときに使う。 */
+/** Emscripten の既定 canvas (DeviceDesc::canvasSelector が空のときに使う) */
 const char* kDefaultCanvasSelector = "#canvas";
 #endif
 
 /**
- * BufferUsage から、このバッファを常にバインドするターゲットを選ぶ。
- *
- * WebGL2 は GL と違い、一度 ELEMENT_ARRAY_BUFFER にバインドしたバッファを他のターゲットへ
- * バインドすることを禁じている。そのため生成時にターゲットを決め、writeBuffer も含めて
- * ずっと同じターゲットを使う。
+ * BufferUsage から、このバッファを常にバインドするターゲットを選びます。
+ * WebGL2 は一度 ELEMENT_ARRAY_BUFFER にバインドしたバッファを他のターゲットへバインドできないため、生成時に決めます。
  */
 GLenum pickBufferTarget(BufferUsage usage) {
     if (usage & BufferUsage::Index) return GL_ELEMENT_ARRAY_BUFFER;
@@ -28,7 +25,8 @@ GLenum pickBufferTarget(BufferUsage usage) {
 
 } // namespace
 
-// ------ WebGL2Buffer ----------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2Buffer
 
 VoidResult WebGL2Buffer::init(WebGL2Device* device, const BufferDesc& desc) {
     m_device = device;
@@ -39,7 +37,7 @@ VoidResult WebGL2Buffer::init(WebGL2Device* device, const BufferDesc& desc) {
     }
     m_target = pickBufferTarget(desc.usage);
     glBindBuffer(m_target, m_buffer);
-    // 内容は writeBuffer で毎フレーム書き換わりうるため DYNAMIC_DRAW とする。
+    // 内容は writeBuffer で毎フレーム書き換わりうるため DYNAMIC_DRAW
     glBufferData(m_target, static_cast<GLsizeiptr>(desc.size), desc.initialData, GL_DYNAMIC_DRAW);
     glBindBuffer(m_target, 0);
     return LN_MAKE_SUCCESS();
@@ -53,7 +51,8 @@ void WebGL2Buffer::finalize() {
     Buffer::finalize();
 }
 
-// ------ WebGL2Texture ---------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2Texture
 
 VoidResult WebGL2Texture::init(WebGL2Device* device, const TextureDesc& desc) {
     m_device = device;
@@ -73,9 +72,8 @@ VoidResult WebGL2Texture::init(WebGL2Device* device, const TextureDesc& desc) {
     glTexStorage2D(GL_TEXTURE_2D, static_cast<GLsizei>(desc.mipLevels), fmt.internalFormat,
                    static_cast<GLsizei>(desc.width), static_cast<GLsizei>(desc.height));
 
-    // サンプラーオブジェクトが結び付かない状態でも「完全なテクスチャ」になるようにする。
-    // 既定の縮小フィルタ (NEAREST_MIPMAP_LINEAR) はミップを持たないテクスチャを不完全にし、
-    // サンプリング結果が黒くなるため。
+    // サンプラーが結び付かない状態でも完全なテクスチャになるようにする
+    // 既定の縮小フィルタ (NEAREST_MIPMAP_LINEAR) ではミップを持たないテクスチャが不完全になり、黒くなる
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -99,7 +97,8 @@ void WebGL2Texture::finalize() {
     Texture::finalize();
 }
 
-// ------ WebGL2TextureView -----------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2TextureView
 
 void WebGL2TextureView::init(WebGL2Texture* texture) {
     m_texture = Ref<WebGL2Texture>::retain(texture);
@@ -110,14 +109,15 @@ void WebGL2TextureView::finalize() {
     TextureView::finalize();
 }
 
-// ------ WebGL2Sampler ---------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2Sampler
 
 VoidResult WebGL2Sampler::init(WebGL2Device* /*device*/, const SamplerDesc& desc) {
     glGenSamplers(1, &m_sampler);
     if (!m_sampler) {
         return LN_MAKE_ERROR("glGenSamplers failed.");
     }
-    // ミップマップの生成口が RHI に無いため、縮小フィルタもミップを使わない指定にする。
+    // RHI にミップマップの生成口が無いため、縮小フィルタもミップを使わない指定にする
     glSamplerParameteri(m_sampler, GL_TEXTURE_MIN_FILTER, static_cast<GLint>(toGLFilter(desc.minFilter)));
     glSamplerParameteri(m_sampler, GL_TEXTURE_MAG_FILTER, static_cast<GLint>(toGLFilter(desc.magFilter)));
     glSamplerParameteri(m_sampler, GL_TEXTURE_WRAP_S, static_cast<GLint>(toGLWrap(desc.addressU)));
@@ -134,7 +134,8 @@ void WebGL2Sampler::finalize() {
     Sampler::finalize();
 }
 
-// ------ WebGL2ShaderModule ----------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2ShaderModule
 
 VoidResult WebGL2ShaderModule::init(WebGL2Device* device, const ShaderModuleDesc& desc) {
     m_device = device;
@@ -190,7 +191,8 @@ void WebGL2ShaderModule::finalize() {
     ShaderModule::finalize();
 }
 
-// ------ WebGL2Device ----------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2Device
 
 #if defined(__EMSCRIPTEN__)
 
@@ -202,8 +204,7 @@ VoidResult WebGL2Device::initContext(const DeviceDesc& desc) {
     attrs.majorVersion = 2; // WebGL 2.0 (OpenGL ES 3.0)
     attrs.minorVersion = 0;
     // 描画は常にオフスクリーン FBO へ行い、present で既定のフレームバッファへ blit する
-    // (WebGL2 の FBO 0 には自前のデプスをアタッチできないため)。
-    // したがって既定のフレームバッファにデプス / ステンシル / MSAA は要らない。
+    // そのため既定のフレームバッファにデプス / ステンシル / MSAA は要らない
     attrs.alpha = EM_FALSE;
     attrs.depth = EM_FALSE;
     attrs.stencil = EM_FALSE;
@@ -213,8 +214,7 @@ VoidResult WebGL2Device::initContext(const DeviceDesc& desc) {
 
     m_context = emscripten_webgl_create_context(m_canvasSelector.c_str(), &attrs);
     if (m_context <= 0) {
-        // 最も多い原因はセレクタの指し先が無いこと。WebGL のコンテキストは canvas に
-        // 結び付くため、GraphicsContext ではなく初期化設定で描画先を渡す必要がある。
+        // 最も多い原因はセレクタの指し先が無いこと
         return LN_MAKE_ERROR(
             "Failed to create a WebGL2 context for canvas '%s'. "
             "Check that the element exists, and that the same selector is passed to "
@@ -243,8 +243,7 @@ void WebGL2Device::finalizeContext() {
 #else // !__EMSCRIPTEN__
 
 VoidResult WebGL2Device::initContext(const DeviceDesc& /*desc*/) {
-    // ANGLE の既定のディスプレイタイプを使う。Windows では D3D11 になり、
-    // Chromium が実際に使う経路と同じになる。
+    // ANGLE の既定のディスプレイタイプを使う (Windows では Chromium と同じ D3D11)
     m_eglDisplay = eglGetDisplay(EGL_DEFAULT_DISPLAY);
     if (m_eglDisplay == EGL_NO_DISPLAY) {
         return LN_MAKE_ERROR("eglGetDisplay failed. Is ANGLE (libEGL) available?");
@@ -258,8 +257,7 @@ VoidResult WebGL2Device::initContext(const DeviceDesc& /*desc*/) {
         return LN_MAKE_ERROR("eglBindAPI(EGL_OPENGL_ES_API) failed.");
     }
 
-    // 描画は常にオフスクリーン FBO へ行うため、既定のフレームバッファには
-    // デプス / ステンシル / MSAA は要らない (Emscripten 側の属性と揃えている)。
+    // 描画は常にオフスクリーン FBO へ行うため、既定のフレームバッファにデプス / ステンシル / MSAA は要らない
     const EGLint configAttribs[] = {
         EGL_SURFACE_TYPE,    EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
         EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT,
@@ -287,7 +285,7 @@ VoidResult WebGL2Device::initContext(const DeviceDesc& /*desc*/) {
         return LN_MAKE_ERROR("eglCreateContext failed. (0x%04x)", static_cast<unsigned>(eglGetError()));
     }
 
-    // ウィンドウが来る前にコンテキストをカレントにするための最小のサーフェス。
+    // ウィンドウが来る前にコンテキストをカレントにするための最小のサーフェス
     const EGLint pbufferAttribs[] = { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
     m_eglPbuffer = eglCreatePbufferSurface(m_eglDisplay, m_eglConfig, pbufferAttribs);
     if (m_eglPbuffer == EGL_NO_SURFACE) {
@@ -322,7 +320,7 @@ void WebGL2Device::finalizeContext() {
         eglDestroyContext(m_eglDisplay, m_eglContext);
         m_eglContext = EGL_NO_CONTEXT;
     }
-    // eglTerminate はプロセス内の他の EGL 利用者も巻き込むため呼ばない。
+    // eglTerminate はプロセス内の他の EGL 利用者も巻き込むため呼ばない
     m_eglDisplay = EGL_NO_DISPLAY;
 }
 
@@ -402,8 +400,7 @@ Result<Ref<RenderPipeline>> WebGL2Device::createRenderPipeline(const RenderPipel
 }
 
 VoidResult WebGL2Device::writeBuffer(Buffer* dst, uint64_t dstOffset, const void* data, uint64_t size) {
-    // 描画コマンドは CommandBuffer に記録され submit() まで発行されないため、
-    // ここで即時に書き込んでも Rhi.hpp の順序契約 (同一フレームの draw は最後の内容を読む) を満たす。
+    // 描画コマンドは submit() まで発行されないため、ここで即時に書き込んでよい
     auto* buf = static_cast<WebGL2Buffer*>(dst);
     glBindBuffer(buf->target(), buf->handle());
     glBufferSubData(buf->target(), static_cast<GLintptr>(dstOffset),
@@ -414,7 +411,7 @@ VoidResult WebGL2Device::writeBuffer(Buffer* dst, uint64_t dstOffset, const void
 
 VoidResult WebGL2Device::writeTexture(Texture* dst, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                                       const void* data, uint64_t size) {
-    // writeBuffer と同じく、描画コマンドは submit() まで発行されないため即時に書き込んでよい。
+    // writeBuffer と同じく、即時に書き込んでよい
     (void)size;
     auto* tex = static_cast<WebGL2Texture*>(dst);
     const GLFormatInfo fmt = toGLFormat(tex->format());
@@ -461,9 +458,8 @@ Result<std::vector<uint8_t>> WebGL2Device::readbackTexture(TextureView* view) {
                  fmt.format, fmt.type, pixels.data());
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
 
-    // 行の並べ替えは不要。頂点シェーダで gl_Position.y を反転しているため
-    // (SPIRV-Cross の flip_vert_y)、レンダーターゲットの行 0 は画像の最上段であり、
-    // glReadPixels が行 0 から返す順序がそのまま Rhi.hpp の「上から下」の契約と一致する。
+    // 行の並べ替えは不要
+    // 頂点シェーダで gl_Position.y を反転している (flip_vert_y) ため、行 0 は画像の最上段になる
     return pixels;
 }
 

@@ -4,8 +4,7 @@ import { API, Runtime } from "../../src/Runtime";
 import { Result, TextureFormat } from "../../src/types";
 import { createFakeModule, type FakeModule } from "./fakeModule";
 
-// GraphicsContext の一時レンダーターゲットのプール (acquire / release / beginFrame での破棄) を、
-// WASM モジュールをモックしてテストする。
+// GraphicsContext の一時レンダーターゲットのプール (acquire / release / beginFrame での破棄) を、WASM モジュールをモックしてテストする
 
 describe("GraphicsContext temporary render targets", () => {
     let fake: FakeModule;
@@ -78,7 +77,7 @@ describe("GraphicsContext temporary render targets", () => {
         ctx.beginFrame();
         expect(releasedHandles).toContain(handle);
 
-        // 破棄した後の acquire は新しく作る。
+        // 破棄した後の acquire は新しく作る
         expect(ctx.acquireTemporaryRenderTarget(64, 32, TextureFormat.RGBA8_UNORM)).not.toBe(rt);
         expect(createdHandles).toHaveLength(2);
     });

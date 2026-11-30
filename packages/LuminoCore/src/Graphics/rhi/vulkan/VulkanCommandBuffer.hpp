@@ -23,7 +23,7 @@ protected:
 private:
     VulkanDevice* m_device = nullptr;
     VkCommandBuffer m_cmd = VK_NULL_HANDLE;
-    VulkanRenderPass* m_encoder = nullptr; // 所有しない。m_renderPassCache が所有する
+    VulkanRenderPass* m_encoder = nullptr; // 非所有 (m_renderPassCache が所有する)
     VkFence m_inFlightFences = VK_NULL_HANDLE;
 
     // アタッチメントレイアウトをキーとする RenderPass オブジェクトのキャッシュ

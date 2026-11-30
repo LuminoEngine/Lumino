@@ -1,17 +1,10 @@
-// luminojs WASM スモークテスト (改善案 #12)。
+// luminojs WASM スモークテスト
 //
-// GoogleTest はすべてデスクトップ (Vulkan) ビルドを検証しており、luminojs が実際に
-// ロードする WASM バイナリ (LuminoC.wasm) を検証する自動テストが存在しなかった。
-// 本テストは「ブラウザが実際にロードする経路」で WASM を読み込み、GPU に依存しない
-// (もしくは WebGPU デバイス初期化までで完結する) API の疎通を検証する。
+// ブラウザが実際にロードする経路で WASM (LuminoC.wasm) を読み込み、API の疎通を検証する
 //
-// 採用方式: Playwright + フル Chromium (channel: "chromium")。
-//  - LuminoC.mjs は -sENVIRONMENT=web でビルドされており、素の Node では
-//    "not compiled for this environment" で instantiate に失敗する。
-//  - Runtime.initialize() は内部で LNInstance_Initialize -> WebGPU デバイス生成を
-//    行うため WebGPU が必須。Node には WebGPU が無いが、フル Chromium なら
-//    (ハードウェア、もしくは --enable-unsafe-swiftshader によるソフトウェア実装で)
-//    WebGPU デバイスを生成できる。
+// ADR: Playwright + フル Chromium (channel: "chromium") を使う
+//  - LuminoC.mjs は -sENVIRONMENT=web でビルドされており、素の Node では instantiate に失敗する
+//  - Runtime.initialize() は WebGPU が必須で、Node には WebGPU が無い
 //
 // 実行前提はこのディレクトリの README.md を参照。
 
@@ -22,22 +15,21 @@ import { fileURLToPath } from "node:url";
 import { startStaticServer } from "./static-server.mjs";
 import { makePng } from "./make-png.mjs";
 
-// このファイルは test/smoke/ にあるため、../../ が luminojs パッケージルート。
+// このファイルは test/smoke/ にあるため、../../ が luminojs パッケージルート
 const packageRoot = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 
-// コンパイル済みシェーダ (.lcsh)。GoogleTest (LN_TEST_UNLIT_LCSH) と同じく、
-// デスクトップの CMake ビルドで luminosc が生成するものを読み、
-// WebGPU (WGSL) ターゲットのカスタムシェーダ経路を検証する。
+// コンパイル済みシェーダ (.lcsh)
+// デスクトップの CMake ビルドで luminosc が生成するものを読み、WebGPU (WGSL) ターゲットのカスタムシェーダ経路を検証する
 const COMPILED_SHADER = fs.readFileSync(
     path.resolve(packageRoot, "../LuminoCore/shaders/Unlit.lcsh"));
 
-// パーティクルの決定論の検証に使う定義。GoogleTest (Test_Particle.cpp の LoadsFixtureFromLuminojs) と共有する。
+// パーティクルの決定論の検証に使う定義 (Test_Particle.cpp の LoadsFixtureFromLuminojs と共有する)
 const PARTICLE_SAMPLE = JSON.parse(fs.readFileSync(
     path.resolve(packageRoot, "../LuminoCore/test/assets/particle-sample.json"), "utf-8"));
-// ネイティブ (GoogleTest) で同じ手順を踏んだときの状態のハッシュ。変わったら両方を更新すること。
+// ネイティブで同じ手順を踏んだときの状態のハッシュ (変わったら両方を更新すること)
 const PARTICLE_SAMPLE_NATIVE_HASH = 0xbb31d46a;
 
-// 既知のピクセル値を持つ 2x2 PNG。上から下、左から右の順に並ぶ RGBA8。
+// 既知のピクセル値を持つ 2x2 PNG (上から下、左から右の順に並ぶ RGBA8)
 //   (0,0)=赤  (1,0)=緑
 //   (0,1)=青  (1,1)=白
 const TEST_PNG = makePng(
@@ -49,19 +41,15 @@ const TEST_PNG = makePng(
     ]),
 );
 
-// WebGPU が使えない環境で initialize (WebGPU 必須) の検証をどう扱うかのフラグ。
-//   false (既定): skip しない。WebGPU が使えない環境ではこのテストは「失敗」する。
-//                 -> どの環境で WebGPU が使える/使えないかに気づくための設定。
-//   true        : WebGPU アダプタが取得できない環境では initialize の検証を自動 skip する。
-//                 -> GPU 無しの CI 等で GPU 非依存の 4 項目だけを回したいときに切り替える。
-// この定数を書き換えるだけで ON/OFF を切り替えられる。
-// 一時的に切り替えたい場合は環境変数 LUMINO_SMOKE_SKIP_NO_WEBGPU=1 でも true にできる。
+// WebGPU が使えない環境で initialize の検証をどう扱うかのフラグ
+//   false (既定): skip しない (WebGPU が使えない環境ではテストが失敗する)
+//   true        : WebGPU アダプタが取得できない環境では initialize の検証を skip する
+// 環境変数 LUMINO_SMOKE_SKIP_NO_WEBGPU=1 でも true にできる
 const SKIP_INITIALIZE_WHEN_NO_WEBGPU =
     false || process.env.LUMINO_SMOKE_SKIP_NO_WEBGPU === "1";
 
-// beforeAll で WASM を一度だけロードして初期化し、各 API の結果をここに集約する。
-// こうすることで WASM ロード (-O0 -g3 のため数秒かかる) を 1 回に抑えつつ、
-// 各検証項目を独立した test() として明快に表現できる。
+// beforeAll で WASM を一度だけロードして初期化し、各 API の結果をここに集約する
+// WASM ロードは -O0 -g3 のため数秒かかる
 let result;
 let server;
 
@@ -69,7 +57,7 @@ test.beforeAll(async ({ browser }) => {
     server = await startStaticServer(packageRoot);
 
     const page = await browser.newPage();
-    // ブラウザ側のログを Node 側へ中継 (失敗時の診断用)。
+    // ブラウザ側のログを Node 側へ中継 (失敗時の診断用)
     page.on("console", (msg) => console.log(`[browser:${msg.type()}]`, msg.text()));
     page.on("pageerror", (err) => console.log("[browser:pageerror]", err.message));
 
@@ -91,9 +79,8 @@ test.beforeAll(async ({ browser }) => {
             particles: { attempted: false },
         };
 
-        // WebGPU アダプタの有無を先に調べる (skip 判定に使う)。
-        // これは「WebGPU が使えるか」の素の指標で、initialize の成否とは分けて扱う。
-        // (アダプタはあるのに initialize が落ちる = 実装バグは skip させず検出したいため)。
+        // WebGPU アダプタの有無を先に調べる (skip 判定用)
+        // アダプタはあるのに initialize が落ちる場合は実装バグなので、initialize の成否とは分けて扱う
         try {
             res.webgpuAvailable =
                 "gpu" in navigator && !!(await navigator.gpu.requestAdapter());
@@ -111,10 +98,8 @@ test.beforeAll(async ({ browser }) => {
         }
 
         // 1. Runtime.initialize()
-        //    = WASM ロード + 全 C-API バインド + 構造体レイアウト照合 (#10) +
-        //      LNInstance_Initialize (WebGPU デバイス生成)。
-        //    構造体サイズ不一致があれば _verifyStructLayouts が例外を投げるため、
-        //    initialize が成功すること自体が #10 の照合成功を意味する。
+        //    WASM ロード + 全 C-API バインド + 構造体レイアウト照合 + LNInstance_Initialize
+        //    initialize が成功すること自体が構造体レイアウト照合の成功を意味する
         try {
             await Runtime.initialize();
             res.initialize = { ok: true, initialized: Runtime.initialized };
@@ -122,8 +107,8 @@ test.beforeAll(async ({ browser }) => {
             res.initialize = { ok: false, error: String(e && e.message ? e.message : e) };
         }
 
-        // 2. LNHelloTest(42) == 42。
-        //    公開ラッパは無いが、Runtime.module 経由で実バイナリのエクスポートを直接叩く。
+        // 2. LNHelloTest(42) == 42
+        //    公開ラッパは無いので、Runtime.module 経由で直接呼ぶ
         try {
             const hello = Runtime.module.cwrap("LNHelloTest", "number", ["number"]);
             res.helloTest = { ok: true, value: hello(42) };
@@ -131,7 +116,7 @@ test.beforeAll(async ({ browser }) => {
             res.helloTest = { ok: false, error: String(e && e.message ? e.message : e) };
         }
 
-        // 3. getBuildTimestamp() が空でない文字列を返す。
+        // 3. getBuildTimestamp() が空でない文字列を返す
         try {
             const ts = Runtime.getBuildTimestamp();
             res.buildTimestamp = { ok: true, value: ts };
@@ -139,7 +124,7 @@ test.beforeAll(async ({ browser }) => {
             res.buildTimestamp = { ok: false, error: String(e && e.message ? e.message : e) };
         }
 
-        // 4. 画像デコード (GPU 非依存の純 CPU 経路)。
+        // 4. 画像デコード (GPU 非依存)
         try {
             const decoded = Runtime.decodeImage(new Uint8Array(pngBytes));
             res.decodeImage = {
@@ -153,11 +138,8 @@ test.beforeAll(async ({ browser }) => {
             res.decodeImage = { ok: false, error: String(e && e.message ? e.message : e) };
         }
 
-        // 5. LNDebug_GetGraphicsProfiler が WASM にエクスポートされている (GPU 非依存)。
-        //    この関数は元々 __EMSCRIPTEN__ ガードの内側にあり WASM に存在しなかったため、
-        //    「実バイナリから呼べること」を GPU の有無に関わらず検証する。
-        //    無効ハンドルを渡すと LN_ERROR_INVALID_HANDLE (-4) が返るので、
-        //    WebGPU デバイスが無い環境でもエクスポートの疎通を確認できる。
+        // 5. LNDebug_GetGraphicsProfiler が WASM にエクスポートされている (GPU 非依存)
+        //    無効ハンドルを渡すと LN_ERROR_INVALID_HANDLE (-4) が返るので、WebGPU デバイスが無い環境でも確認できる
         try {
             const m = Runtime.module;
             const getStructSize = m.cwrap("LNDebug_GetStructSize", "number", ["string", "number"]);
@@ -165,12 +147,11 @@ test.beforeAll(async ({ browser }) => {
 
             const outPtr = m._malloc(16);
             try {
-                // 実バイナリが報告する sizeof(LNGraphicsProfiler)。
+                // 実バイナリが報告する sizeof(LNGraphicsProfiler)
                 const sizeRc = getStructSize("LNGraphicsProfiler", outPtr);
                 const wasmSize = new Uint32Array(m.HEAPU8.buffer, outPtr, 1)[0];
 
-                // 無効ハンドル (0) での呼び出し。エクスポートされていなければ
-                // cwrap の時点で例外になる。
+                // 無効ハンドル (0) での呼び出し (エクスポートされていなければ cwrap の時点で例外になる)
                 const invalidRc = getProfiler(0, outPtr);
 
                 res.profilerExport = { ok: true, sizeRc, wasmSize, invalidRc };
@@ -181,9 +162,8 @@ test.beforeAll(async ({ browser }) => {
             res.profilerExport = { ok: false, error: String(e && e.message ? e.message : e) };
         }
 
-        // 6. GraphicsContext.getProfiler()。
-        //    LNDebug_GetGraphicsProfiler の WASM 経路での疎通と、スプライトの
-        //    バッチングが drawCallCount に反映されることを検証する。
+        // 6. GraphicsContext.getProfiler()
+        //    WASM 経路での疎通と、スプライトのバッチングが drawCallCount に反映されることを検証する
         if (res.initialize.ok && res.webgpuAvailable) {
             res.profiler.attempted = true;
             try {
@@ -202,8 +182,7 @@ test.beforeAll(async ({ browser }) => {
                 const material = Material.createUnlit();
                 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-                // 同一マテリアルのスプライトを spriteCount 枚描画し、endFrame 後の
-                // プロファイラ値を返す。
+                // 同一マテリアルのスプライトを spriteCount 枚描画し、endFrame 後のプロファイラ値を返す
                 const renderSprites = async (spriteCount) => {
                     const f = ctx.beginFrame();
                     if (!f) throw new Error("beginFrame returned null");
@@ -220,14 +199,13 @@ test.beforeAll(async ({ browser }) => {
                     }
                     f.renderer.endRenderPass();
                     ctx.endFrame();
-                    // 計測値は endFrame の後に読む (fps / lastFrameTimeMs は
-                    // endFrame の中で更新される)。
+                    // fps / lastFrameTimeMs は endFrame の中で更新されるため、endFrame の後に読む
                     const p = ctx.getProfiler();
                     await nextFrame();
                     return p;
                 };
 
-                // 1 フレーム目は初期化コストで計測値が安定しないため捨てる。
+                // 1 フレーム目は初期化コストで計測値が安定しないため捨てる
                 await renderSprites(1);
                 const one = await renderSprites(1);
                 const many = await renderSprites(16);
@@ -248,10 +226,8 @@ test.beforeAll(async ({ browser }) => {
             }
         }
 
-        // 6b. Shader の共有 (WebGPU / WGSL 経路)。
-        //     コンパイル済みシェーダ (.lcsh) から Shader を 1 つ作り、そこから
-        //     Material を複数作っても GPU シェーダモジュール / パイプラインレイアウトが
-        //     増えないことを shaderPassCount で検証する。
+        // 6b. Shader の共有 (WebGPU / WGSL 経路)
+        //     1 つの Shader から Material を複数作っても shaderPassCount が増えないことを検証する
         if (res.initialize.ok && res.webgpuAvailable) {
             res.sharedShader.attempted = true;
             try {
@@ -269,8 +245,8 @@ test.beforeAll(async ({ browser }) => {
                 camera.setOrthographic2D(64, 64, -100, 100);
                 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-                // 渡された材料をすべて描画して 1 フレーム進め、shaderPassCount を返す。
-                // GPU リソースは初回描画時に遅延生成されるため、必ず描画してから測る。
+                // 渡されたマテリアルをすべて描画して 1 フレーム進め、shaderPassCount を返す
+                // GPU リソースは初回描画時に作成されるため、描画してから測る
                 const drawAndCount = async (materials) => {
                     const f = ctx.beginFrame();
                     if (!f) throw new Error("beginFrame returned null");
@@ -294,11 +270,11 @@ test.beforeAll(async ({ browser }) => {
 
                 const shader = Shader.createFromCompiledShader(new Uint8Array(shaderBytes));
 
-                // 1 つ目の Material を描画 -> ここでシェーダモジュールが作られる。
+                // 1 つ目の Material を描画 (ここでシェーダモジュールが作られる)
                 const shared = [Material.createFromShader(shader)];
                 const countAfterFirst = await drawAndCount(shared);
 
-                // 同じ Shader から Material を 4 つ追加。パラメータも個別に設定する。
+                // 同じ Shader から Material を 4 つ追加 (パラメータも個別に設定する)
                 for (let i = 0; i < 4; i++) {
                     const mat = Material.createFromShader(shader);
                     mat.setColor(i / 4, 1 - i / 4, 0.5, 1);
@@ -306,7 +282,7 @@ test.beforeAll(async ({ browser }) => {
                 }
                 const countAfterShared = await drawAndCount(shared);
 
-                // 比較: createFromCompiledShader は Material ごとに新規生成する。
+                // 比較: createFromCompiledShader は Material ごとに新規生成する
                 const standalone = [];
                 for (let i = 0; i < 4; i++) {
                     standalone.push(Material.createFromCompiledShader(new Uint8Array(shaderBytes)));
@@ -329,9 +305,8 @@ test.beforeAll(async ({ browser }) => {
             }
         }
 
-        // 7. デバイスロスト自動復旧。
-        //    実 WebGPU デバイスを wgpuDeviceDestroy で破棄し (deep シミュレーション)、
-        //    フレームループを回すだけで自動復旧して描画が再開できることを検証する。
+        // 7. デバイスロスト自動復旧
+        //    実 WebGPU デバイスを破棄し (deep シミュレーション)、フレームループを回すだけで描画が再開できることを検証する
         if (res.initialize.ok && res.webgpuAvailable) {
             res.deviceLost.attempted = true;
             try {
@@ -356,7 +331,7 @@ test.beforeAll(async ({ browser }) => {
                 };
                 const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
 
-                // 正常フレームを数回描画する (前提確認)
+                // 正常フレームを数回描画 (前提確認)
                 for (let i = 0; i < 3; i++) {
                     const f = ctx.beginFrame();
                     if (!f) throw new Error("beginFrame returned null before simulate");
@@ -364,14 +339,13 @@ test.beforeAll(async ({ browser }) => {
                     await nextFrame();
                 }
 
-                // デバイスロストをシミュレートする (deep: 実際にデバイスを破棄する)
+                // デバイスロストをシミュレート (deep: 実際にデバイスを破棄する)
                 const simulate = Runtime.module.cwrap(
                     "LNDebug_SimulateDeviceLost", "number", ["number"]);
                 const simRc = simulate(1);
 
-                // フレームループを回し続けるだけで自動復旧することを確認する。
-                // アダプタ/デバイスの再取得はブラウザのイベントループ経由で解決される
-                // ため、フレーム間で rAF により制御を返す。
+                // フレームループを回し続けるだけで自動復旧すること
+                // アダプタ/デバイスの再取得はイベントループ経由で解決されるため、フレーム間で rAF により制御を返す
                 let restoredCount = 0;
                 ctx.onDeviceRestored = () => restoredCount++;
                 let nullFrames = 0;
@@ -416,7 +390,8 @@ test.beforeAll(async ({ browser }) => {
             }
         }
 
-        // 8. パーティクル (GPU 非依存)。ネイティブと同じシード・同じ手順で進めた状態のハッシュを求める。
+        // 8. パーティクル (GPU 非依存)
+        //    ネイティブと同じシード、同じ手順で進めた状態のハッシュを求める
         if (res.initialize.ok) {
             res.particles.attempted = true;
             try {
@@ -458,14 +433,12 @@ test("WASM モジュール (LuminoC.mjs/.wasm) がブラウザでロードでき
 });
 
 test("Runtime.initialize() が成功する (WASM ロード + LNInstance_Initialize + ABI照合#10)", () => {
-    // SKIP_INITIALIZE_WHEN_NO_WEBGPU が true かつ WebGPU アダプタが無い環境でのみ skip。
-    // 既定 (false) では skip せず、WebGPU が使えない環境では「失敗」させて気づけるようにする。
+    // SKIP_INITIALIZE_WHEN_NO_WEBGPU が true かつ WebGPU アダプタが無い環境でのみ skip する
     test.skip(
         SKIP_INITIALIZE_WHEN_NO_WEBGPU && !result.webgpuAvailable,
         "WebGPU アダプタが利用できない環境のため skip (SKIP_INITIALIZE_WHEN_NO_WEBGPU=true)");
 
-    // 構造体サイズ照合 (#10) は initialize 内で走る。不一致なら例外になるため、
-    // ここで error が null であることが照合成功の確認を兼ねる。
+    // 構造体サイズ照合は initialize 内で走るため、error が null であることが照合成功の確認を兼ねる
     expect(result.initialize.error ?? null, "initialize error").toBeNull();
     expect(result.initialize.ok).toBe(true);
     expect(result.initialize.initialized).toBe(true);
@@ -486,25 +459,24 @@ test("decodeImage() が小さな PNG を期待どおりの RGBA ピクセルに�
     expect(result.decodeImage.error ?? null, "decodeImage error").toBeNull();
     expect(result.decodeImage.width).toBe(2);
     expect(result.decodeImage.height).toBe(2);
-    // RGBA8 なので幅 * 高さ * 4 バイト。
+    // RGBA8 なので幅 * 高さ * 4 バイト
     expect(result.decodeImage.length).toBe(2 * 2 * 4);
-    // 先頭ピクセル (左上) は赤。
+    // 先頭ピクセル (左上) は赤
     expect(result.decodeImage.firstPixel).toEqual([255, 0, 0, 255]);
 });
 
-// GPU 非依存。WebGPU が使えない環境でも常に実行される。
+// GPU 非依存なので、WebGPU が使えない環境でも実行される
 test("LNDebug_GetGraphicsProfiler が WASM にエクスポートされている", () => {
     expect(result.profilerExport.error ?? null, "profilerExport error").toBeNull();
     expect(result.profilerExport.ok).toBe(true);
 
-    // LNDebug_GetStructSize が LNGraphicsProfiler を認識する (LN_OK = 0)。
+    // LNDebug_GetStructSize が LNGraphicsProfiler を認識する (LN_OK = 0)
     expect(result.profilerExport.sizeRc).toBe(0);
-    // wasm32 での sizeof(LNGraphicsProfiler) = int32 + float + float + int32 + int32 + uint32。
-    // types.ts の SIZEOF_GRAPHICS_PROFILER と一致していなければならない。
+    // wasm32 での sizeof(LNGraphicsProfiler) = int32 + float + float + int32 + int32 + uint32
+    // types.ts の SIZEOF_GRAPHICS_PROFILER と一致していなければならない
     expect(result.profilerExport.wasmSize).toBe(24);
 
-    // 無効ハンドルでの呼び出しが LN_ERROR_INVALID_HANDLE (-4) を返す
-    // = 関数が実バイナリに存在し、ブラウザから呼び出せている。
+    // 無効ハンドルでの呼び出しが LN_ERROR_INVALID_HANDLE (-4) を返す (ブラウザから呼び出せている)
     expect(result.profilerExport.invalidRc).toBe(-4);
 });
 
@@ -517,25 +489,22 @@ test("getProfiler() が WASM (WebGPU) 経路で drawCallCount / fps / lastFrameT
     expect(result.profiler.error ?? null, "profiler error").toBeNull();
     expect(result.profiler.ok).toBe(true);
 
-    // LNGraphicsProfiler の全項目が公開されている (Object.keys().sort() で比較)。
+    // LNGraphicsProfiler の全項目が公開されている
     expect(result.profiler.keys).toEqual(
         ["drawCallCount", "fps", "frameCount", "lastFrameTimeMs", "materialCacheCount", "shaderPassCount"]);
 
     const { one, many } = result.profiler;
 
-    // スプライトを 1 枚描いたフレームでは 1 回以上のドローコールが記録される。
+    // スプライトを 1 枚描いたフレームでは 1 回以上のドローコールが記録される
     expect(Number.isInteger(one.drawCallCount)).toBe(true);
     expect(one.drawCallCount).toBeGreaterThan(0);
 
-    // endFrame を完了するたびに frameCount が 1 ずつ増える。
-    // (lastFrameTimeMs / fps は performance.now() の分解能 (cross-origin isolated でない
-    //  ページでは 100us) に丸められ、軽いフレームでは 0 になり得るため、
-    //  フレームが処理されたことの確認には使わない)
+    // endFrame を完了するたびに frameCount が 1 ずつ増える
+    // lastFrameTimeMs / fps は軽いフレームでは 0 になり得るため、フレームが処理されたことの確認には使わない
     expect(many.frameCount).toBe(one.frameCount + 1);
     expect(one.lastFrameTimeMs).toBeGreaterThanOrEqual(0);
 
-    // 同一マテリアルのスプライト 16 枚がバッチングされ、ドローコールが
-    // 枚数に比例して増えないこと (クライアントが確認したかった性質)。
+    // 同一マテリアルのスプライト 16 枚がバッチングされ、ドローコールが枚数に比例して増えないこと
     expect(many.drawCallCount).toBeLessThan(16);
 });
 
@@ -550,14 +519,13 @@ test("1 つの Shader から作った Material 群がシェーダモジュール
 
     const { countAfterFirst, countAfterShared, countAfterStandalone } = result.sharedShader;
 
-    // コンパイル済みシェーダのパスが実際に構築されている (WGSL ターゲットが選ばれている)。
+    // コンパイル済みシェーダのパスが構築されている (WGSL ターゲットが選ばれている)
     expect(countAfterFirst).toBeGreaterThan(0);
 
     // 同一 Shader から Material を 4 つ追加してもシェーダパスは増えない
-    // = シェーダモジュールとパイプラインレイアウトが共有されている。
     expect(countAfterShared).toBe(countAfterFirst);
 
-    // 対照: Material.createFromCompiledShader は Material ごとに新規生成する。
+    // 対照: Material.createFromCompiledShader は Material ごとに新規生成する
     expect(countAfterStandalone).toBeGreaterThan(countAfterShared);
 });
 
@@ -581,10 +549,8 @@ test("デバイスロスト後、フレームループを回すだけで自動�
     expect(result.deviceLost.postFrames).toBeGreaterThan(0);
 });
 
-// TODO(#12): デバイスロスト復旧以外の GPU (WebGPU) レンダリング経路のスモーク
-// (DrawSprite / DrawMesh / Capture 等の描画結果検証) は未対応。
-// 将来 headless での実描画が安定して確認できたら、RenderTarget への描画 +
-// ピクセル読み戻しによる最小の実描画スモークをここに追加する。
+// TODO(#12): デバイスロスト復旧以外の描画結果の検証 (DrawSprite / DrawMesh / Capture など) は未対応
+// headless での実描画が安定して確認できたら、RenderTarget への描画とピクセル読み戻しによる検証を追加したい
 
 test("パーティクルの状態がネイティブと同じシードで一致する (決定論)", () => {
     expect(result.particles.attempted, "particles scenario not attempted").toBe(true);

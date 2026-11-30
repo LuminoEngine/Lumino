@@ -7,17 +7,17 @@ import { Result, SIZEOF_GRAPHICS_PROFILER, type GraphicsProfiler, type Handle, t
 import { Texture } from "./Texture";
 
 /**
- * `GraphicsContext.beginFrame()` の戻り値。
+ * `GraphicsContext.beginFrame()` の戻り値です。
  */
 export interface FrameInfo {
     renderer: Renderer;
-    /** 現フレームのバックバッファ (SwapChain のカラーテクスチャ)。 */
+    /** 現フレームのバックバッファ (SwapChain のカラーテクスチャ) */
     colorBuffer: Handle;
-    /** 現フレームのデプスバッファ。 */
+    /** 現フレームのデプスバッファ */
     depthBuffer: Handle;
 }
 
-/** 一時レンダーターゲットのプールの 1 枠。 */
+/** 一時レンダーターゲットのプールの 1 枠 */
 interface TemporaryRenderTargetSlot {
     texture: Texture;
     format: TextureFormat;
@@ -25,7 +25,7 @@ interface TemporaryRenderTargetSlot {
     lastUsedFrame: number;
 }
 
-/** 返却されたまま使われなかった一時レンダーターゲットを破棄するまでのフレーム数。 */
+/** 返却されたまま使われなかった一時レンダーターゲットを破棄するまでのフレーム数 */
 const TEMPORARY_RENDER_TARGET_IDLE_FRAMES = 60;
 
 export class GraphicsContext extends LuminoObject {
@@ -37,39 +37,37 @@ export class GraphicsContext extends LuminoObject {
     private _deviceLostPending = false;
     private _externalTextures: Set<Texture> = new Set();
     private _temporaryRenderTargets: TemporaryRenderTargetSlot[] = [];
-    /** getProfiler() 用の使い回しバッファ。毎フレーム呼ばれても malloc しないよう遅延確保する。 */
+    /** getProfiler() 用の使い回しバッファ (初回に確保する) */
     private _profilerPtr = 0;
 
     /**
-     * デバイスロストからの自動復旧が完了した直後に呼ばれるフック。
-     * Texture / Mesh / Material は自動的に再アップロードされるが、
-     * RenderTarget / DepthStencil の内容はリセットされるため、
-     * 内容の再構築が必要なアプリはここで再レンダリングを行う。
+     * デバイスロストからの自動復旧が完了した直後に呼ばれるフック
+     * Texture / Mesh / Material は自動的に再アップロードされます。
+     * RenderTarget / DepthStencil の内容はリセットされるため、必要ならここで再レンダリングしてください。
      */
     onDeviceRestored?: () => void;
 
-    /** @internal beginFrame() の先頭で加算されるフレームカウンタ。 */
+    /** @internal beginFrame() の先頭で加算されるフレームカウンタ */
     get currentFrame(): number { return this._currentFrame; }
 
-    /** @internal このコンテキストが所有するリソースの常駐状態トラッカー。 */
+    /** @internal このコンテキストが所有するリソースの常駐状態トラッカー */
     get residencyManager(): ResidencyManager { return this._residencyManager; }
 
-    /** @internal RT / DS の復旧時再作成のための登録。Texture.createRenderTargetEx 等から呼ばれる。 */
+    /** @internal 復旧時に再作成する RT / DS を登録します。(Texture.createRenderTargetEx などから呼ばれる) */
     _registerExternalTexture(t: Texture): void {
         this._externalTextures.add(t);
     }
 
-    /** @internal Texture.dispose から呼ばれる。 */
+    /** @internal Texture.dispose から呼ばれます。 */
     _unregisterExternalTexture(t: Texture): void {
         this._externalTextures.delete(t);
     }
 
     /**
-     * HTML `<canvas>` 要素を描画先として GraphicsContext を作成する。
-     * Web のみ対応。デスクトップビルドでは例外を投げます。
-     * `width` / `height` を省略した場合は selector で見つけた canvas のサイズを使用する。
+     * HTML `<canvas>` 要素を描画先として GraphicsContext を作成します。(Web のみ)
+     * デスクトップビルドでは例外を投げます。
      * @param canvasSelector 描画先 canvas の CSS セレクタ (例: `"#my_canvas"`)
-     * @param options        幅と高さ (ピクセル) の上書き指定。省略時は canvas のサイズを使用。
+     * @param options        幅と高さ (ピクセル) の上書き指定 (省略時は canvas のサイズ)
      */
     static async createFromCanvas(
         canvasSelector: string,
@@ -96,19 +94,15 @@ export class GraphicsContext extends LuminoObject {
     }
 
     /**
-     * 新しいフレームを開始します。`endFrame()` と対にして呼び出してください。
+     * 新しいフレームを開始します。(`endFrame()` と対にして呼び出す)
      *
-     * Canvas の現在の width/height を自動取得し、サイズが変わっていれば
-     * SwapChain と深度バッファを自動リサイズします。
+     * Canvas のサイズが変わっていれば、SwapChain と深度バッファをリサイズします。
      *
-     * デバイスロスト中および自動復旧中は `null` を返します。アプリはこのフレームの
-     * 描画をスキップし、次のフレームで再度呼び出してください (復旧は Lumino 内部で
-     * 自動的に進行し、完了すると再び FrameInfo が返ります)。復旧完了時には
-     * ロスト前のリソースの再アップロードが自動的に予約され、`onDeviceRestored`
-     * フックが呼ばれます。
+     * デバイスロスト中と自動復旧中は `null` を返します。
+     * このフレームの描画をスキップし、次のフレームで再度呼び出してください。
+     * 復旧が完了すると再び FrameInfo が返り、`onDeviceRestored` フックが呼ばれます。
      *
-     * 返される `renderer`, `colorBuffer`, `depthBuffer` の各ハンドルは
-     * C 側の GraphicsContext が所有するため、`dispose()` を呼んでは**いけません**。
+     * 返される `renderer`, `colorBuffer`, `depthBuffer` は C 側の GraphicsContext が所有するため、`dispose()` を呼ばないでください。
      */
     beginFrame(): FrameInfo | null {
         const m = Runtime.module;
@@ -117,7 +111,7 @@ export class GraphicsContext extends LuminoObject {
         this._residencyManager.gc(this._currentFrame);
         this._collectTemporaryRenderTargets();
 
-        // canvas の現在のサイズを取得する
+        // canvas の現在のサイズを取得
         let width = 0;
         let height = 0;
         if (this._canvas) {
@@ -125,7 +119,7 @@ export class GraphicsContext extends LuminoObject {
             height = this._canvas.height;
         }
 
-        // out ハンドルが 3 つ必要 (12 バイト)。
+        // out ハンドルが 3 つ必要 (12 バイト)
         const outPtr = m._malloc(12);
         try {
             const rc = (API.LNGraphicsContext_BeginFrame as (
@@ -136,9 +130,7 @@ export class GraphicsContext extends LuminoObject {
                 outPtr, outPtr + 4, outPtr + 8);
 
             if (rc === Result.ERROR_DEVICE_LOST) {
-                // デバイスロストを検出し、自動復旧を待つ。BeginFrame の呼び出し自体が
-                // C++ 側の復旧ステートマシンを進めるため、アプリはフレームを
-                // スキップしてループを回し続けるだけでよい。
+                // デバイスロスト中 (BeginFrame の呼び出しごとに復旧が進む)
                 this._deviceLostPending = true;
                 return null;
             }
@@ -155,7 +147,7 @@ export class GraphicsContext extends LuminoObject {
             const colorBuffer    = outView[1];
             const depthBuffer    = outView[2];
 
-            // Renderer インスタンスはフレームをまたいでキャッシュする。
+            // Renderer インスタンスはフレームをまたいでキャッシュする
             if (!this._renderer || this._renderer.handle !== rendererHandle) {
                 this._renderer = new Renderer();
                 this._renderer._setHandle(rendererHandle, false);
@@ -168,24 +160,22 @@ export class GraphicsContext extends LuminoObject {
     }
 
     /**
-     * デバイスロスト復旧完了後の最初のフレームで呼ばれる。
-     * 旧デバイス上の stale リソースを解放し、次の描画時の ensure() による
-     * 再アップロードを予約する。
+     * デバイスロスト復旧完了後の最初のフレームで呼ばれます。
+     * 旧デバイス上の stale リソースを解放し、次の描画時の ensure() による再アップロードを予約します。
      */
     private _handleDeviceRestored(): void {
-        // Renderer は C++ 側で作り直されている。ハンドル比較でも追随するが明示的に破棄する。
+        // Renderer は C++ 側で作り直されているため破棄する
         this._renderer = null;
 
-        // ソースを持つリソース (Texture / Mesh / Material) は evict して
-        // 次の描画時に自動再アップロードさせる。
+        // ソースを持つリソース (Texture / Mesh / Material) は evict して、次の描画時に再アップロードさせる
         this._residencyManager.invalidateAll();
 
-        // RenderTarget / DepthStencil は生成情報から構造だけ再作成する (内容はリセット)。
+        // RenderTarget / DepthStencil は生成情報から構造だけ再作成する (内容はリセット)
         for (const t of this._externalTextures) {
             t._recreateExternal(this);
         }
 
-        // アプリが RT の内容再構築などを行うためのフック。
+        // アプリが RT の内容を再構築するためのフック
         this.onDeviceRestored?.();
     }
 
@@ -197,8 +187,8 @@ export class GraphicsContext extends LuminoObject {
      * ポストエフェクトの中間バッファのように、フレームの中だけで使うレンダーターゲットに向いています。
      *
      * - 内容は保持されません。前に使った内容が残っていることがあるため、クリアしてから描いてください。
-     * - 返却したものは同じフレームの中で再び貸し出されることがあります。描画コマンドは積んだ順に
-     *   実行されるため、返却前に積んだ描画が後から積んだ描画で上書きされることはありません。
+     * - 返却したものは同じフレームの中で再び貸し出されることがあります。
+     *   描画コマンドは積んだ順に実行されるため、返却前に積んだ描画が後の描画で上書きされることはありません。
      * - 借りたテクスチャを `dispose()` しないでください。所有権はこの GraphicsContext にあります。
      */
     acquireTemporaryRenderTarget(width: number, height: number, format: TextureFormat): Texture {
@@ -245,15 +235,9 @@ export class GraphicsContext extends LuminoObject {
     /**
      * グラフィックスのプロファイリング情報 (ドローコール数 / FPS / フレーム時間 / フレーム数) を取得します。
      *
-     * **呼び出しタイミング**: `endFrame()` の後に呼び出してください。そうすると
-     * 直前に描画し終えたフレームの計測値が得られます。`fps` と `lastFrameTimeMs` は
-     * `endFrame()` の中で更新されるため、`beginFrame()` - `endFrame()` の間に
-     * 呼び出すと 1 フレーム古い値になります。また `drawCallCount` は
-     * `beginFrame()` でリセットされるため、フレームの途中で呼び出すと
-     * その時点までの途中経過になります。
-     *
+     * `endFrame()` の後に呼び出すと、直前に描画し終えたフレームの計測値が得られます。
+     * `beginFrame()` と `endFrame()` の間に呼び出すと、`fps` と `lastFrameTimeMs` は 1 フレーム古い値に、`drawCallCount` はその時点までの途中経過になります。
      * スプライトのバッチングが効いているかは `drawCallCount` で確認できます。
-     * バッチングされていればスプライト枚数を増やしてもこの値はほとんど増えません。
      *
      * ```ts
      * ctx.endFrame();
@@ -271,7 +255,7 @@ export class GraphicsContext extends LuminoObject {
         if (rc !== Result.OK) {
             throw new Error(`Lumino C-API error: LNDebug_GetGraphicsProfiler (${rc})`);
         }
-        // WASM メモリ成長に備え、呼び出し後に view を作る。
+        // WASM メモリ成長に備え、呼び出し後に view を作る
         const view = new DataView(m.HEAPU8.buffer, this._profilerPtr, SIZEOF_GRAPHICS_PROFILER);
         return readGraphicsProfiler(view);
     }

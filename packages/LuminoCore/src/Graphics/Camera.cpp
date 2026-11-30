@@ -38,8 +38,7 @@ void Camera::setOrthographic(float width, float height, float nearClip, float fa
 
 void Camera::setOrthographic2D(float width, float height, float nearClip, float farClip,
                                float pivotX, float pivotY) {
-    // pivot (0..1) で原点 (スクリーン座標 (0,0)) を画面上の任意位置へ移動する。
-    // 原点は画面左上から (pivotX*width, pivotY*height) ピクセルの位置に置かれる。
+    // 原点を画面左上から (pivotX*width, pivotY*height) ピクセルの位置に置く
     const float left = -pivotX * width;
     const float right = (1.0f - pivotX) * width;
     const float top = -pivotY * height;

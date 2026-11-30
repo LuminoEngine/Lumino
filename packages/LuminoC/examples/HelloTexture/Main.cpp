@@ -21,7 +21,7 @@ int main(void) {
     LNMaterial_CreateFromBuiltinShader(graphicsContext, LN_BUILTIN_SHADER_UNLIT, &material);
     LNMaterial_SetMainTexture(material, texture);
 
-    // 四角形メッシュ (頂点 4 つ、インデックス 6 つ、CCW ワインディング)
+    // 四角形メッシュ (CCW)
     //   v0(-0.5, 0.5) --- v1(0.5, 0.5)
     //      |           /      |
     //   v2(-0.5,-0.5) --- v3(0.5,-0.5)

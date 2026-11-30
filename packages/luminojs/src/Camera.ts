@@ -29,26 +29,22 @@ export class Camera extends LuminoObject {
     }
 
     /**
-     * カメラに 2D 用の正射影投影 (左上原点、Y軸下向き) を設定します。
+     * カメラに 2D 用の正射影投影 (左上原点、Y 軸下向き) を設定します。
      *
      * 画面座標 (0, 0) が左上、(width, height) が右下に対応します。
-     * ビュー行列は単位行列に設定されます。このカメラで `Renderer.drawSprite` を
-     * 行うと、スプライト頂点が左上原点、Y軸下向きのレイアウトで自動生成されます
-     * (UV 反転やマテリアルのカリング設定変更は不要です)。
+     * ビュー行列は単位行列に設定されます。
+     * `Renderer.drawSprite` のスプライト頂点は左上原点、Y 軸下向きで生成されます。(UV 反転やカリング設定の変更は不要)
+     * pivotX, pivotY で原点の位置を指定します。(0,0) で左上、(0.5,0.5) で画面中央、(1,1) で右下が原点になります。
      *
-     * 注意: このカメラで 3D メッシュ (`Renderer.drawMesh`) を描画する場合は、
-     * Y 軸反転によりワインディングが反転するため、マテリアルの CullMode を
-     * None に設定するか、フロントフェイス向きを CW に揃える必要があります。
-     *
-     * pivotX, pivotY (0..1) で原点 (画面座標 (0,0)) の位置を指定できます。
-     * pivot=(0,0) で左上、(0.5,0.5) で画面中央、(1,1) で右下が原点になります。
+     * @note 3D メッシュ (`Renderer.drawMesh`) はワインディングが反転します。
+     *       マテリアルの CullMode を None にするか、フロントフェイス向きを CW に揃えてください。
      *
      * @param width    画面幅 (ピクセル)
      * @param height   画面高さ (ピクセル)
      * @param nearClip ニアクリップ距離
      * @param farClip  ファークリップ距離
-     * @param pivotX   原点の水平位置 (0..1)。0=左, 0.5=中央, 1=右 (既定 0)
-     * @param pivotY   原点の垂直位置 (0..1)。0=上, 0.5=中央, 1=下 (既定 0)
+     * @param pivotX   原点の水平位置 (0..1, 0=左, 0.5=中央, 1=右, 既定 0)
+     * @param pivotY   原点の垂直位置 (0..1, 0=上, 0.5=中央, 1=下, 既定 0)
      */
     setOrthographic2D(
         width: number, height: number, nearClip: number, farClip: number,
@@ -91,8 +87,7 @@ export class Camera extends LuminoObject {
      * カメラのビュー行列とプロジェクション行列を直接設定します。
      * @param view ビュー行列 (列優先 float x 16)
      * @param proj プロジェクション行列 (列優先 float x 16)
-     * @param is2D 2D モードフラグ。`true` で 2D カメラ (スプライトが左上原点、Y軸下向き
-     *             のレイアウトで自動生成される)。既定は `false`
+     * @param is2D 2D モードフラグ (`true` でスプライトが左上原点、Y 軸下向きで生成される。既定は `false`)
      */
     setMatrices(view: Matrix4x4, proj: Matrix4x4, is2D = false): void {
         const m = Runtime.module;

@@ -8,7 +8,7 @@ namespace shader {
 
 /**
  * シェーダファイルに含まれるメタデータを解析します。
- * 現在は `#ifdef LUMINO_METADATA` と `#endif` の間に JSON 形式で記述されたパス情報を解析するために使用されます。
+ * `#ifdef LUMINO_METADATA` と `#endif` の間に JSON 形式で記述されたパス情報を解析します。
  */
 class ShaderMetadata final {
 public:

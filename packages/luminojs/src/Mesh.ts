@@ -20,11 +20,11 @@ export class Mesh extends LuminoObject implements ResidentResource {
 
     /**
      * 頂点、インデックス、サブメッシュの各データからメッシュを定義します。
-     * GPU バッファは最初の描画時に遅延生成される。
+     * GPU バッファは最初の描画時に作成されます。
      * @param vertices  頂点配列
      * @param indices   インデックス配列 (uint32)
      * @param submeshes サブメッシュ配列 (インデックス範囲とマテリアルスロット)
-     * @param topology  プリミティブの組み立て方。省略時は TriangleList
+     * @param topology  プリミティブの組み立て方 (省略時は TriangleList)
      */
     static create(
         vertices: Vertex[],
@@ -44,7 +44,7 @@ export class Mesh extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * 指定マテリアルスロットにマテリアルを設定します。(JS 側シャドウ、ensure 時に C 側へ反映)
+     * 指定マテリアルスロットにマテリアルを設定します。(ensure 時に C 側へ反映)
      * @param materialIndex マテリアルスロットインデックス
      * @param material      設定するマテリアル
      */
@@ -55,8 +55,8 @@ export class Mesh extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * @internal 描画時に Renderer から呼ばれる。頂点/インデックス/サブメッシュの各バッファが
-     * 未常駐ならアップロードし、続けて依存する Material を ensure してバインドする。
+     * @internal 描画時に Renderer から呼ばれます。
+     * 各バッファが未常駐ならアップロードし、続けて依存する Material を ensure してバインドします。
      */
     ensure(ctx: GraphicsContext): void {
         if (!this._isResidencyTarget) return;
@@ -68,7 +68,7 @@ export class Mesh extends LuminoObject implements ResidentResource {
             }
             this._createGpuMesh(ctx);
             this._dirty = false;
-            // (再) 生成後は、すべてのマテリアルバインディングを再適用する必要がある。
+            // (再) 生成後は、すべてのマテリアルバインディングを再適用する
             this._materialsDirty = true;
         }
 
@@ -90,12 +90,12 @@ export class Mesh extends LuminoObject implements ResidentResource {
         ctx.residencyManager.register(this);
     }
 
-    /** @internal ソースデータは保持したまま GPU メッシュを解放する。 */
+    /** @internal ソースデータは保持したまま GPU メッシュを解放します。 */
     evict(): void {
         if (this._handle === 0) return;
         (API.LNObject_Release as (h: number) => number)(this._handle);
         this._handle = 0;
-        // 次の ensure() で新しいメッシュにマテリアルを再バインドする必要がある。
+        // 次の ensure() で新しいメッシュにマテリアルを再バインドする
         this._materialsDirty = true;
     }
 
@@ -129,7 +129,7 @@ export class Mesh extends LuminoObject implements ResidentResource {
         const subPtr = m._malloc(subBytes);
 
         try {
-            // 頂点をシリアライズする (1 頂点 = float x 16 = 64 バイト)
+            // 頂点のシリアライズ (1 頂点 = float x 16 = 64 バイト)
             const vView = new DataView(m.HEAPU8.buffer, vertPtr, vertBytes);
             for (let i = 0; i < vertices.length; i++) {
                 const v = vertices[i];
@@ -152,10 +152,10 @@ export class Mesh extends LuminoObject implements ResidentResource {
                 vView.setFloat32(base + 60, v.tangent[3], true);
             }
 
-            // インデックスをコピーする
+            // インデックスのコピー
             m.HEAPU8.set(new Uint8Array(indices.buffer, indices.byteOffset, idxBytes), idxPtr);
 
-            // サブメッシュをシリアライズする (1 つ = uint32 x 3 = 12 バイト)
+            // サブメッシュのシリアライズ (1 つ = uint32 x 3 = 12 バイト)
             const sView = new DataView(m.HEAPU8.buffer, subPtr, subBytes);
             for (let i = 0; i < submeshes.length; i++) {
                 const s = submeshes[i];

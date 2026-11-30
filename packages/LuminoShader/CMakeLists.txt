@@ -8,9 +8,9 @@ project(LuminoShader)
 #-------------------------------------------------------------------------------
 option(LUMINO_USE_SLANG "Enable Slang shader compiler" ON)
 
-# 生成した WGSL を Dawn (Null backend) で検証する。
-# Dawn は LN_ENABLE_WEBGPU のデスクトップビルドで既に取得済みなので追加の依存は増えない。
-# Emscripten ビルドではシェーダコンパイラ自体が無効なので対象外。
+# 生成した WGSL を Dawn (Null backend) で検証する
+# Dawn は LN_ENABLE_WEBGPU のデスクトップビルドで取得済みなので依存は増えない
+# Emscripten ビルドではシェーダコンパイラ自体が無効
 if(LUMINO_USE_SLANG AND TARGET webgpu AND NOT EMSCRIPTEN)
     set(LUMINO_SHADER_VALIDATE_WGSL_DEFAULT ON)
 else()
@@ -56,8 +56,8 @@ target_link_libraries(${PROJECT_NAME} PUBLIC LuminoBase)
 target_link_libraries(${PROJECT_NAME} PRIVATE nlohmann_json::nlohmann_json)
 
 if(LUMINO_USE_SLANG)
-    # SPIRV-Cross は SPIR-V から GLSL ES 300 を生成するために使う。ビルド時ツール専用で、
-    # ランタイム (WASM を含む) には載らない。
+    # SPIRV-Cross は SPIR-V から GLSL ES 300 を生成するために使う
+    # ビルド時ツール専用で、ランタイムには載らない
     find_package(spirv_cross_core CONFIG REQUIRED)
     find_package(spirv_cross_glsl CONFIG REQUIRED)
     target_link_libraries(${PROJECT_NAME} PRIVATE slang::slang spirv-cross-glsl)
@@ -70,8 +70,8 @@ if(LUMINO_SHADER_VALIDATE_WGSL)
     endif()
     target_link_libraries(${PROJECT_NAME} PRIVATE webgpu)
     target_compile_definitions(${PROJECT_NAME} PRIVATE LUMINO_SHADER_VALIDATE_WGSL)
-    # WgslValidator を持つ実行ファイルは webgpu_dawn.dll を必要とする。
-    # 依存側がコピー処理を書けるように、有効かどうかを PUBLIC な定義でも公開する。
+    # WgslValidator を持つ実行ファイルは webgpu_dawn.dll を必要とする
+    # 依存側がコピー処理を書けるよう、有効かどうかを PUBLIC な定義で公開する
     target_compile_definitions(${PROJECT_NAME} PUBLIC LUMINO_SHADER_HAS_WGSL_VALIDATOR)
 endif()
 

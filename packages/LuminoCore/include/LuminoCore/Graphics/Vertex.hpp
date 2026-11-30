@@ -4,7 +4,7 @@
 
 namespace ln {
 
-/** 3D レンダリング用の標準頂点レイアウト (64 バイト)。 */
+/** 標準の頂点レイアウトです。(64 バイト) */
 struct Vertex {
     Vector3 position;   // 12 バイト
     Vector3 normal;     // 12 バイト
@@ -15,7 +15,7 @@ struct Vertex {
 
 static_assert(sizeof(Vertex) == 64, "Vertex must be 64 bytes");
 
-/** Vertex 構造体に対応する標準の VertexBufferLayout を返す。 */
+/** Vertex 構造体に対応する VertexBufferLayout を返します。 */
 inline rhi::VertexBufferLayout standardVertexLayout() {
     rhi::VertexBufferLayout layout;
     layout.stride = sizeof(Vertex);

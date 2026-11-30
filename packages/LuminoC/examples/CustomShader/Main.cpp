@@ -1,14 +1,8 @@
 ﻿/**
  * CustomShader.c
  *
- * コンパイル済みシェーダ (.lcsh) をファイルから読み込み、
- * LNShader_CreateFromCompiledShader で Shader を作成し、
- * そこから LNMaterial_CreateFromShader で Material を作成して
- * 三角形を描画するデモ。
- *
- * Shader は GPU シェーダモジュールとパイプラインレイアウトを保持する共有オブジェクトで、
- * 1 つの Shader から Material を何個作ってもそれらは増えません
- * (HUD の ShaderPass 表示で確認できます)。
+ * コンパイル済みシェーダ (.lcsh) から Shader と Material を作成して三角形を描画するデモ。
+ * 1 つの Shader から Material を何個作っても GPU リソースは増えない。(HUD の ShaderPass 表示で確認できる)
  */
 #include "../Utils.h"
 
@@ -34,14 +28,13 @@ int main() {
         shaderData.data(), (uint32_t)shaderData.size(), &shader);
 
     // Shader からマテリアルを作成
-    //    同じ Shader からいくつ Material を作っても GPU リソースは増えない。
     LNHandle material = LN_NULL_HANDLE;
     LNMaterial_CreateFromShader(shader, &material);
 
     const float myColor[4] = {0.0f, 1.0f, 0.0f, 1.0f}; // 緑
     LNMaterial_SetFloat4(material, "u_myColor", myColor);
 
-    // 三角形メッシュ (頂点 3 つ、インデックス 3 つ、CCW ワインディング)
+    // 三角形メッシュ (CCW)
     LNVertex vertices[3] = {
         // posX   posY   posZ   normX normY normZ  u    v    r    g    b    a    tanX tanY tanZ tanW
         {  0.0f,  0.5f,  0.0f,  0,0,1,  0.5f, 0.0f,  1,1,1,1,  0,0,0,0 }, // 上

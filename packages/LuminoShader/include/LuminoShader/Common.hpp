@@ -23,7 +23,7 @@ enum ShaderTarget {
     ShaderTarget_METAL = 4,
     ShaderTarget_GLSL_ES300 = 5, // WebGL2 / OpenGL ES 3.0 向けの GLSL ES 300
 
-    // ターゲットを追加したらここも更新する。
+    // ターゲットを追加したらここも更新する
     ShaderTarget_Last = ShaderTarget_GLSL_ES300,
 };
 
@@ -78,24 +78,21 @@ struct VertexInputAttribute {
 using VertexInputAttributeTable = std::vector<VertexInputAttribute>;
 
 /**
- * GLSL ES 300 のユニフォームブロック名を (set, binding) から求める。
+ * GLSL ES 300 のユニフォームブロック名を (set, binding) から求めます。
  *
- * ESSL 300 には layout(binding = N) が無いため、実行時は glGetUniformBlockIndex に
- * ブロック名を渡してブロックを特定する。SPIRV-Cross が既定で出すブロック名は Slang の
- * 型名由来で (set, binding) からは導けないため、コンパイル時に set_name() でこの名前へ
- * 書き換え、実行時も同じ規則で引く。ShaderCompiler2 と WebGL2 バックエンドの両方から使う。
+ * ESSL 300 には layout(binding = N) が無いため、実行時はブロック名でブロックを特定します。
+ * コンパイル時に set_name() でこの名前へ書き換え、実行時も同じ規則で引きます。
+ * ShaderCompiler2 と WebGL2 バックエンドの両方から使います。
  */
 inline std::string glslUniformBlockName(int32_t setIndex, int32_t bindingIndex) {
     return "_ln_ub_" + std::to_string(setIndex) + "_" + std::to_string(bindingIndex);
 }
 
 /**
- * GLSL ES 300 のステージ間 varying の名前を location から求める。
+ * GLSL ES 300 のステージ間 varying の名前を location から求めます。(コンパイル時にだけ使う)
  *
- * SPIR-V はステージ間のインターフェイスを location で対応付けるが、GLSL ES 300 の varying に
- * layout(location = N) は無く、リンク時の対応付けは名前で行われる。SPIRV-Cross はステージごとに
- * 独立した名前を付けるため、両ステージでこの名前へ書き換えて対応付ける。
- * 実行時に引くことは無く、シェーダのコンパイル時にだけ使う。
+ * GLSL ES 300 の varying に layout(location = N) は無く、リンク時の対応付けは名前で行われます。
+ * SPIRV-Cross はステージごとに独立した名前を付けるため、両ステージでこの名前へ書き換えます。
  */
 inline std::string glslVaryingName(int32_t location) {
     return "_ln_vary_" + std::to_string(location);
@@ -108,7 +105,7 @@ struct Blob {
     std::vector<uint8_t> data;
 };
 
-// シェーダパッケージ用のエラーヘルパーマクロ。
+// シェーダパッケージ用のエラーヘルパーマクロ
 #define LNSHADER_MAKE_ERROR(msg) tl::make_unexpected(::ln::Error{::ln::ErrorCode::ShaderCompilationFailed, msg})
 #define LNSHADER_MAKE_ERROR_FMT(msg) tl::make_unexpected(::ln::Error{::ln::ErrorCode::ShaderCompilationFailed, msg})
 #define LNSHADER_OK() ::ln::VoidResult{}

@@ -1,9 +1,6 @@
-// DepthNormal.slang - ビュー空間の線形深度と法線の出力
+// GBuffer.slang - G-Buffer の出力
 //
-// ビュー空間の線形深度を R チャンネルに、エンコードした法線を GBA に描画する。
-// 出力フォーマット: RGBA16Float
-//   R  = 線形深度 (カメラからの正の距離)
-//   GBA = ビュー空間の法線 (エンコード: n * 0.5 + 0.5)
+// 出力のレイアウトは FSOutput を参照
 
 import lumino;
 
@@ -28,17 +25,18 @@ struct FSOutput {
     // https://docs.unity3d.com/ja/Packages/com.unity.render-pipelines.universal@14.0/manual/rendering/deferred-rendering-path.html
     // https://cgworld.jp/regular/202312-ue5toon-05.html
     // ScreenDepth:
-    //   スクリーン平面からの距離。near:0.0, far=1.0。
-    //   カメラ位置との距離では無いので注意。
-    //   NDR Depth でもない線形の値なので注意。
+    //   ビュー平面からの距離 (-viewPos.z、正規化しない線形の値)
+    //   カメラ位置との距離では無いので注意
+    //   NDC Depth でもないので注意
+    //   クリア値 0 はジオメトリなしを表す
 
     float4 gbufferA: SV_TARGET0;  // [Albedo.r, Albedo.g, Albedo.b, NONE]
-    float4 gbufferB: SV_TARGET1;  // [WorldNormal.x, WorldNormal.y, WorldNormal.z, ScreenDepth]
+    float4 gbufferB: SV_TARGET1;  // [WorldNormal.x, WorldNormal.y, WorldNormal.z, ScreenDepth] (RGBA32_FLOAT)
     float4 gbufferC: SV_TARGET2;  // [Metallic, Roughness, AO, NONE] (glTF Metal-Roughness)
     
    
 
-    // NOTE: なぜ Depth は [0,1] 線形にしているのか？
+    // ADR: なぜ Depth を線形にしているのか？
     //  一般的なプロジェクション変換された Depth は非線形で、遠くのオブジェクトほど精度が粗くなります。
     //  ハードウェアの Depth Buffer に書き込まれる値は NDC depth などと言われることがあり、
     //  パースペクティブ投影の性質上非線形です。
@@ -62,7 +60,7 @@ VSOutput vsMain(VSInput input) {
     float4 viewPos4 = mul(ln_View, worldPos);
     output.position = mul(ln_Projection, viewPos4);
     output.viewPos  = viewPos4.xyz;
-    // 法線をビュー空間へ変換
+    // 法線をワールド空間へ変換
     float3 worldNorm = normalize(mul((float3x3)ln_WorldIT, input.normal));
     output.worldNormal = worldNorm;//normalize(mul((float3x3)ln_View, worldNorm));
     //output.viewPos4 = viewPos4;
@@ -75,8 +73,8 @@ VSOutput vsMain(VSInput input) {
 FSOutput fsMain(VSOutput input) {
     FSOutput output;
     
-    // ビュー空間の線形深度: -viewPos.z (カメラは -Z 方向を向くため、ニア平面より
-    // 手前側の正の距離になる)。クリア値 0 は「ジオメトリなし」を意味する。
+    // ビュー空間の線形深度 (カメラは -Z 方向を向くため、-viewPos.z は正の距離になる)
+    // クリア値 0 はジオメトリなしを表す
     float viewDepth = -input.viewPos.z;
     float3 worldNormal = input.worldNormal;
 
@@ -85,7 +83,7 @@ FSOutput fsMain(VSOutput input) {
 
     output.gbufferA = float4(color.rgb, 1);
     output.gbufferB = float4(worldNormal, viewDepth);
-    // ダミー: metallic=0.5, roughness=0.1, AO=1.0 - SSR デモ用に表面を反射させる
+    // ダミー: metallic=0.5, roughness=0.1, AO=1.0 (SSR デモ用に表面を反射させる)
     output.gbufferC = float4(0.5, 0.1, 1.0, 1.0);
 
 

@@ -1,7 +1,6 @@
 // ClearScreen サンドボックス
 //
-// luminojs の公開 API を使い、requestAnimationFrame ループで
-// canvas を薄い緑色にクリアする。
+// luminojs の公開 API を使い、requestAnimationFrame ループで canvas を薄い緑色にクリアする
 
 import {
     Runtime,
@@ -19,7 +18,7 @@ function appendLog(line) {
 }
 
 try {
-    // 1. WASM モジュールをロードする
+    // 1. WASM モジュールのロード
     await Runtime.initialize({
         wasmPath: "../lib/LuminoC.wasm",
         print:    (t) => appendLog("[stdout] " + t),
@@ -28,11 +27,11 @@ try {
     appendLog("Runtime initialized.");
     appendLog("Build timestamp: " + Runtime.getBuildTimestamp());
 
-    // 2. Lumino インスタンスを初期化する (WebGPU デバイスが作成される)
+    // 2. Lumino インスタンスの初期化 (WebGPU デバイスが作成される)
     await Instance.initialize({ preferredBackend: GraphicsBackend.WebGPU });
     appendLog("Instance initialized.");
 
-    // 3. canvas から Window を作成する
+    // 3. canvas から Window を作成
     const win = await Window.createFromCanvas("#my_canvas", 1280, 720);
     const ctx = win.getGraphicsContext();
     appendLog("Window + GraphicsContext created.");

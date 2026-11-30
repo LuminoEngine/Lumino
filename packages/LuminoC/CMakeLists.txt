@@ -6,9 +6,8 @@ project(LuminoC)
 #-------------------------------------------------------------------------------
 # Emscripten - WebAssembly ビルド
 #-------------------------------------------------------------------------------
-# LuminoBase と LuminoCore は静的ライブラリとしてビルドし、target_link_libraries で
-# リンクする。WebGPU-distribution はルートの CMakeLists.txt で設定され、
-# 統一された webgpu ターゲットを提供する。
+# LuminoBase と LuminoCore は静的ライブラリとしてリンクする
+# webgpu ターゲットはルートの CMakeLists.txt で WebGPU-distribution から設定される
 if(EMSCRIPTEN)
     set(LN_WEB_SOURCES
         src/LuminoAPI.cpp
@@ -21,10 +20,10 @@ if(EMSCRIPTEN)
     target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_17)
     set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".mjs")
 
-    # LuminoCore は LuminoBase, tl::expected, emdawnwebgpu_c を推移的に提供する。
+    # LuminoCore は LuminoBase, tl::expected, emdawnwebgpu_c を推移的に提供する
     target_link_libraries(${PROJECT_NAME} PRIVATE LuminoCore)
 
-    # LuminoAPI.cpp が必要とする LuminoCore のプライベートヘッダ (RHI)。
+    # LuminoAPI.cpp が必要とする LuminoCore のプライベートヘッダ (RHI)
     target_include_directories(${PROJECT_NAME} PRIVATE
         ${Lumino_SOURCE_DIR}/packages/LuminoCore/src
     )
@@ -41,23 +40,21 @@ if(EMSCRIPTEN)
     string(APPEND LN_EM_LINK_FLAGS " -sNO_EXIT_RUNTIME=1")
     string(APPEND LN_EM_LINK_FLAGS " -sDISABLE_EXCEPTION_CATCHING=1")
 
-    # EXPORTED_RUNTIME_METHODS は、ライブラリの関数を呼び出すための機能として、
-    # ccall / cwrap を使えるようにするかどうか、という設定。
-    # それぞれ Module.call(), Module.cwrap() を使えるようにするかというだけだが、EXPORTED_RUNTIME_METHODS 未指定の場合、これらが使えなくなる。
-    # (ちなみに、cwrap は ccall を function() でラップするだけ)
-    # ccall を使わない場合は Moudle["_myFunction"].apply(...) のようにすることで C 関数を呼び出すことができる。
-    # ただし、ccall には string や array の変換ユーティリティがついている。特に理由が無ければ、 ccall または cwrap を利用するのが無難。
+    # EXPORTED_RUNTIME_METHODS で Module.ccall(), Module.cwrap() を使えるようにする
+    # 未指定の場合、これらは使えない
+    # cwrap は ccall を function() でラップするだけ
+    # ccall を使わなくても Module["_myFunction"].apply(...) で C 関数を呼び出せる
+    # ただし ccall には string や array の変換ユーティリティがある
     string(APPEND LN_EM_LINK_FLAGS " -sEXPORTED_RUNTIME_METHODS=\"['ccall','cwrap','HEAPU8','HEAPU32','HEAPF32','UTF8ToString']\"")
     string(APPEND LN_EM_LINK_FLAGS " -sEXPORTED_FUNCTIONS=\"['_malloc','_free']\"")
-    # WebGPU の非同期処理 (RequestAdapter, RequestDevice 等) がブラウザの
-    # イベントループへ制御を戻せるようにするため、ASYNCIFY が必要。
+    # WebGPU の非同期処理 (RequestAdapter, RequestDevice など) がイベントループへ制御を戻すため、ASYNCIFY が必要
     string(APPEND LN_EM_LINK_FLAGS " -sASYNCIFY=1")
-    # WebGL2 バックエンドが使う GLES3 / html5_webgl の実装をリンクする。
+    # WebGL2 バックエンドが使う GLES3 / html5_webgl の実装をリンクする
     string(APPEND LN_EM_LINK_FLAGS " -sMAX_WEBGL_VERSION=2")
-    # 最適化レベルは CMAKE_BUILD_TYPE に連動させる。
-    # Debug: ブラウザの開発者ツールでソースマップ付きデバッグができるよう最適化を無効化する。
-    # Release: まず -O2 で安定を確認する。将来的に -O3 や -flto (Link Time Optimization)
-    #          への引き上げを検討する余地がある。
+    # 最適化レベルは CMAKE_BUILD_TYPE に連動させる
+    # Debug: ソースマップ付きでデバッグできるよう最適化を無効化する
+    # Release: -O2
+    # TODO: -O3 や -flto への引き上げを検討したい
     if(CMAKE_BUILD_TYPE STREQUAL "Debug")
         string(APPEND LN_EM_LINK_FLAGS " -O0")
         string(APPEND LN_EM_LINK_FLAGS " -g3")

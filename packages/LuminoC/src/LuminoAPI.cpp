@@ -28,20 +28,18 @@
 // 内部ヘルパ
 //------------------------------------------------------------------------------
 
-// ランタイム未初期化なら LN_RUNTIME_UNINITIALIZED を返す。
-// 通過後は ln::CoreInstance::instance() が非 null であることが保証される。
+// ランタイム未初期化なら LN_RUNTIME_UNINITIALIZED を返す
+// 通過後は ln::CoreInstance::instance() が非 null
 #define LN_REQUIRE_RUNTIME() do { if (!ln::CoreInstance::instance()) return LN_RUNTIME_UNINITIALIZED; } while (0)
 
 namespace {
 
 #ifdef __EMSCRIPTEN__
 //-----------------------------------------------------------------------------
-// Wasm: LuminoBase のロガーを stdout に流し、Emscripten 経由でブラウザの
-// console.log へ転送させる。
+// Wasm: ログを stdout に流し、Emscripten 経由でブラウザの console.log へ転送する
 //
-// 出力書式 "[Lumino][X] file:line message" は luminojs 側がパースして
-// ログレベルを復元している (packages/luminojs/src/Logger.ts の
-// NATIVE_LOG_PREFIX)。書式を変更するときは両方を同時に変更すること。
+// 出力書式 "[Lumino][X] file:line message" は luminojs 側がパースしている (Logger.ts の NATIVE_LOG_PREFIX)
+// 書式を変更するときは両方を同時に変更すること
 //-----------------------------------------------------------------------------
 void luminoLogToStdout(LNLogLevel level, const char* file, int line,
                        const char* /*func*/, const char* message) {
@@ -61,8 +59,7 @@ void luminoLogToStdout(LNLogLevel level, const char* file, int line,
 
 bool s_loggerInstalled = false;
 
-// ログレベルはここでは変更しない。既定値 (LN_LOG_LEVEL_INFO) を尊重し、
-// LNLogger_SetLevel で先に設定された値を上書きしないようにするため。
+// LNLogger_SetLevel で先に設定された値を上書きしないよう、ログレベルはここでは変更しない
 void ensureLoggerInstalled() {
     if (s_loggerInstalled) return;
     ln::Logger::setCallback(&luminoLogToStdout);
@@ -74,13 +71,13 @@ void ensureLoggerInstalled() {
 // ハンドル管理のための値型ラッパー
 //-----------------------------------------------------------------------------
 
-/** Camera は値型なので Object でラップしてハンドル管理に載せる。 */
+/** 値型の Camera をハンドルで管理するためのラッパーです。 */
 class CameraObject : public ln::Object {
 public:
     ln::Camera camera;
 };
 
-/** LNTransform ポインタを ln::Transform に変換する (null なら単位変換)。 */
+/** LNTransform を ln::Transform に変換します。(null なら単位変換) */
 ln::Transform toLnTransform(const LNTransform* transform) {
     ln::Transform xform;
     if (transform) {
@@ -91,7 +88,7 @@ ln::Transform toLnTransform(const LNTransform* transform) {
     return xform;
 }
 
-/** LNMatrix ポインタを ln::Matrix4x4 に変換する (null なら単位行列)。 */
+/** LNMatrix を ln::Matrix4x4 に変換します。(null なら単位行列) */
 ln::Matrix4x4 toLnMatrix(const LNMatrix* matrix) {
     if (!matrix) return ln::Matrix4x4::identity();
     ln::Matrix4x4 m;
@@ -104,19 +101,18 @@ ln::Matrix4x4 toLnMatrix(const LNMatrix* matrix) {
 //-----------------------------------------------------------------------------
 
 /**
- * Object が未登録の場合、登録して LNHandle を返します。
- * 登録されている場合は、既存の LNHandle を返します。
+ * Object を登録して LNHandle を返します。(登録済みなら既存の LNHandle を返す)
  *
- * この関数は Object の所有権をクライアントに渡す時に使います。
- * クライアントは LNObject_Release を呼び出してオブジェクトを解放する責任があります。
+ * Object の所有権をクライアントに渡すときに使います。
+ * クライアントは LNObject_Release でオブジェクトを解放する必要があります。
  */
 LNHandle wrapObjectFromCreate(ln::Object* object) {
     auto* instance = ln::CoreInstance::instance();
     if (!instance) return LN_NULL_HANDLE;
     LNHandle handle = instance->objectRegistry()->registerObject(object);
     object->addRef();
-    // 作成時点のデバイス世代を記録する。デバイスロスト復旧後、世代が一致しない
-    // オブジェクトは stale として描画からスキップされる。
+    // 作成時点のデバイス世代を記録する
+    // デバイスロスト復旧後、世代が一致しないオブジェクトは stale として描画からスキップされる
     if (auto* module = instance->graphicsModule()) {
         object->setDeviceGeneration(module->deviceGeneration());
     }
@@ -124,11 +120,9 @@ LNHandle wrapObjectFromCreate(ln::Object* object) {
 }
 
 /**
- * Object が未登録の場合、登録して LNHandle を返します。
- * 登録されている場合は、既存の LNHandle を返します。
+ * Object を登録して LNHandle を返します。(登録済みなら既存の LNHandle を返す)
  *
- * この関数は Object の所有権をクライアントに渡さない時に使います。
- * 例えば GraphicsContext が内部で所有している Renderer 等のオブジェクトをクライアントに渡す場合などです。
+ * Object の所有権をクライアントに渡さないときに使います。(GraphicsContext が所有する Renderer など)
  */
 LNHandle wrapObjectFromGet(ln::Object* object) {
     auto* instance = ln::CoreInstance::instance();
@@ -136,9 +130,7 @@ LNHandle wrapObjectFromGet(ln::Object* object) {
     if (auto* module = instance->graphicsModule()) {
         object->setDeviceGeneration(module->deviceGeneration());
     }
-    // NOTE: registerObject は常に新しいスロットを確保するため、毎フレーム呼ばれる
-    // BeginFrame の out ハンドルで使うとスロットが枯渇する。既登録ならそのハンドルを
-    // 返す wrapOrRegisterObject を使う。
+    // registerObject は常に新しいスロットを確保するため、毎フレーム呼ばれる箇所で使うとスロットが枯渇する
     return instance->objectRegistry()->wrapOrRegisterObject(object);
 }
 
@@ -154,10 +146,10 @@ T* resolveObject(H handle) {
 //-----------------------------------------------------------------------------
 
 /**
- * デバイスロスト中 (自動復旧中を含む) かどうか。
- * GPU 依存の C API はこのチェックが true の間 LN_ERROR_DEVICE_LOST を返し、
- * RHI には一切触れない (デバイスロスト設計の RHI ガード)。
- * ランタイム未初期化の場合は false を返す (各 API の未初期化チェックに委ねる)。
+ * デバイスロスト中 (自動復旧中を含む) かどうかを判定します。
+ *
+ * GPU 依存の C API はこれが true の間 LN_ERROR_DEVICE_LOST を返し、RHI には触れません。
+ * ランタイム未初期化の場合は false を返します。
  */
 bool isDeviceLostNow() {
     auto* instance = ln::CoreInstance::instance();
@@ -166,7 +158,7 @@ bool isDeviceLostNow() {
     return module && module->deviceState() != ln::GraphicsModule::DeviceState::Running;
 }
 
-/** ln::Error のエラーコードを LNResult にマップする。 */
+/** ln::Error のエラーコードを LNResult に変換します。 */
 LNResult toLNResult(const ln::Error& error) {
     switch (error.code) {
         case ln::ErrorCode::DeviceLost:      return LN_ERROR_DEVICE_LOST;
@@ -178,10 +170,10 @@ LNResult toLNResult(const ln::Error& error) {
 }
 
 /**
- * デバイスロスト復旧をまたいだ stale リソースかどうか。
- * stale リソースは旧デバイスの GPU リソースを参照しているため、
- * 描画に使用してはならない (使用は警告付きでスキップされる)。
- * LNObject_Release による解放は常に安全である。
+ * デバイスロスト復旧をまたいだ stale リソースかどうかを判定します。
+ *
+ * stale リソースは旧デバイスの GPU リソースを参照しているため、描画に使用してはなりません。
+ * LNObject_Release による解放は常に安全です。
  */
 bool isStaleResource(const ln::Object* obj) {
     auto* instance = ln::CoreInstance::instance();
@@ -190,7 +182,7 @@ bool isStaleResource(const ln::Object* obj) {
     return module && obj->deviceGeneration() != module->deviceGeneration();
 }
 
-/** stale リソースの使用をスキップしたことを警告する (プロセス内で一度だけ)。 */
+/** stale リソースの使用をスキップしたことを警告します。(プロセス内で一度だけ) */
 void warnStaleResourceSkipped(const char* what) {
     static bool warned = false;
     if (!warned) {
@@ -206,7 +198,7 @@ void warnStaleResourceSkipped(const char* what) {
 // 共通: RHI のヘルパ
 //-----------------------------------------------------------------------------
 
-/** LNLoadOp → rhi::LoadOp 変換 */
+/** LNLoadOp を rhi::LoadOp に変換します。 */
 ln::rhi::LoadOp toRhiLoadOp(LNLoadOp op) {
     switch (op) {
         case LN_LOAD_OP_LOAD:      return ln::rhi::LoadOp::Load;
@@ -254,7 +246,7 @@ LNResult LNLogger_SetLevel(LNLogLevel level) {
         return LN_ERROR_INVALID_ARGUMENT;
     }
 #ifdef __EMSCRIPTEN__
-    // 初期化前に呼ばれても console へ出力されるよう、ここでもコールバックを導入する。
+    // 初期化前に呼ばれても console へ出力されるよう、ここでもコールバックを登録する
     ensureLoggerInstalled();
 #endif
     ln::Logger::setLevel(level);
@@ -364,7 +356,7 @@ LNResult LNWindow_Create(
     uint32_t height,
     LNHandle* outHandle) {
 #ifdef __EMSCRIPTEN__
-    // Wasm ビルドでは GLFW ベースの Window は作成できない。
+    // Wasm ビルドでは GLFW ベースの Window は作成できない
     (void)title;
     (void)width;
     (void)height;
@@ -418,7 +410,7 @@ LNResult LNWindow_CreateFromCanvas(
     *outHandle = wrapObjectFromCreate(windowResult->get());
     return LN_OK;
 #else
-    // Desktop では canvas ベースの Window は作成できない。
+    // Desktop では canvas ベースの Window は作成できない
     (void)canvasSelector;
     (void)width;
     (void)height;
@@ -474,17 +466,15 @@ LNResult LNGraphicsContext_BeginFrame(
 
     LN_REQUIRE_RUNTIME();
 
-    // デバイスロスト中は自動復旧ステートマシンを 1 ステップ進める。
-    // 復旧が完了していなければ RHI に触れずに LN_ERROR_DEVICE_LOST を返す。
-    // クライアントはフレームループを回し続けるだけで復旧が進行し、
-    // 完了後の BeginFrame から LN_OK に戻る。
+    // デバイスロスト中は自動復旧を 1 ステップ進める
+    // 復旧が完了していなければ RHI に触れずに LN_ERROR_DEVICE_LOST を返す
     if (isDeviceLostNow()) {
         auto* module = ln::CoreInstance::instance()->graphicsModule();
         module->pumpRecovery();
         if (module->deviceState() != ln::GraphicsModule::DeviceState::Running) {
             return LN_ERROR_DEVICE_LOST;
         }
-        // 復旧完了。このままフレームを開始する。
+        // 復旧完了。このままフレームを開始する
     }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
@@ -492,8 +482,7 @@ LNResult LNGraphicsContext_BeginFrame(
 
     auto frameResult = ctx->beginFrame(width, height);
     if (!frameResult) {
-        // acquire 中にロストが検知された場合 (このフレームが最初の検知点) も
-        // LN_ERROR_DEVICE_LOST として返す。
+        // acquire 中にロストを検知した場合も LN_ERROR_DEVICE_LOST を返す
         if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
         return toLNResult(frameResult.error());
     }
@@ -519,7 +508,7 @@ void LNRenderPassDesc_Init(LNRenderPassDesc* desc) {
     if (!desc) return;
     std::memset(desc, 0, sizeof(*desc));
     desc->depthStencil.clearDepth = 1.0f;
-    // loadOp フィールドは LN_LOAD_OP_CLEAR == 0 なのでゼロ初期化で OK
+    // LN_LOAD_OP_CLEAR == 0 なので loadOp はゼロ初期化でよい
 }
 
 //------------------------------------------------------------------------------
@@ -599,19 +588,19 @@ LNResult LNGraphicsContext_EndFrame(LNHandle graphicsContext) {
 
     if (!ctx->m_currentCmd) return LN_ERROR_INVALID_HANDLE;
 
-    // 1. DebugPrint オーバーレイを描画する (開いているコマンドバッファにコマンドを記録する)。
+    // DebugPrint オーバーレイ描画
 #if !defined(__EMSCRIPTEN__)
     auto* dp = ctx->debugPrint();
     if (dp) {
-        (void)dp->render(ctx); // エラーは無視する (オーバーレイはベストエフォート)
+        (void)dp->render(ctx); // オーバーレイのエラーは無視する
     }
 #endif
 
-    // 2. 記録済みの GPU コマンドをすべて送信する。
+    // GPU コマンド送信
     ctx->renderer()->endFrame();
     ctx->m_currentCmd = nullptr;
 
-    // 3. Present と FPS 統計の更新。
+    // Present と FPS 統計の更新
     ctx->endFrame();
     return LN_OK;
 }
@@ -620,11 +609,8 @@ LNResult LNGraphicsContext_EndFrame(LNHandle graphicsContext) {
 // LNDebug
 //------------------------------------------------------------------------------
 
-// プロファイリング情報の取得は GPU API を一切呼び出さず、フレーム処理中に
-// 蓄積済みのカウンタを読み出すだけなので、wasm32 でもそのまま利用できます
-// (LNDebug_Print と異なり __EMSCRIPTEN__ ガードの外に置いています)。
-// デバイスロスト中でも「ロスト直前の値」を読めるように LN_ERROR_DEVICE_LOST は
-// 返さず、計測値をそのまま返します。
+// 蓄積済みのカウンタを読むだけで GPU API を呼ばないので、wasm32 でも使える
+// デバイスロスト中もロスト直前の値を読めるよう、LN_ERROR_DEVICE_LOST は返さない
 LNResult LNDebug_GetGraphicsProfiler(LNHandle graphicsContext, LNGraphicsProfiler* outProfiler) {
     if (!outProfiler) return LN_ERROR_INVALID_ARGUMENT;
 
@@ -633,12 +619,12 @@ LNResult LNDebug_GetGraphicsProfiler(LNHandle graphicsContext, LNGraphicsProfile
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
     if (!ctx) return LN_ERROR_INVALID_HANDLE;
 
-    // デバイスロスト復旧中は Renderer が作り直されるまで null になり得る。
+    // デバイスロスト復旧中は Renderer が作り直されるまで null になり得る
     auto* renderer = ctx->renderer();
     outProfiler->drawCallCount   = renderer ? static_cast<int32_t>(renderer->drawCallCount()) : 0;
     outProfiler->fps             = ctx->fps();
     outProfiler->lastFrameTimeMs = ctx->lastFrameTimeMs();
-    // シェーダパス数はプロセス全体の生存数で、GraphicsContext には依存しない。
+    // シェーダパス数はプロセス全体の生存数 (GraphicsContext には依存しない)
     outProfiler->shaderPassCount = ln::ShaderPass::liveCount();
     outProfiler->materialCacheCount =
         renderer ? static_cast<int32_t>(renderer->materialCacheSize()) : 0;
@@ -649,15 +635,12 @@ LNResult LNDebug_GetGraphicsProfiler(LNHandle graphicsContext, LNGraphicsProfile
 //------------------------------------------------------------------------------
 // ABI レイアウト同期の表明 (wasm32)
 //
-// 下記の構造体サイズは packages/luminojs/src/types.ts の SIZEOF_* 定数と一致して
-// いなければなりません。lumino.h の構造体を拡張または変更した場合は、必ず TS 側の
-// SIZEOF_* 定数とシリアライズ処理 (Renderer.ts の _serializeDesc 等) も更新して
-// ください。同期崩れはヒープ外読み書き (未定義動作) を引き起こします。
+// 下記の構造体サイズは luminojs/src/types.ts の SIZEOF_* 定数と一致していなければならない
+// lumino.h の構造体を変更した場合は、TS 側の SIZEOF_* とシリアライズ処理も更新すること
+// ずれるとヒープ外読み書き (未定義動作) になる
 //
-// 実行時にも LNDebug_GetStructSize と Runtime.initialize() の照合で検証されますが、
-// この static_assert はビルド時に wasm32 の期待値をロックします。
-// 構造体サイズはポインタ幅に依存し、const char* を含む LNRenderPassDesc は x64
-// デスクトップでは異なるサイズになるため、wasm32 (__EMSCRIPTEN__) でのみ表明します。
+// 実行時にも LNDebug_GetStructSize と Runtime.initialize() で照合される
+// 構造体サイズはポインタ幅に依存するため、wasm32 でのみ表明する
 //------------------------------------------------------------------------------
 #ifdef __EMSCRIPTEN__
 static_assert(sizeof(LNInstanceInitializeSettings) == 12,
@@ -686,13 +669,12 @@ static_assert(sizeof(LNParticleWorldSharedState) == 12,
     "LNParticleWorldSharedState layout changed. Update the reader in ParticleWorld.ts");
 #endif // __EMSCRIPTEN__
 
-// LNDebug_GetStructSize はランタイムに依存しない純粋関数のため、wasm32 でも
-// エクスポートされるように __EMSCRIPTEN__ ガードの外に置きます。
+// LNDebug_GetStructSize はランタイムに依存しないため、wasm32 でも使える
 LNResult LNDebug_GetStructSize(const char* structName, uint32_t* outSize) {
     if (!structName || !outSize) return LN_ERROR_INVALID_ARGUMENT;
 
-    // 構造体名 -> sizeof の対応表。lumino.h に公開構造体を追加したら、ここと
-    // types.ts の SIZEOF_* の双方に追加してください。
+    // 構造体名 -> sizeof の対応表
+    // lumino.h に公開構造体を追加したら、ここと types.ts の SIZEOF_* の双方に追加すること
     struct StructSizeEntry {
         const char* name;
         uint32_t    size;
@@ -718,7 +700,7 @@ LNResult LNDebug_GetStructSize(const char* structName, uint32_t* outSize) {
             return LN_OK;
         }
     }
-    // 未知の構造体名。引数が不正とみなす。
+    // 未知の構造体名
     return LN_ERROR_INVALID_ARGUMENT;
 }
 
@@ -874,7 +856,7 @@ LNResult LNImage_DecodeFromMemory(
         return LN_ERROR_INVALID_ARGUMENT;
 
     int w = 0, h = 0, channels = 0;
-    // RGBA8 (4チャンネル) に強制変換してデコード
+    // RGBA8 に変換してデコード
     uint8_t* pixels = stbi_load_from_memory(
         static_cast<const stbi_uc*>(data),
         static_cast<int>(size),
@@ -978,9 +960,7 @@ LNResult LNMaterial_CreateFromShader(LNHandle shader, LNHandle* outHandle) {
 
     auto* sh = resolveObject<ln::Shader>(shader);
     if (!sh) return LN_ERROR_INVALID_HANDLE;
-    // デバイスロスト復旧をまたいだ Shader は旧デバイスのシェーダモジュールを
-    // 参照しているため、そこから Material を作らせない。呼び出し側は Shader を
-    // 作り直す必要がある。
+    // stale な Shader は旧デバイスのシェーダモジュールを参照しているため、Material を作らせない
     if (isStaleResource(sh)) {
         warnStaleResourceSkipped("shader");
         return LN_ERROR_DEVICE_LOST;
@@ -1096,14 +1076,14 @@ extern LUMINO_API LNResult LNMaterial_SetFloat(LNHandle material, const char* na
     return LN_OK;
 }
 
-// C-API の列挙値は rhi の列挙値をそのまま公開しているため、両者がずれないよう固定する。
+// C-API の列挙値は rhi の列挙値をそのまま公開しているため、ずれないよう固定する
 static_assert(static_cast<int>(ln::rhi::FilterMode::Nearest) == LN_TEXTURE_FILTER_MODE_NEAREST, "");
 static_assert(static_cast<int>(ln::rhi::FilterMode::Linear) == LN_TEXTURE_FILTER_MODE_LINEAR, "");
 static_assert(static_cast<int>(ln::rhi::AddressMode::Repeat) == LN_TEXTURE_ADDRESS_MODE_REPEAT, "");
 static_assert(static_cast<int>(ln::rhi::AddressMode::MirroredRepeat) == LN_TEXTURE_ADDRESS_MODE_MIRRORED_REPEAT, "");
 static_assert(static_cast<int>(ln::rhi::AddressMode::ClampToEdge) == LN_TEXTURE_ADDRESS_MODE_CLAMP_TO_EDGE, "");
 
-// LNTextureFilterMode / LNTextureAddressMode を ln::SamplerState へ変換する。
+// LNTextureFilterMode / LNTextureAddressMode を ln::SamplerState へ変換する
 static ln::SamplerState toSamplerState(LNTextureFilterMode filterMode, LNTextureAddressMode addressMode) {
     ln::SamplerState state;
     state.filter = static_cast<ln::rhi::FilterMode>(filterMode);
@@ -1261,7 +1241,7 @@ LNResult LNMesh_CreateWithTopology(
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
     if (!ctx) return LN_ERROR_INVALID_HANDLE;
 
-    // LNVertex[] → std::vector<ln::Vertex> へ変換
+    // 頂点変換
     std::vector<ln::Vertex> verts(vertexCount);
     for (uint32_t i = 0; i < vertexCount; i++) {
         const auto& sv = vertices[i];
@@ -1273,10 +1253,10 @@ LNResult LNMesh_CreateWithTopology(
         dv.tangent  = {sv.tanX, sv.tanY, sv.tanZ, sv.tanW};
     }
 
-    // インデックスを変換
+    // インデックス変換
     std::vector<uint32_t> idx(indices, indices + indexCount);
 
-    // LNSubMesh[] → std::vector<ln::SubMesh> へ変換
+    // サブメッシュ変換
     std::vector<ln::SubMesh> subs(submeshCount);
     for (uint32_t i = 0; i < submeshCount; i++) {
         subs[i].indexOffset   = submeshes[i].indexOffset;
@@ -1329,7 +1309,7 @@ LNResult LNMesh_UpdateVertices(
         return LN_OK;
     }
 
-    // LNVertex[] → ln::Vertex[] へ変換
+    // 頂点変換
     std::vector<ln::Vertex> verts(count);
     for (uint32_t i = 0; i < count; i++) {
         const auto& sv = vertices[i];
@@ -1512,8 +1492,7 @@ LNResult LNRenderer_BeginRenderPass(
     LNHandle renderer, LNHandle graphicsContext,
     const LNRenderPassDesc* desc, LNHandle cameraOrNull) {
     if (!desc) return LN_ERROR_INVALID_ARGUMENT;
-    // colorAttachments は固定長配列で、RHI 側も同じ上限のスタック領域に積むため、
-    // 超過はここで弾く。
+    // RHI 側も同じ上限の固定長配列に積むため、超過はここで弾く
     if (desc->colorAttachmentCount > LN_MAX_COLOR_ATTACHMENTS) return LN_ERROR_INVALID_ARGUMENT;
 
     LN_REQUIRE_RUNTIME();
@@ -1531,7 +1510,7 @@ LNResult LNRenderer_BeginRenderPass(
     ln::rhi::RenderPassDesc rpDesc;
     ln::Texture* firstRTTexture = nullptr;
     if (desc->colorAttachmentCount == 0) {
-        // count が 0 の場合、バックバッファをフォールバック
+        // count が 0 の場合はバックバッファを使う
         ln::rhi::ColorAttachment colorAttach;
         colorAttach.view = fb->colorTexture->rhiTextureView();
         colorAttach.loadOp = toRhiLoadOp(desc->colorAttachments[0].loadOp);
@@ -1548,8 +1527,7 @@ LNResult LNRenderer_BeginRenderPass(
             if (desc->colorAttachments[i].renderTarget != LN_NULL_HANDLE) {
                 auto* tex = resolveObject<ln::Texture>(desc->colorAttachments[i].renderTarget);
                 if (!tex) return LN_ERROR_INVALID_HANDLE;
-                // stale なレンダーターゲットはパス全体が成立しないためハードエラー。
-                // (描画スキップと違い、以降の draw の描画先が失われるため)
+                // stale なレンダーターゲットではパス全体が成立しないためエラーにする
                 if (isStaleResource(tex)) {
                     warnStaleResourceSkipped("render target attachment");
                     return LN_ERROR_INVALID_HANDLE;
@@ -1602,10 +1580,10 @@ LNResult LNRenderer_BeginRenderPass(
         if (!camObj) return LN_ERROR_INVALID_HANDLE;
         ren->beginRenderPass(rpDesc, camObj->camera, shaderPassName, toLnSortMode(desc->sortMode));
     } else {
-        // カメラ無しパスは深度ソートできないため sortMode は無視 (Stable のまま)。
+        // カメラ無しパスは深度ソートできないため sortMode は無視する
         ren->beginRenderPass(rpDesc, shaderPassName);
-        // C API の利用者は set=0 を自分でバインドできない。WebGPU はレイアウトの全セットの
-        // バインドを要求するため、単位行列のビューをバインドして NDC のまま描けるようにする。
+        // C API の利用者は set=0 を自分でバインドできない
+        // WebGPU は全セットのバインドを要求するため、単位行列のビューをバインドする
         ren->bindIdentityView();
     }
     return LN_OK;
@@ -1809,8 +1787,8 @@ LNResult LNRenderer_SetScissorRect(
 //------------------------------------------------------------------------------
 // パーティクル
 //
-// 定義とワールドは GPU リソースを持たないので、デバイスロストの影響を受けません。
-// ハンドルの取り違えでクラッシュしないよう、dynamic_cast で型を確かめてから使います。
+// 定義とワールドは GPU リソースを持たないので、デバイスロストの影響を受けない
+// ハンドルの取り違えでクラッシュしないよう、dynamic_cast で型を確かめる
 //------------------------------------------------------------------------------
 
 namespace {

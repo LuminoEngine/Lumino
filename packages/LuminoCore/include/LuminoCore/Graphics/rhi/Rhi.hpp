@@ -2,14 +2,13 @@
 
 /**
  * @file rhi.hpp
- * Lumino 向けの WebGPU スタイルの Rendering Hardware Interface。
+ * Lumino 向けの WebGPU スタイルの Rendering Hardware Interface です。
  *
  * 設計方針:
- *   - リソースは作成後に変更できない。
- *   - パイプラインステートは事前に構築する。
- *   - コマンドはエンコードしてから送信する (2 段階)。
- *   - Vulkan の複雑な部分 (ディスクリプタプール、パイプラインキャッシュ、フレームバッファ)
- *     はバックエンド内部に隠蔽する。
+ *   - リソースは作成後に変更できない
+ *   - パイプラインステートは事前に構築する
+ *   - コマンドはエンコードしてから送信する
+ *   - ディスクリプタプール、パイプラインキャッシュ、フレームバッファはバックエンド内部に隠蔽する
  */
 
 #include "../../Common.hpp"
@@ -19,7 +18,8 @@ namespace ln::rhi {
 static const int kMaxMultiRenderTargets = 8;
 static const int kMaxBindGroupEntries = 16;
 
-// ------ 前方宣言 ------
+//==============================================================================
+// 前方宣言
 class Device;
 class SwapChain;
 class Buffer;
@@ -34,12 +34,13 @@ class RenderPipeline;
 class CommandBuffer;
 class RenderPass;
 
-// ------ 列挙型 ------------------------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// 列挙型
 
 enum class Backend {
     Vulkan,
     WebGPU,
-    WebGL2, ///< WebGL 2.0 / OpenGL ES 3.0。Web の既定バックエンド。
+    WebGL2, ///< WebGL 2.0 / OpenGL ES 3.0
 };
 
 enum class TextureFormat {
@@ -56,7 +57,7 @@ enum class TextureFormat {
     RGBA32Float,
 };
 
-/** 1 ピクセルあたりのバイト数を返す。Undefined の場合は 0。 */
+/** 1 ピクセルあたりのバイト数を返します。(Undefined の場合は 0) */
 inline uint32_t bytesPerPixel(TextureFormat format) {
     switch (format) {
         case TextureFormat::Undefined:   return 0;
@@ -208,13 +209,14 @@ enum class AddressMode {
     ClampToEdge,
 };
 
-// ------ 記述子 ------------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// 記述子
 
 struct BufferDesc {
     uint64_t size = 0;
     BufferUsage usage = BufferUsage::Vertex;
     const void* initialData = nullptr;
-    bool mappable = false; ///< true の場合、Vertex/Index 用途でもホストから見えるバッファになる。
+    bool mappable = false; ///< true の場合、Vertex/Index 用途でもホストから見えるバッファになる
 };
 
 struct TextureDesc {
@@ -224,13 +226,10 @@ struct TextureDesc {
     uint32_t mipLevels = 1;
     TextureFormat format = TextureFormat::RGBA8Unorm;
     TextureUsage usage = TextureUsage::Sampled;
-    const void* initialData = nullptr; ///< 非 null の場合、ピクセルデータをステージングバッファ経由でアップロードする。
+    const void* initialData = nullptr; ///< 非 null の場合、ステージングバッファ経由でアップロードする
 };
 
-// 既定値は ln::SamplerState (Material.hpp) と揃えてある。
-// UV が範囲外に出たときに反対側の端から回り込む Repeat は、気付きにくい描画不具合
-// (ポストエフェクトの光漏れ、シャドウマップの回り込み) の原因になるため、
-// 既定は ClampToEdge とし、タイリングが必要な場合に明示的に Repeat を指定する。
+// 既定値は ln::SamplerState (Material.hpp) と揃えてある
 struct SamplerDesc {
     FilterMode magFilter = FilterMode::Linear;
     FilterMode minFilter = FilterMode::Linear;
@@ -242,8 +241,8 @@ struct SamplerDesc {
 
 enum class ShaderCodeFormat {
     SPIRV,
-    WGSL, // テキストであり、末尾の NUL は含まない
-    GLSL, // GLSL ES 300 (WebGL2 / OpenGL ES 3.0)。テキストであり、末尾の NUL は含まない
+    WGSL, // テキスト (末尾の NUL は含まない)
+    GLSL, // GLSL ES 300 のテキスト (末尾の NUL は含まない)
 };
 
 struct ShaderModuleDesc {
@@ -252,12 +251,10 @@ struct ShaderModuleDesc {
     size_t codeSizeBytes = 0;
 
     /**
-     * デバッグ用の識別名 (例: "Unlit.slang:fsMain")。
+     * デバッグ用の識別名 (例: "Unlit.slang:fsMain")
      *
-     * WebGPU バックエンドではそのままオブジェクトのラベルになる。
-     * ブラウザ / Dawn は不正なシェーダのエラーを
-     * `[Invalid ShaderModule "<label>"]` の形で報告するため、
-     * ここに名前を入れておくと「どのシェーダか」がログから分かる。
+     * WebGPU バックエンドではオブジェクトのラベルになる。
+     * Dawn は不正なシェーダのエラーを `[Invalid ShaderModule "<label>"]` の形で報告する。
      */
     std::string debugName;
 };
@@ -307,7 +304,7 @@ struct BindGroupLayoutEntry {
     uint32_t binding = 0;
     ShaderStage visibility = ShaderStage::Vertex;
     BindingType type = BindingType::UniformBuffer;
-    bool hasDynamicOffset = false;  ///< UniformBuffer/StorageBuffer でのみ有効。
+    bool hasDynamicOffset = false;  ///< UniformBuffer/StorageBuffer でのみ有効
 };
 
 struct BindGroupLayoutDesc {
@@ -324,15 +321,14 @@ struct BindGroupEntry {
 };
 
 /**
- * GLSL ES 300 で (テクスチャ, サンプラー) を結合した sampler2D 1 つ分の情報。
+ * GLSL ES 300 で (テクスチャ, サンプラー) を結合した sampler2D 1 つ分の情報です。
  *
- * ESSL 300 は combined sampler しか持たないため、シェーダのコンパイル時に
- * テクスチャとサンプラーが結合される。実行時にどのバインディングの組をどの
- * テクスチャユニットへ流すかを決めるために、この対応表が必要になる。
- * GLSL 以外のバックエンドはこの情報を参照しない。
+ * ESSL 300 は combined sampler しか持たないため、シェーダのコンパイル時にテクスチャとサンプラーが結合されます。
+ * 実行時にどのバインディングの組をどのテクスチャユニットへ流すかを決めるために使います。
+ * GLSL 以外のバックエンドは参照しません。
  */
 struct CombinedSamplerBinding {
-    std::string name; ///< 結合後の GLSL 変数名。glGetUniformLocation で引く。
+    std::string name; ///< 結合後の GLSL 変数名 (glGetUniformLocation で引く)
     uint32_t textureSet = 0;
     uint32_t textureBinding = 0;
     uint32_t samplerSet = 0;
@@ -343,7 +339,7 @@ struct PipelineLayoutDesc {
     std::vector<BindGroupLayoutDesc> setLayouts;
 
     /**
-     * 結合後のサンプラーの一覧。配列の添字がそのままテクスチャユニット番号になる。
+     * 結合後のサンプラーの一覧 (添字がテクスチャユニット番号)
      * GLSL ES 300 のバックエンドでのみ使用し、他のバックエンドでは空。
      */
     std::vector<CombinedSamplerBinding> combinedSamplers;
@@ -372,17 +368,17 @@ struct RenderPipelineDesc {
     CullMode cullMode = CullMode::None;
     FrontFace frontFace = FrontFace::CCW;
     /**
-     * 描画先アタッチメントのレイアウト (フォーマットとサンプル数)。RenderPass::layoutDesc() で取得できる。
-     * RenderPass オブジェクトではなく値で受け取る。パイプラインの互換性に必要なのはレイアウトだけで、
-     * オブジェクト参照にすると PipelineCache がポインタをキーにするために、バックエンドが
-     * フレームをまたいで同一の RenderPass インスタンスを返し続ける必要が生じるため。
+     * 描画先アタッチメントのレイアウト (フォーマットとサンプル数)
+     *
+     * RenderPass::layoutDesc() で取得できる。
+     * パイプラインの互換性に必要なのはレイアウトだけなので、RenderPass オブジェクトではなく値で受け取る。
      */
     RenderPassLayoutDesc renderPassLayout;
     std::vector<BlendState> blendStates;
     DepthStencilState depthStencil;
 
     /**
-     * デバッグ用の識別名 (例: "Unlit.slang:Forward")。
+     * デバッグ用の識別名 (例: "Unlit.slang:Forward")
      * @see ShaderModuleDesc::debugName
      */
     std::string debugName;
@@ -422,26 +418,24 @@ struct DeviceDesc {
     bool enableValidation = false;
 
     /**
-     * 描画先 canvas の CSS セレクタ (Web の WebGL2 バックエンドのみ)。
+     * 描画先 canvas の CSS セレクタ (Web の WebGL2 バックエンドのみ)
      *
-     * WebGL のコンテキストは canvas に結び付いており、そのコンテキスト上でしか
-     * テクスチャもプログラムも作れない。デバイスの生成直後に組み込みシェーダと
-     * 既定テクスチャを作るため、SwapChain の生成を待たずにここで canvas が決まっている
-     * 必要がある。空の場合は Emscripten の既定 canvas ("#canvas") を使う。
-     * Vulkan / WebGPU はサーフェスを SwapChain の生成時に作るため参照しない。
+     * WebGL ではデバイスの生成直後に組み込みリソースを作るため、SwapChain の生成を待たずに canvas を決める。
+     * 空の場合は Emscripten の既定 canvas ("#canvas") を使う。
+     * Vulkan / WebGPU は参照しない。
      */
     std::string canvasSelector;
 };
 
-// ------ リソースのインターフェイス --------------------------------------------------------------------------------------------------
+//==============================================================================
+// リソースのインターフェイス
 
 class Buffer : public RHIObject {
 public:
     virtual ~Buffer() = default;
     virtual uint64_t size() const = 0;
-    // バッファへの書き込みは Device::writeBuffer() に一本化している。
-    // CPU マップは Vulkan 固有の実装手段であり (WebGPU の mapAsync は非同期、WebGL2 は仕様上
-    // マップ自体が存在しない)、RHI の共通契約にはしない。
+    // バッファへの書き込みは Device::writeBuffer() に一本化している
+    // CPU マップは Vulkan 固有の手段なので、RHI の共通契約にはしない
 };
 
 class Texture : public RHIObject {
@@ -453,7 +447,7 @@ public:
 };
 
 class TextureView : public RHIObject {
-    // NOTE: なぜ TextureView も公開しているのか？
+    // ADR: なぜ TextureView も公開しているのか？
     //   legacy では次のように、 Texture が内部に View も持っていた。
     //   ```
     //   class VulkanTexture : public Texture {
@@ -499,9 +493,9 @@ public:
     virtual ~PipelineLayout() = default;
 
     /**
-     * 指定したディスクリプタセットのインデックスに対応する BindGroup を生成する。
-     * entries は呼び出し中しか参照しないため、呼び出し側はスタック配列を渡してよい。
-     * entryCount は kMaxBindGroupEntries 以下であること (超過時はエラーを返す)。
+     * 指定したディスクリプタセットのインデックスに対応する BindGroup を作成します。
+     * entries は呼び出し中しか参照しないため、スタック配列を渡せます。
+     * entryCount は kMaxBindGroupEntries 以下である必要があります。(超過時はエラー)
      */
     virtual Result<Ref<BindGroup>> createBindGroup(
         uint32_t setIndex, const BindGroupEntry* entries, size_t entryCount) = 0;
@@ -512,7 +506,8 @@ public:
     virtual ~RenderPipeline() = default;
 };
 
-// ------ RenderPass ----------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// RenderPass
 
 class RenderPass : public RHIObject {
 public:
@@ -534,7 +529,8 @@ public:
     virtual void end() = 0;
 };
 
-// ------ コマンドのエンコード --------------------------------------------------------------------------------------------------------
+//==============================================================================
+// コマンドのエンコード
 
 class CommandBuffer : public RHIObject {
 public:
@@ -543,48 +539,51 @@ public:
     virtual void submit() = 0;
 };
 
-// ------ SwapChain ----------------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// SwapChain
 
 class SwapChain : public RHIObject {
 public:
     virtual ~SwapChain() = default;
-    /** 次のフレームバッファのテクスチャビューを取得する。フレームごとに 1 回呼び出すこと。 */
+    /** 次のフレームバッファのテクスチャビューを取得します。(フレームごとに 1 回呼び出す) */
     virtual TextureView* acquireNextTexture() = 0;
-    /** 現在のフレームをプレゼントする。 */
+    /** 現在のフレームをプレゼントします。 */
     virtual void present() = 0;
     virtual uint32_t width() const = 0;
     virtual uint32_t height() const = 0;
 
     /**
-     * バックバッファのフォーマット。プラットフォームやブラウザによって BGRA8 / RGBA8 の
-     * どちらにもなりうるため、上位層はこれを参照し、決め打ちしないこと。
+     * バックバッファのフォーマットを取得します。
+     * 環境によって BGRA8 / RGBA8 のどちらにもなるため、決め打ちしないでください。
      */
     virtual TextureFormat format() const = 0;
 
-    /** サーフェスを新しいサイズで再設定します。サイズが同一の場合は何もしません。 */
+    /** サーフェスを新しいサイズで再設定します。(サイズが同一の場合は何もしない) */
     virtual VoidResult resize(uint32_t width, uint32_t height) = 0;
 
-    /** インフライトフレーム数を返します (SwapChain イメージ数)。 */
+    /** インフライトフレーム数 (SwapChain イメージ数) を返します。 */
     virtual uint32_t maxFramesInFlight() const = 0;
 
     virtual uint32_t currentFrame() const = 0;
 
-    /** 現在のフレームの CommandBuffer を取得します。InFrightFrame ごとにインスタンスは変わります。 */
+    /** 現在のフレームの CommandBuffer を取得します。(インフライトフレームごとに異なる) */
     virtual CommandBuffer* getCurrentCommandBuffer() = 0;
 };
 
-// ------ デバイスの制限値 -----------------------------------------------------------------------------------------------------------
+//==============================================================================
+// デバイスの制限値
 
 struct DeviceLimits {
     uint32_t minUniformBufferOffsetAlignment = 256;
     uint32_t maxUniformBufferRange = 65536;
 };
 
-// ------ Device (ファクトリ) --------------------------------------------------------------------------------------------------------
+//==============================================================================
+// Device (ファクトリ)
 
 class Device : public RHIObject {
 public:
-    /** beginCreateAsync で開始した非同期初期化の進行状態。 */
+    /** beginCreateAsync で開始した非同期初期化の進行状態 */
     enum class AsyncInitStatus {
         Pending,
         Ready,
@@ -593,24 +592,21 @@ public:
 
     virtual ~Device() = default;
 
-    /** 指定したバックエンドでデバイスを作成する。 */
+    /** 指定したバックエンドでデバイスを作成します。 */
     static Result<Ref<Device>> create(const DeviceDesc& desc);
 
     /**
-     * 非ブロッキングのデバイス作成を開始する (デバイスロスト自動復旧用)。
-     * 返されたデバイスは pumpAsyncInit() が Ready を返すまで使用してはならない。
-     * Web (Emscripten) の WebGPU ではアダプタ/デバイス要求がブラウザのイベント
-     * ループ経由で解決されるため、毎フレーム pumpAsyncInit() を呼んで進行させる。
-     * 同期的に初期化できるバックエンド (Vulkan / ネイティブ WebGPU) では
-     * この呼び出し内で初期化が完了し、最初の pumpAsyncInit() が Ready を返す。
+     * 非ブロッキングのデバイス作成を開始します。(デバイスロスト自動復旧用)
+     * 返されたデバイスは pumpAsyncInit() が Ready を返すまで使用できません。
+     * Web の WebGPU では、毎フレーム pumpAsyncInit() を呼んで初期化を進めます。
+     * 同期的に初期化できるバックエンドでは、最初の pumpAsyncInit() が Ready を返します。
      */
     static Result<Ref<Device>> beginCreateAsync(const DeviceDesc& desc);
 
-    /** beginCreateAsync で開始した初期化を 1 ステップ進める。
-        同期的に初期化されるバックエンドの既定実装は常に Ready を返す。 */
+    /** beginCreateAsync で開始した初期化を 1 ステップ進めます。(既定実装は常に Ready を返す) */
     virtual AsyncInitStatus pumpAsyncInit() { return AsyncInitStatus::Ready; }
 
-    /** デバイスの制限値を問い合わせる。 */
+    /** デバイスの制限値を取得します。 */
     virtual DeviceLimits deviceLimits() const = 0;
 
     // リソースの作成
@@ -624,74 +620,77 @@ public:
     virtual Result<Ref<RenderPipeline>> createRenderPipeline(const RenderPipelineDesc& desc) = 0;
 
     /**
-     * バッファへデータを書き込む。map/unmap をサポートしないものを含む全バックエンドで動作する。
+     * バッファへデータを書き込みます。(全バックエンドで動作する)
      *
-     * 順序の契約: 書き込みは現在フレームの CommandBuffer::submit() より前にまとめて反映される。
-     * したがって同一フレーム内で同じ領域に複数回書くと、そのフレームの全コマンドが最後の内容を読む。
-     * draw ごとに異なる内容が必要な場合は領域を分けること。
-     * 即時実行の API (WebGL2 等) を使うバックエンドは、コマンドを記録して submit() 時に
-     * 再生することでこの契約を満たすこと。draw を即時に発行してはならない。
+     * 書き込みは現在フレームの CommandBuffer::submit() より前にまとめて反映されます。
+     * 同一フレーム内で同じ領域に複数回書くと、そのフレームの全コマンドが最後の内容を読みます。
+     * draw ごとに異なる内容が必要な場合は領域を分けてください。
+     * 即時実行の API (WebGL2 など) のバックエンドは、コマンドを記録して submit() 時に再生する必要があります。
      */
     virtual VoidResult writeBuffer(Buffer* dst, uint64_t dstOffset, const void* data, uint64_t size) = 0;
 
     /**
-     * テクスチャの矩形領域へピクセルデータを書き込む。map/unmap をサポートしないものを含む全バックエンドで動作する。
-     * 対象は CopyDst を持つ、ミップを 1 段だけ持つカラーテクスチャ。
+     * テクスチャの矩形領域へピクセルデータを書き込みます。(全バックエンドで動作する)
+     * 対象は CopyDst を持つ、ミップを 1 段だけ持つカラーテクスチャです。
      *
-     * data は width * height * bytesPerPixel(format) バイトで、行は上から下へ詰めて並べる (行間のパディングなし)。
-     * 順序の契約は writeBuffer と同じ。同一フレーム内の描画は、そのフレームで最後に書いた内容を読む。
+     * data は width * height * bytesPerPixel(format) バイトで、行は上から下へ詰めて並べます。
+     * 順序の扱いは writeBuffer と同じです。
      */
     virtual VoidResult writeTexture(Texture* dst, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                                     const void* data, uint64_t size) = 0;
 
     /**
-     * テクスチャビューの内容をCPU側のピクセルバッファに読み戻します。
-     * この関数は主にテストで使用するもので、実行速度は速くありません。
-     * 通常のゲームループで使用することは想定されていません。
+     * テクスチャビューの内容を CPU 側のピクセルバッファに読み戻します。(テスト用)
+     * 低速なので、通常のゲームループでは使用しないでください。
      *
-     * 返すバイト列はビューのフォーマットのまま (BGRA8 なら BGRA 順) で、行は上から下
-     * (先頭が最上段) に並びます。glReadPixels のように下から上で読む API を使うバックエンドは
-     * 反転してから返すこと。
+     * 返すバイト列はビューのフォーマットのまま (BGRA8 なら BGRA 順) です。
+     * 行は上から下に並びます。下から上で読む API のバックエンドは反転してから返す必要があります。
      */
     virtual Result<std::vector<uint8_t>> readbackTexture(TextureView* view) = 0;
 
-    /** デバイスがアイドルになるまで待機する。 */
+    /** デバイスがアイドルになるまで待機します。 */
     virtual void waitIdle() = 0;
 
-    /** このデバイスのバックエンド種別を取得する。 */
+    /** バックエンド種別を取得します。 */
     virtual Backend backend() const = 0;
 
-    // ------ デバイスロスト ------
+    // デバイスロスト
 
-    /** デバイスロスト状態か。バックエンドの検知イベントにより true になる。
-        一度 true になったらこの Device インスタンスの寿命中は false に戻らない
-        (復旧は新しい Device インスタンスで行う)。 */
+    /**
+     * デバイスロスト状態かどうかを取得します。
+     * 一度 true になったら false に戻りません。(復旧は新しい Device インスタンスで行う)
+     */
     bool isDeviceLost() const { return m_deviceLost.load(std::memory_order_acquire); }
 
-    /** ロスト理由 (ログやテレメトリ用)。未ロスト時は空文字列。 */
+    /** ロスト理由を取得します。(未ロスト時は空文字列) */
     const std::string& deviceLostReason() const { return m_deviceLostReason; }
 
-    /** バックエンド実装がロスト検知時に呼ぶ。
-        フラグを立てる以外の副作用を持たない (解放や再作成をここから始めてはならない)。
-        WebGPU のコールバックは他の API 呼び出し中に spontaneous に発火しうるため、
-        スレッドセーフに実装している。 */
+    /**
+     * ロストを記録します。(バックエンド実装がロスト検知時に呼ぶ)
+     * フラグを立てる以外の副作用はありません。ここから解放や再作成を始めないでください。
+     * WebGPU のコールバックは他の API 呼び出し中に発火しうるため、スレッドセーフにしています。
+     */
     void markDeviceLost(const char* reason) {
-        // 最初の呼び出しだけが理由を書き込む。理由の書き込み完了後にフラグを公開する。
+        // 最初の呼び出しだけが理由を書き込み、その後にフラグを公開する
         if (m_deviceLostGuard.exchange(true, std::memory_order_acq_rel)) return;
         m_deviceLostReason = reason ? reason : "";
         m_deviceLost.store(true, std::memory_order_release);
     }
 
-    /** テスト用: デバイスロストをシミュレートする。
-        deep=true の場合、バックエンドによっては実デバイスを破棄して後続 API の
-        エラー挙動まで再現する (WebGPU)。既定実装はフラグを立てるのみ。 */
+    /**
+     * デバイスロストをシミュレートします。(テスト用)
+     * deep=true の場合、WebGPU では実デバイスを破棄して後続 API のエラー挙動まで再現します。
+     * 既定実装はフラグを立てるのみです。
+     */
     virtual void debugSimulateDeviceLost(bool deep) {
         (void)deep;
         markDeviceLost("simulated");
     }
 
-    /** デバイスロスト復旧で旧デバイスが retired リストへ移されるときに呼ばれる。
-        以降このデバイスには stale リソースの解放しか行われない。既定実装は何もしない。 */
+    /**
+     * デバイスロスト復旧で旧デバイスが retired リストへ移されるときに呼ばれます。
+     * 以降このデバイスには stale リソースの解放しか行われません。
+     */
     virtual void retire() {}
 
 private:

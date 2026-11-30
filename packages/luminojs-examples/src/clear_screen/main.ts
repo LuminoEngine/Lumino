@@ -10,12 +10,12 @@ async function main() {
     canvas.width = canvas.clientWidth;
     canvas.height = canvas.clientHeight;
 
-    // WASM モジュールをロードし、Lumino インスタンスを初期化する (WebGPU デバイスが作成される)
+    // WASM モジュールをロードし、Lumino インスタンスを初期化する
     await Runtime.initialize({
         wasmPath: new URL("../../../luminojs/lib/LuminoC.wasm", import.meta.url).href,
     });
 
-    // canvas から GraphicsContext を作成する
+    // canvas から GraphicsContext を作成
     const context = await GraphicsContext.createFromCanvas("#my_canvas");
 
     const camera = Camera.create();
@@ -24,7 +24,7 @@ async function main() {
     function frame() {
         const frameInfo = context.beginFrame();
         if (!frameInfo) {
-            // デバイスロスト復旧待ち。このフレームはスキップする
+            // デバイスロスト復旧待ちなので、このフレームはスキップする
             requestAnimationFrame(frame);
             return;
         }

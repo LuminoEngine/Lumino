@@ -28,14 +28,14 @@ using ColorKey = Key<Color>;
 enum class Shape : uint32_t { Circle = 1, Box = 2, CameraRect = 3 };
 enum class Texture { Dot, Streak };
 
-/** このサンプルで使う設定だけをまとめたもの。位置と速度は Y-Up、サイズ 1 はテクスチャ 1 枚分。 */
+/** このサンプルで使う設定です。(位置と速度は Y-Up、サイズ 1 はテクスチャ 1 枚分) */
 struct EmitterPreset {
     uint32_t capacity = 256;
     float rate = 0.0f;
     uint32_t burstCount = 0;
     float burstInterval = 3.0f;
     Shape shape = Shape::Circle;
-    /** カメラ矩形の上端から放出する帯の割合。0 は上辺だけ、1 は矩形全体。 */
+    /** カメラ矩形の上端から放出する帯の割合 (0 は上辺だけ、1 は矩形全体) */
     float cameraBand = 1.0f;
     float radius = 0.0f;
     float offsetX = 0.0f, offsetY = 0.0f;
@@ -70,7 +70,7 @@ inline void Check(LNResult result, const char* operation) {
     }
 }
 
-/** 作成したハンドルを、エラーで抜けた場合も解放する。借用ハンドルには使わない。 */
+/** 作成したハンドルを、エラーで抜けた場合も解放します。(借用ハンドルには使わない) */
 struct Handle {
     LNHandle value = LN_NULL_HANDLE;
     Handle() = default;
@@ -83,13 +83,13 @@ struct Handle {
     }
 };
 
-/** シーンのリソースを解放する前に、送信済みの GPU コマンドの完了を待つ。 */
+/** シーンのリソースを解放する前に、送信済みの GPU コマンドの完了を待ちます。 */
 struct GpuIdleScope {
     LNHandle context;
     ~GpuIdleScope() { LNGraphicsContext_WaitIdle(context); }
 };
 
-/** 定義とコマンドをリトルエンディアンで書く。C++ の構造体のパディングには依存しない。 */
+/** 定義とコマンドをリトルエンディアンで書き込みます。(構造体のパディングには依存しない) */
 struct BinaryWriter {
     std::vector<uint8_t> bytes;
 
@@ -165,21 +165,21 @@ template <class T> T SampleKeys(const std::vector<Key<T>>& keys, float t) {
 }
 
 /**
- * C API は定義の作成に LNPE バイナリを受け取るため、ここでサンプルの設定を変換する。
- * luminojs の compileParticleEffect と同じ LNPE v1 形式で、各エミッタに描画器を 1 つ付ける。
- * 汎用コンパイラではなく、このサンプルで使わない機能は無効値または既定値を出力する。
+ * サンプルの設定を LNPE バイナリに変換します。
+ * luminojs の compileParticleEffect と同じ LNPE v1 形式で、各エミッタに描画器を 1 つ付けます。
+ * このサンプルで使わない機能は無効値または既定値を出力します。
  */
 inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
     BinaryWriter w;
     const uint32_t count = static_cast<uint32_t>(effect.emitters.size());
     w.u32(0x45504E4C);
-    w.u32(1); // 識別子とバージョン。
-    w.u32(0); // 公開パラメータは使わない。
+    w.u32(1); // 識別子とバージョン
+    w.u32(0); // 公開パラメータは使わない
     w.u32(count);
     for (const auto& e : effect.emitters) {
         w.u32(0);
         w.f32(0);
-        w.f32(1); // 寿命の割合を横軸にしたサイズカーブ。
+        w.f32(1); // 寿命の割合を横軸にしたサイズカーブ
         for (int i = 0; i < 64; ++i) {
             w.f32(SampleKeys(e.sizeOverLife, i / 63.0f));
         }
@@ -194,7 +194,7 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
     for (uint32_t i = 0; i < count; ++i) {
         const auto& e = effect.emitters[i];
         w.u32(e.capacity);
-        w.u32(0); // ワールド空間でシミュレーションする。
+        w.u32(0); // ワールド空間でシミュレーションする
         w.u32(e.rate > 0.0f ? 1 : 0);
         w.scalar(1, e.rate, e.rate);
         w.f32(0);
@@ -203,7 +203,7 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
             w.f32(0);
             w.scalar(1, static_cast<float>(e.burstCount));
             w.scalar(1, e.burstInterval);
-            w.u32(0); // バーストを無限に繰り返す。
+            w.u32(0); // バーストを無限に繰り返す
         }
         w.u32(static_cast<uint32_t>(e.shape));
         w.vec3(e.offsetX, e.offsetY);
@@ -213,7 +213,7 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
         w.f32(e.cameraBand);
         w.f32(48);
         w.f32(0);
-        w.f32(0); // カメラ矩形の奥行きは 0 にする。
+        w.f32(0); // カメラ矩形の奥行きは 0
         w.range(e.lifetime);
         w.range(e.size);
         w.scalar();
@@ -228,7 +228,7 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
         w.vec3(0, 0);
         w.u32(UINT32_MAX);
         for (int axis = 0; axis < 3; ++axis) {
-            w.scalar(); // 寿命に応じた速度の上書きは使わない。
+            w.scalar(); // 寿命に応じた速度の上書きは使わない
         }
         w.u32(e.swayAmplitude.max > 0 ? 1 : 0);
         w.u32(0);
@@ -237,7 +237,7 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
         w.range(e.swayPeriod);
         w.u32(0);
         w.scalar();
-        w.f32(1); // 速度制限なし。
+        w.f32(1); // 速度制限なし
         w.scalar(3, 0, 0, static_cast<int32_t>(i));
         w.scalar();
         w.colorValue(static_cast<int32_t>(i));
@@ -258,16 +258,16 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
         w.u32(0);
         w.f32(1);
         w.f32(10);
-        w.u32(0); // フリップブックなし。
+        w.u32(0); // フリップブックなし
         w.u32(0);
         w.u32(0);
         w.f32(1000);
-        w.u32(0); // 正射影、並べ替えなし。
+        w.u32(0); // 正射影、並べ替えなし
     }
     return w.bytes;
 }
 
-/** 外部アセットを用いず、光の粒と雨筋の RGBA テクスチャを作る。 */
+/** 光の粒と雨筋の RGBA テクスチャを作成します。 */
 inline void CreateTexture(LNHandle context, Texture kind, Handle& texture) {
     const int width = kind == Texture::Dot ? 32 : 4;
     const int height = 32;
@@ -299,4 +299,4 @@ inline void CreateTexture(LNHandle context, Texture kind, Handle& texture) {
         "LNTexture2D_CreateFromPixels");
 }
 
-} // 名前空間 particle_sample
+} // namespace particle_sample

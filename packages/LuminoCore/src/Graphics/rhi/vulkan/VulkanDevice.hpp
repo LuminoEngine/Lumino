@@ -45,8 +45,8 @@ public:
     FrameResourceManager& frameResources() { return m_frameResources; }
 
     /**
-     * 各フレームの開始時 (in-flight フェンスを待った後) に呼び出し、
-     * そのフレームインデックスの遅延破棄を実行する。
+     * そのフレームインデックスの遅延破棄を実行します。
+     * 各フレームの開始時 (in-flight フェンスを待った後) に呼び出してください。
      */
     void beginFrame(uint32_t frameIndex) { m_frameResources.beginFrame(frameIndex); }
 
@@ -59,7 +59,7 @@ public:
     Result<VkCommandBuffer> beginSingleTimeCommands();
     void endSingleTimeCommands(VkCommandBuffer commandBuffer);
 
-    /** VkResult を検査し、VK_ERROR_DEVICE_LOST であれば markDeviceLost する。r をそのまま返す。 */
+    /** VkResult が VK_ERROR_DEVICE_LOST であれば markDeviceLost します。(r をそのまま返す) */
     VkResult checkDeviceLost(VkResult r, const char* what);
 
 private:

@@ -13,29 +13,25 @@ namespace ln {
 class GraphicsModule;
 class Texture;
 
-/** GraphicsContext (スワップチェーン + 深度バッファ) を作成するための記述子。 */
+/** GraphicsContext を作成するための記述子です。 */
 struct GraphicsContextDesc {
     //rhi::TextureFormat colorFormat = rhi::TextureFormat::BGRA8UnormSrgb;
     bool vsync = false;
 };
 
-/** GraphicsContext::beginFrame() が返す、フレームごとの描画ターゲット。 */
+/** GraphicsContext::beginFrame() が返す、フレームごとの描画ターゲットです。 */
 struct FramebufferInfo {
     Ref<Texture> colorTexture;
     Ref<Texture> depthTexture;
 };
 
 /**
- * RHI デバイス、スワップチェーン、深度バッファの管理をまとめたグラフィックスコンテキスト。
+ * RHI デバイス、スワップチェーン、深度バッファの管理をまとめたグラフィックスコンテキストです。
  *
  * PlatformWindow が作成し、PlatformWindow::graphicsContext() でアクセスします。
- *
- * 複数の作成経路を予定しています:
- *   - デスクトップウィンドウ: createForWindow() がウィンドウ用のデバイスとスワップチェーンを構築します。
- *   - ブラウザ WebGPU:        createFromCanvas() (将来)。
- *   - 外部への組み込み:       createExternal() (将来)。
- *
- * 作成後は、作成経路にかかわらずレンダリングコードは同一です。
+ * 作成経路は createForWindow() と createFromCanvas() です。
+ * 作成後のレンダリングコードは作成経路にかかわらず同一です。
+ * TODO: 外部への組み込み用に createExternal() を用意したい
  */
 class GraphicsContext : public Object {
 public:
@@ -48,7 +44,7 @@ public:
         platform::PlatformWindow* window,
         const GraphicsContextDesc& desc);
 
-    /** HTML canvas からグラフィックスコンテキストを作成します (Web のみ)。 */
+    /** HTML canvas からグラフィックスコンテキストを作成します。(Web のみ) */
     static Result<Ref<GraphicsContext>> createForCanvas(
         GraphicsModule* module,
         const std::string& canvasSelector,
@@ -59,22 +55,23 @@ public:
     // 将来の作成経路
     // static Result<Ref<GraphicsContext>> createExternal(const ExternalContextDesc& desc);
 
-    /** 次のバックバッファを取得し、フレームのターゲットを準備します。
+    /**
+     * 次のバックバッファを取得し、フレームのターゲットを準備します。
      * width/height で現在の描画先サイズを指定します。
-     * 前フレームと異なる場合、SwapChain と深度バッファを自動的にリサイズします。
+     * 前フレームと異なる場合、SwapChain と深度バッファをリサイズします。
      */
     Result<const FramebufferInfo*> beginFrame(uint32_t width, uint32_t height);
     const FramebufferInfo* currentFramebuffer() const;
 
     /**
-     * デバイスロスト自動復旧: GPU リソース (SwapChain / 深度バッファ /
-     * PipelineCache / Renderer / DebugPrint) を解放します。
-     * GraphicsModule::pumpRecovery から呼ばれます。複数回呼んでも安全です。
+     * デバイスロストの自動復旧のため、GPU リソースを解放します。
+     * GraphicsModule::pumpRecovery から呼ばれます。
+     * 複数回呼んでも安全です。
      */
     void teardownForDeviceRecovery();
 
     /**
-     * デバイスロスト自動復旧: 新しいデバイス上で GPU リソースを再構築します。
+     * デバイスロストの自動復旧のため、新しいデバイス上で GPU リソースを再構築します。
      * GraphicsModule::pumpRecovery から呼ばれます。
      */
     Result<void> rebuildAfterDeviceRecovery();
@@ -86,84 +83,81 @@ public:
      * 現在のフレームのバックバッファをキャプチャするよう要求します。
      * endFrame() の前に呼び出してください。
      *
-     * スワップチェーンイメージは present() の後に acquire 解除されると
-     * レイアウト遷移を含む一切の使用ができなくなる
-     * (VUID UNASSIGNED-non-acquired-swapchain-image-used) ため、
      * 実際の読み戻しは present() 直前 (endFrame() 内) に行います。
-     * この要求フラグが立っているフレームだけ読み戻すことで、
-     * 毎フレームの読み戻しコストを回避します。
+     * present() の後はスワップチェーンイメージを使用できないためです。(VUID UNASSIGNED-non-acquired-swapchain-image-used)
+     * 要求したフレームだけ読み戻します。
      */
     void requestCaptureBackbuffer();
 
     /**
-     * requestCaptureBackbuffer() で要求し endFrame() で読み戻された
-     * バックバッファ内容を確定させます。endFrame() の後に呼び出してください。
+     * endFrame() で読み戻されたバックバッファの内容を確定させます。
+     * endFrame() の後に呼び出してください。
      * captureBuffer() で取得できるピクセルデータは、次のキャプチャまで有効です。
      * 事前に requestCaptureBackbuffer() を呼んでいない場合はエラーを返します。
      */
     Result<void> captureBackbuffer();
 
-    /** 最後の captureBackbuffer() 呼び出しでキャプチャしたピクセルデータにアクセスします。 */
+    /** 最後の captureBackbuffer() でキャプチャしたピクセルデータを取得します。 */
     const std::vector<uint8_t>& captureBuffer() const { return m_captureBuffer; }
 
     void waitIdle();
 
-    /** RHI デバイスを所有する GraphicsModule。 */
+    /** RHI デバイスを所有する GraphicsModule を取得します。 */
     GraphicsModule* module() const { return m_module; }
 
-    /** 下層の RHI デバイス (CoreInstance が所有)。 */
+    /** RHI デバイスを取得します。(CoreInstance が所有) */
     rhi::Device* device() const;
 
-    /** このコンテキストのパイプラインキャッシュ。 */
+    /** パイプラインキャッシュを取得します。 */
     PipelineCache* pipelineCache() const { return m_pipelineCache.get(); }
 
-    /** スワップチェーンのカラーフォーマット。バックバッファと互換にしたいレンダーターゲットはこれで作る。 */
+    /** スワップチェーンのカラーフォーマットを取得します。 */
     rhi::TextureFormat colorFormat() const { return m_colorFormat; }
 
-    /** このコンテキストが管理するデプスフォーマット。 */
+    /** デプスフォーマットを取得します。 */
     rhi::TextureFormat depthFormat() const { return m_depthFormat; }
 
-    /** 現在のフレームバッファの幅 (ピクセル)。 */
+    /** 現在のフレームバッファの幅 (ピクセル) を取得します。 */
     uint32_t width() const { return m_width; }
 
-    /** 現在のフレームバッファの高さ (ピクセル)。 */
+    /** 現在のフレームバッファの高さ (ピクセル) を取得します。 */
     uint32_t height() const { return m_height; }
 
-    /** インフライトフレーム数 (スワップチェーンから取得)。 */
+    /** インフライトフレーム数を取得します。 */
     uint32_t maxFramesInFlight() const;
 
     rhi::CommandBuffer* currentCommandBuffer() const;
 
-    /** このコンテキストが所有する Renderer。 */
+    /** このコンテキストが所有する Renderer を取得します。 */
     Renderer* renderer() const { return m_renderer.get(); }
 
 #if !defined(__EMSCRIPTEN__)
-    /** このコンテキストが所有するデバッグ表示ヘルパー。初回使用時に遅延生成されます。 */
+    /** このコンテキストが所有するデバッグ表示ヘルパーを取得します。 */
     DebugPrint* debugPrint() { return m_debugPrint.get(); }
 #endif
 
     /**
      * 現在のフレームのオーバーレイ描画用にデバッグ文字列をキューへ追加します。
-     * DebugPrint の初期化前に呼び出しても安全です - 利用できない場合は無視されます。
+     * DebugPrint を利用できない場合は無視されます。
      */
     void debugPrintText(const char* str);
 
     /** DebugPrint サブシステムを初期化 (または再初期化) します。 */
     Result<void> initDebugPrint();
 
-    /** 直前に完了したフレームのフレーム時間 (ミリ秒)。 */
+    /** 直前に完了したフレームのフレーム時間 (ミリ秒) を取得します。 */
     float lastFrameTimeMs() const { return m_lastFrameTimeMs; }
 
-    /** 秒間フレーム数 (直前に完了したフレームから算出)。 */
+    /** 秒間フレーム数を取得します。(直前に完了したフレームから算出) */
     float fps() const { return m_fps; }
 
     /**
-     * endFrame() を完了したフレームの累計数 (フレームでリセットされません)。
+     * endFrame() を完了したフレームの累計数を取得します。
      * beginFrame() が null を返したフレームは数えません。
      */
     uint32_t frameCount() const { return m_frameCount; }
 
-    // フレームスコープの一時状態 (BeginFrame~EndFrame 間有効)
+    // フレームスコープの一時状態 (beginFrame から endFrame の間で有効)
     rhi::CommandBuffer*        m_currentCmd         = nullptr;
     rhi::RenderPass*           m_currentPass        = nullptr;
 
@@ -171,13 +165,13 @@ private:
 
     GraphicsContext();
 
-    // present() 直前に現在のバックバッファを m_captureBuffer へ読み戻す。
+    // present() 直前に現在のバックバッファを m_captureBuffer へ読み戻す
     Result<void> captureBackbufferInternal();
 
     GraphicsModule* m_module;
     platform::PlatformWindow* m_window = nullptr; // 非所有
     Ref<rhi::SwapChain> m_swapChain;
-    std::vector<FramebufferInfo> m_framebuffers; // SwapChain Image (InFlightFrame) ごとに1つ
+    std::vector<FramebufferInfo> m_framebuffers; // SwapChain Image ごとに 1 つ
 
 #if !defined(__EMSCRIPTEN__)
     Ref<DebugPrint> m_debugPrint;
@@ -201,7 +195,7 @@ private:
     Ref<Renderer> m_renderer;
 
     // デバイスロスト復旧時に SwapChain を作り直すための生成情報
-    std::string m_canvasSelector; // Web のみ。デスクトップでは空
+    std::string m_canvasSelector; // Web のみ
     bool m_vsync = false;
 };
 

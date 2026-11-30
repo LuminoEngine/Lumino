@@ -1,4 +1,4 @@
-﻿// GLFW より先に取り込むこと (理由は VulkanLoader.hpp の注意書きを参照)。
+﻿// GLFW より先に取り込むこと (VulkanLoader.hpp を参照)
 #include "VulkanLoader.hpp"
 #include <GLFW/glfw3.h>
 
@@ -17,7 +17,8 @@
 
 namespace ln::rhi::vulkan {
 
-// ------ Debug messenger helpers -------------------------------------------------------------------------------------------------
+//==============================================================================
+// Debug messenger のヘルパー
 
 static VkResult CreateDebugUtilsMessengerEXT(VkInstance instance, const VkDebugUtilsMessengerCreateInfoEXT* pCreateInfo, const VkAllocationCallbacks* pAllocator, VkDebugUtilsMessengerEXT* pDebugMessenger) {
     auto func = (PFN_vkCreateDebugUtilsMessengerEXT)vkGetInstanceProcAddr(instance, "vkCreateDebugUtilsMessengerEXT");
@@ -43,7 +44,7 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(VkDebugUtilsMessageSeverityF
         LN_LOG_ERROR("Objects: %u", pCallbackData->objectCount);
         for (int i = 0; i < pCallbackData->objectCount; i++) {
             const auto& obj = pCallbackData->pObjects[i];
-            // TODO: type は 次のようにして文字列化できるようにしたい。
+            // TODO: type を次のようにして文字列化したい
             // #include <vulkan/vk_enum_string_helper.h>
             // const char* typeName = string_VkObjectType(VK_OBJECT_TYPE_DEVICE);
             // "VK_OBJECT_TYPE_DEVICE" が返る
@@ -58,13 +59,14 @@ static VKAPI_ATTR VkBool32 VKAPI_CALL debugCallback(VkDebugUtilsMessageSeverityF
     return VK_FALSE;
 }
 
-// ------ VulkanDevice ----------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanDevice
 
 VulkanDevice::VulkanDevice() = default;
 
 VoidResult VulkanDevice::init(const DeviceDesc& desc) {
-    // Vulkan ローダーを動的にロードする。ここで失敗するのは Vulkan が使えない
-    // 環境というだけなので、呼び出し側は他のバックエンドへフォールバックできる。
+    // Vulkan ローダーを動的にロードする
+    // 失敗は Vulkan が使えない環境というだけなので、呼び出し側は他のバックエンドへフォールバックできる
     if (!loadVulkanLoader()) {
         return LN_MAKE_ERROR("Vulkan loader is not available on this system.");
     }
@@ -105,13 +107,13 @@ VoidResult VulkanDevice::init(const DeviceDesc& desc) {
     instInfo.ppEnabledLayerNames = layers.data();
 
     if (const VkResult r = vkCreateInstance(&instInfo, nullptr, &m_instance); r != VK_SUCCESS) {
-        // VK_ERROR_INCOMPATIBLE_DRIVER (-9): Vulkan ドライバ (ICD) が未登録。
-        // VK_ERROR_LAYER_NOT_PRESENT (-6): 要求した検証レイヤーが見つからない。
+        // VK_ERROR_INCOMPATIBLE_DRIVER (-9): Vulkan ドライバ (ICD) が未登録
+        // VK_ERROR_LAYER_NOT_PRESENT (-6): 要求した検証レイヤーが見つからない
         return LN_MAKE_ERROR("vkCreateInstance failed. (VkResult: %d)", static_cast<int>(r));
     }
 
-    // インスタンスレベルの関数をグローバルへロードする。デバイスレベルの関数は
-    // vkCreateDevice の後に volkLoadDevice() でロードする。
+    // インスタンスレベルの関数をグローバルへロードする
+    // デバイスレベルの関数は vkCreateDevice の後に volkLoadDevice() でロードする
     volkLoadInstanceOnly(m_instance);
 
     if (desc.enableValidation) {
@@ -167,10 +169,9 @@ VoidResult VulkanDevice::init(const DeviceDesc& desc) {
         return LN_MAKE_ERROR("vkCreateDevice failed.");
     }
 
-    // デバイスレベルの関数を vkGetDeviceProcAddr で直接取得し、ローダーの
-    // ディスパッチを 1 段省く。
-    // ponytail: グローバルの関数ポインタへロードするため VkDevice は 1 プロセスに
-    // 1 つまで。複数デバイスを扱うなら volkLoadDeviceTable() + VolkDeviceTable へ。
+    // デバイスレベルの関数を vkGetDeviceProcAddr で直接取得し、ローダーのディスパッチを 1 段省く
+    // ponytail: グローバルの関数ポインタへロードするため VkDevice は 1 プロセスに 1 つまで
+    // 複数デバイスを扱うなら volkLoadDeviceTable() + VolkDeviceTable へ
     volkLoadDevice(m_device);
 
     vkGetDeviceQueue(m_device, m_graphicsQueuFamily, 0, &m_graphicsQueue);
@@ -191,7 +192,7 @@ VoidResult VulkanDevice::init(const DeviceDesc& desc) {
 void VulkanDevice::finalize() {
     if (m_device) vkDeviceWaitIdle(m_device);
 
-    // プールを破棄する前に、遅延破棄 (コマンドバッファなど) をすべて実行する。
+    // プールを破棄する前に、遅延破棄をすべて実行する
     m_frameResources.flushAll();
 
     // キャッシュを破棄
@@ -224,30 +225,26 @@ VkRenderPass VulkanDevice::getOrCreateRenderPass(const RenderPassKey& key) {
         att.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
         att.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
         if (key.colorAttachments[i].isSwapchainBackbuffer) {
-            // NOTE: スワップチェーンのバックバッファは present 前後どちらも PRESENT_SRC_KHR とする。
-            //   present 後や再 acquire 後のレイアウトは PRESENT_SRC_KHR のまま残るため、initialLayout も PRESENT_SRC_KHR を指定する。
-            //   各イメージの初回 acquire 時のみ UNDEFINED から PRESENT_SRC_KHR へ遷移させる処理を
-            //   VulkanSwapChain::acquireNextTexture() で行っている (presentable image は acquire 後でないと遷移できないため)。
-            //   ※ Vulkan Tutorial ではシングルパスでフレーム開始時にクリアするため UNDEFINED を指定しているが、
-            //   Lumino ではマルチパスでフレーム開始時にクリアしないこともあるため、適切なレイアウトを指定する。
+            // スワップチェーンのバックバッファは present 前後どちらも PRESENT_SRC_KHR とする
+            //   present 後や再 acquire 後のレイアウトは PRESENT_SRC_KHR のまま残るため、initialLayout も PRESENT_SRC_KHR にする
+            //   初回 acquire 時の UNDEFINED -> PRESENT_SRC_KHR の遷移は VulkanSwapChain::acquireNextTexture() で行う
+            //   Vulkan Tutorial は UNDEFINED を指定しているが、マルチパスではフレーム開始時にクリアしないこともある
             //   see: [ VUID-VkPresentInfoKHR-pImageIndices-01430 ]
             //
             att.initialLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
             att.finalLayout   = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
         } else {
-            // パス終了後はシェーダ入力(テクスチャ)として使用できるように VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL に遷移する。
+            // パス終了後はシェーダ入力として使えるよう VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL に遷移する
             // https://qiita.com/Pctg-x8/items/a1a39678e9ca95c59d19
-            att.initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;  // もし DONT_CARE と併用する場合は UNDEFINED にしておくとよい
+            att.initialLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;  // DONT_CARE と併用する場合は UNDEFINED でよい
             att.finalLayout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
         }
         attachments.push_back(att);
 
         VkAttachmentReference ref{};
         ref.attachment = static_cast<uint32_t>(i);
-        // VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL まはた GENERAL でなければならない。
+        // 描画中のレンダーターゲットは VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL または GENERAL でなければならない
         // (https://www.khronos.org/registry/vulkan/specs/1.1-extensions/html/vkspec.html#VUID-VkRenderPassCreateInfo-pAttachments-00836)
-        // VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ではダメ。
-        // 要するに、描画中のレンダーターゲットは書き込み可能なレイアウトにしておきなさい、ということ。
         ref.layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
         colorRefs.push_back(ref);
     }
@@ -261,10 +258,9 @@ VkRenderPass VulkanDevice::getOrCreateRenderPass(const RenderPassKey& key) {
         att.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
         att.stencilLoadOp = key.stencilLoadOp;
         att.stencilStoreOp = VK_ATTACHMENT_STORE_OP_STORE;
-        // depth または stencil のいずれかが LOAD の場合、既存の内容を読み込むため
-        // initialLayout を UNDEFINED にはできない (VUID-VkAttachmentDescription-format-06699/06700)。
-        // 直前のパスの finalLayout (= DEPTH_STENCIL_ATTACHMENT_OPTIMAL) を引き継ぐ。
-        // ※ Load を指定する場合、呼び出し側は事前にこのデプスバッファを描画済みである必要がある。
+        // depth または stencil のいずれかが LOAD の場合、initialLayout を UNDEFINED にはできない (VUID-VkAttachmentDescription-format-06699/06700)
+        // 直前のパスの finalLayout (DEPTH_STENCIL_ATTACHMENT_OPTIMAL) を引き継ぐ
+        // Load を指定する場合、このデプスバッファは描画済みである必要がある
         const bool depthOrStencilLoad = (key.depthLoadOp == VK_ATTACHMENT_LOAD_OP_LOAD) ||
                                         (key.stencilLoadOp == VK_ATTACHMENT_LOAD_OP_LOAD);
         att.initialLayout = depthOrStencilLoad
@@ -293,8 +289,7 @@ VkRenderPass VulkanDevice::getOrCreateRenderPass(const RenderPassKey& key) {
     dep.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
     dep.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
     if (key.depthFormat != VK_FORMAT_UNDEFINED) {
-        // デプスステンシルを Load する場合、直前パスのデプス書き込みと
-        // 本パスのデプス読み書きを正しく同期させる。
+        // デプスステンシルを Load する場合、直前パスのデプス書き込みと同期させる
         dep.srcStageMask |= VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
         dep.dstStageMask |= VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
         dep.srcAccessMask |= VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
@@ -354,8 +349,7 @@ Result<Ref<SwapChain>> VulkanDevice::createSwapChain(const SwapChainDesc& desc) 
 }
 
 Result<Ref<Buffer>> VulkanDevice::createBuffer(const BufferDesc& desc) {
-    // Vertex と Index のバッファはデバイスローカル (GPU に最適な) メモリの方が有利。
-    // ただし呼び出し側が明示的にマップ可能 (ホスト可視) なバッファを要求した場合は除く。
+    // Vertex と Index のバッファはデバイスローカルにする (mappable を要求した場合を除く)
     bool useDeviceLocal =
         !desc.mappable &&
         ((desc.usage & BufferUsage::Vertex) || (desc.usage & BufferUsage::Index));
@@ -378,7 +372,7 @@ Result<Ref<Texture>> VulkanDevice::createTexture(const TextureDesc& desc) {
         return LN_MAKE_ERROR("Failed to create texture.");
     }
 
-    // 初期データがあればステージングバッファ経由でアップロードする。
+    // 初期データがあればステージングバッファ経由でアップロード
     if (desc.initialData) {
         VkDeviceSize imageSize = static_cast<VkDeviceSize>(desc.width) * desc.height * bytesPerPixel(desc.format);
 
@@ -431,8 +425,7 @@ Result<Ref<PipelineLayout>> VulkanDevice::createPipelineLayout(const PipelineLay
 }
 
 Result<Ref<RenderPipeline>> VulkanDevice::createRenderPipeline(const RenderPipelineDesc& desc) {
-    // パイプラインの互換性はアタッチメントのフォーマットとサンプル数だけで決まる
-    // (load op や初期レイアウトは影響しない) ため、レイアウトから互換なレンダーパスを引く。
+    // パイプラインの互換性はアタッチメントのフォーマットとサンプル数だけで決まるため、レイアウトから互換なレンダーパスを引く
     RenderPassKey rpKey;
     for (auto fmt : desc.renderPassLayout.colorFormats) {
         RenderPassKey::ColorAttachment attachment = {};
@@ -451,9 +444,8 @@ Result<Ref<RenderPipeline>> VulkanDevice::createRenderPipeline(const RenderPipel
 }
 
 uint32_t VulkanDevice::currentFrameIndex() const {
-    // アクティブな SwapChain が無いのは、まだ 1 フレームも回していないか、
-    // SwapChain を破棄した後 (デバイスロスト復旧など) のどちらか。
-    // どちらも GPU は待機済みなので、どのキューに積んでも解放の安全性は変わらない。
+    // アクティブな SwapChain が無いのは、まだフレームを回していないか、SwapChain の破棄後
+    // どちらも GPU は待機済みなので、どのキューに積んでも安全
     return m_activeSwapChain ? m_activeSwapChain->currentFrame() : 0u;
 }
 
@@ -491,9 +483,9 @@ VoidResult VulkanDevice::writeBuffer(Buffer* dst, uint64_t dstOffset, const void
 
 VoidResult VulkanDevice::writeTexture(Texture* dst, uint32_t x, uint32_t y, uint32_t width, uint32_t height,
                                       const void* data, uint64_t size) {
-    // 作成後のサンプル用テクスチャは常に SHADER_READ_ONLY_OPTIMAL にある (VulkanTexture::init / createTexture)。
-    // TODO: 単発コマンドは vkQueueWaitIdle で完了を待つため、書き込みのたびに GPU が止まる。
-    //       Vulkan が主経路になったら、フレームのコマンドバッファへ記録する方式に切り替える。
+    // 作成後のサンプル用テクスチャは常に SHADER_READ_ONLY_OPTIMAL にある
+    // TODO: 単発コマンドは vkQueueWaitIdle で完了を待つため、書き込みのたびに GPU が止まる
+    //       Vulkan が主経路になったら、フレームのコマンドバッファへ記録する方式に切り替えたい
     auto* tex = static_cast<VulkanTexture*>(dst);
     m_stagingPool.uploadTextureImmediate(
         tex->handle(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, data, size, x, y, width, height);
@@ -506,7 +498,7 @@ Result<std::vector<uint8_t>> VulkanDevice::readbackTexture(TextureView* view) {
         return LN_MAKE_ERROR("Invalid TextureView for readback.");
     }
 
-    // スワップチェーンのイメージは present() 後は PRESENT_SRC_KHR になっている。
+    // スワップチェーンのイメージは present() 後は PRESENT_SRC_KHR になっている
     const VkImageLayout currentLayout = VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 
     auto pixels = m_stagingPool.downloadTextureImmediate(
@@ -574,9 +566,9 @@ VkResult VulkanDevice::checkDeviceLost(VkResult r, const char* what) {
     return r;
 }
 
-// Graphics と Compute を両方サポートするキューファミリを探す。
-// Vulkan はそのようなファミリが少なくとも 1 つ存在することを保証している。
-// 現状 Lumino が実際に使うのは Graphics キューだけ。
+// Graphics と Compute を両方サポートするキューファミリを探す
+// Vulkan はそのようなファミリが少なくとも 1 つ存在することを保証している
+// 現状使うのは Graphics キューだけ
 VoidResult VulkanDevice::lookupQueueFamilies(
     VkPhysicalDevice physicalDevice,
     uint32_t* outGraphicsQueuFamily) {
@@ -597,7 +589,8 @@ VoidResult VulkanDevice::lookupQueueFamilies(
 
 } // namespace ln::rhi::vulkan
 
-// ------ Device::create factory --------------------------------------------------------------------------------------------
+//==============================================================================
+// Device::create ファクトリ
 
 #ifdef LN_ENABLE_WEBGPU
 #include "../webgpu/WebGPUDevice.hpp"
@@ -626,7 +619,7 @@ Result<Ref<Device>> Device::create(const DeviceDesc& desc) {
     }
 #endif
 #ifdef LN_ENABLE_WEBGL2
-    // デスクトップでも ANGLE 上で ES 3.0 として動かし、Web の主経路を再現する。
+    // デスクトップでも ANGLE 上で ES 3.0 として動かし、Web の描画経路を再現する
     if (desc.backend == Backend::WebGL2) {
         auto dev = Ref<webgl2::WebGL2Device>::adopt(new webgl2::WebGL2Device());
         auto r = dev->init(desc);
@@ -640,8 +633,7 @@ Result<Ref<Device>> Device::create(const DeviceDesc& desc) {
 }
 
 Result<Ref<Device>> Device::beginCreateAsync(const DeviceDesc& desc) {
-    // デスクトップのバックエンドは同期的に初期化できるため、ブロッキング作成に委譲する。
-    // (Vulkan は同期 API、ネイティブ Dawn のコールバックは AllowSpontaneous で同期的に呼ばれる)
+    // デスクトップのバックエンドは同期的に初期化できるため、ブロッキング作成に委譲する
     return create(desc);
 }
 

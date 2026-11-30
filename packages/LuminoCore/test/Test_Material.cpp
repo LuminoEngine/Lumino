@@ -31,37 +31,34 @@ TEST_F(Test_Material, NullWhiteTexture) {
     EXPECT_EQ(it->second.get(), module->whiteTexture().get());
 }
 
-// サンプラー設定の既定値と、名前付き上書きの解決順を確認するテスト。
+// サンプラー設定の既定値と、名前付き上書きの解決順を確認するテスト
 TEST_F(Test_Material, SamplerStateResolution) {
     auto* module = ln::CoreInstance::instance()->graphicsModule();
     auto matResult = ln::MaterialFactory::createUnlit(module);
     ASSERT_TRUE(matResult);
     auto material = *matResult;
 
-    // 既定は Linear + ClampToEdge。
-    // Repeat による意図しない回り込みを避けるため、既定は Clamp 側に寄せてある。
+    // 既定は Linear + ClampToEdge
     EXPECT_EQ(ln::rhi::FilterMode::Linear, material->samplerState().filter);
     EXPECT_EQ(ln::rhi::AddressMode::ClampToEdge, material->samplerState().address);
 
-    // マテリアル単位の設定は、名前付き上書きが無い全スロットに適用される。
+    // マテリアル単位の設定は、名前付き上書きが無い全スロットに適用される
     material->setSamplerState({ln::rhi::FilterMode::Nearest, ln::rhi::AddressMode::Repeat});
     EXPECT_EQ(ln::rhi::FilterMode::Nearest, material->resolveSamplerState("u_baseTexture").filter);
     EXPECT_EQ(ln::rhi::AddressMode::Repeat, material->resolveSamplerState("u_baseTexture").address);
-    // 名前が空 (対応テクスチャ不明) の場合もマテリアル単位の設定にフォールバックする。
+    // 名前が空の場合もマテリアル単位の設定を使う
     EXPECT_EQ(ln::rhi::FilterMode::Nearest, material->resolveSamplerState("").filter);
 
-    // 名前付き上書きはマテリアル単位の設定より優先される。
+    // 名前付き上書きはマテリアル単位の設定より優先される
     material->setNamedSamplerState("u_noiseTexture",
         {ln::rhi::FilterMode::Linear, ln::rhi::AddressMode::MirroredRepeat});
     EXPECT_EQ(ln::rhi::FilterMode::Linear, material->resolveSamplerState("u_noiseTexture").filter);
     EXPECT_EQ(ln::rhi::AddressMode::MirroredRepeat, material->resolveSamplerState("u_noiseTexture").address);
-    // 上書きしていないスロットは影響を受けない。
+    // 上書きしていないスロットは影響を受けない
     EXPECT_EQ(ln::rhi::FilterMode::Nearest, material->resolveSamplerState("u_baseTexture").filter);
 }
 
-// rhi::SamplerDesc の既定値が ln::SamplerState の既定値と一致していることを確認するテスト。
-// 片方だけ変更されると、SamplerDesc を直接組み立てる将来のコードだけが
-// 異なる挙動になるため、ここで固定しておく。
+// rhi::SamplerDesc の既定値が ln::SamplerState の既定値と一致していることを確認するテスト
 TEST_F(Test_Material, SamplerDescDefaultMatchesSamplerState) {
     ln::SamplerState state;
     ln::rhi::SamplerDesc desc;
@@ -73,9 +70,8 @@ TEST_F(Test_Material, SamplerDescDefaultMatchesSamplerState) {
     EXPECT_EQ(desc.addressW, state.address);
 }
 
-// サンプラー設定を変えたら bindingVersion が上がることを確認するテスト。
-// これが上がらないと Renderer 側の BindGroup キャッシュが無効化されず、
-// 「設定したのに反映されない」不具合になる。
+// サンプラー設定を変えたら bindingVersion が上がることを確認するテスト
+// 上がらないと Renderer 側の BindGroup キャッシュが無効化されず、設定が反映されない
 TEST_F(Test_Material, SamplerStateBumpsBindingVersion) {
     auto* module = ln::CoreInstance::instance()->graphicsModule();
     auto matResult = ln::MaterialFactory::createUnlit(module);
@@ -86,7 +82,7 @@ TEST_F(Test_Material, SamplerStateBumpsBindingVersion) {
     material->setSamplerState({ln::rhi::FilterMode::Nearest, ln::rhi::AddressMode::ClampToEdge});
     EXPECT_GT(material->bindingVersion(), version);
 
-    // 同じ値の再設定では上がらない (無駄な BindGroup 再構築を避ける)。
+    // 同じ値の再設定では上がらない
     version = material->bindingVersion();
     material->setSamplerState({ln::rhi::FilterMode::Nearest, ln::rhi::AddressMode::ClampToEdge});
     EXPECT_EQ(version, material->bindingVersion());
@@ -102,39 +98,37 @@ TEST_F(Test_Material, SamplerStateBumpsBindingVersion) {
     EXPECT_EQ(version, material->bindingVersion());
 }
 
-// paramVersion と bindingVersion が独立して動くことを確認するテスト。
-// パラメータ変更で bindingVersion が上がってしまうと、色を毎フレーム変える
-// だけのマテリアルで BindGroup が毎フレーム作り直される。
+// paramVersion と bindingVersion が独立して動くことを確認するテスト
 TEST_F(Test_Material, ParamAndBindingVersionAreIndependent) {
     auto* module = ln::CoreInstance::instance()->graphicsModule();
     auto matResult = ln::MaterialFactory::createUnlit(module);
     ASSERT_TRUE(matResult);
     auto material = *matResult;
 
-    // パラメータ変更は paramVersion だけを進める。
+    // パラメータ変更は paramVersion だけを進める
     uint64_t paramVer = material->paramVersion();
     uint64_t bindVer = material->bindingVersion();
     material->setColor(ln::Color(1.0f, 0.0f, 0.0f, 1.0f));
     EXPECT_GT(material->paramVersion(), paramVer);
     EXPECT_EQ(bindVer, material->bindingVersion());
 
-    // テクスチャ変更は bindingVersion だけを進める。
+    // テクスチャ変更は bindingVersion だけを進める
     paramVer = material->paramVersion();
     bindVer = material->bindingVersion();
     material->setNamedTexture("u_baseTexture", nullptr);
     EXPECT_EQ(paramVer, material->paramVersion());
     EXPECT_GT(material->bindingVersion(), bindVer);
 
-    // 同じテクスチャの再設定では上がらない (無駄な BindGroup 再構築を避ける)。
+    // 同じテクスチャの再設定では上がらない
     bindVer = material->bindingVersion();
     material->setNamedTexture("u_baseTexture", nullptr);
     EXPECT_EQ(bindVer, material->bindingVersion());
-    material->setTexture(nullptr); // createUnlit 直後の baseTexture は既に whiteTexture
+    material->setTexture(nullptr); // createUnlit 直後の baseTexture は whiteTexture
     EXPECT_EQ(bindVer, material->bindingVersion());
 }
 
-// Sampler バインディングから、それが担当するテクスチャ名を逆引きできることを確認するテスト。
-// Unlit は "u_baseTexture" / "u_baseSampler" という接頭辞一致のペア命名を使っている。
+// Sampler バインディングから、対応するテクスチャ名を逆引きできることを確認するテスト
+// Unlit は "u_baseTexture" / "u_baseSampler" という接頭辞一致のペア命名を使っている
 TEST_F(Test_Material, SamplerBindingResolvesToTextureName) {
     auto* module = ln::CoreInstance::instance()->graphicsModule();
     auto matResult = ln::MaterialFactory::createUnlit(module);
@@ -151,7 +145,7 @@ TEST_F(Test_Material, SamplerBindingResolvesToTextureName) {
     bool foundSampler = false;
     for (size_t i = 0; i < layout.entries.size(); ++i) {
         if (layout.entries[i].type != ln::rhi::BindingType::Sampler) {
-            // Sampler 以外のエントリは空文字列。
+            // Sampler 以外のエントリは空文字列
             EXPECT_TRUE(names[i].empty());
             continue;
         }
@@ -161,10 +155,8 @@ TEST_F(Test_Material, SamplerBindingResolvesToTextureName) {
     EXPECT_TRUE(foundSampler) << "Unlit の $Material セットに Sampler バインディングが見つかりません";
 }
 
-// Material の破棄コールバックが発火することを確認するテスト。
-// Renderer は (Material*, ShaderPass*) を生ポインタでキャッシュするため、この通知が
-// 無いとキャッシュが単調増加し、さらに同じアドレスに再確保された別の Material が
-// 前の Material の BindGroup を掴んでしまう。
+// Material の破棄コールバックが発火することを確認するテスト
+// 通知が無いと、同じアドレスに再確保された別の Material が前の Material の BindGroup を掴んでしまう
 TEST_F(Test_Material, DestroyCallback) {
     auto* module = ln::CoreInstance::instance()->graphicsModule();
 
@@ -186,23 +178,23 @@ TEST_F(Test_Material, DestroyCallback) {
     EXPECT_EQ(expected, notified) << "コールバックに渡された Material が違います";
 }
 
-// 深度書き込みの解決順を確認するテスト。
-// 未指定ならブレンドモードから決まり、明示した値はブレンドモードより優先される。
+// 深度書き込みの解決順を確認するテスト
+// 未指定ならブレンドモードから決まり、明示した値はブレンドモードより優先される
 TEST_F(Test_Material, DepthWriteResolution) {
     auto* module = ln::CoreInstance::instance()->graphicsModule();
 
-    // Normal + 未指定 → 書き込む。
+    // Normal + 未指定 -> 書き込む
     {
         auto material = *ln::MaterialFactory::createUnlit(module);
         EXPECT_TRUE(material->depthWriteEnabled());
     }
-    // Alpha + 未指定 → 書き込まない (2D スプライト向けの既定)。
+    // Alpha + 未指定 -> 書き込まない
     {
         auto material = *ln::MaterialFactory::createUnlit(module);
         material->setBlendMode(ln::BlendMode::Alpha);
         EXPECT_FALSE(material->depthWriteEnabled());
     }
-    // Alpha + 明示 true → 書き込む。設定の順序には依存しない。
+    // Alpha + 明示 true -> 書き込む (設定の順序には依存しない)
     {
         auto material = *ln::MaterialFactory::createUnlit(module);
         material->setDepthWriteEnabled(true);
@@ -211,7 +203,7 @@ TEST_F(Test_Material, DepthWriteResolution) {
     }
 }
 
-// findPass() が線形走査になっても名前引きが壊れないことを確認するテスト。
+// findPass() の名前引きを確認するテスト
 TEST_F(Test_Material, FindPassByName) {
     auto* module = ln::CoreInstance::instance()->graphicsModule();
     auto matResult = ln::MaterialFactory::createUnlit(module);
@@ -227,7 +219,7 @@ TEST_F(Test_Material, FindPassByName) {
     EXPECT_EQ(material->findPass("NoSuchPass"), nullptr);
     EXPECT_FALSE(material->hasPass("NoSuchPass"));
 
-    // 複数パスを持つマテリアルでも、各パスが自身の名前で引けること。
+    // 複数パスを持つマテリアルでも、各パスが自身の名前で引けること
     ASSERT_FALSE(material->shaderPasses().empty());
     for (const auto& pass : material->shaderPasses()) {
         EXPECT_EQ(material->findPass(pass->passName()), pass.get());

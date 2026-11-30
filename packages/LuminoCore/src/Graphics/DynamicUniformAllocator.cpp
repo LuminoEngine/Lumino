@@ -19,17 +19,17 @@ Result<std::unique_ptr<DynamicUniformAllocator>> DynamicUniformAllocator::create
     alloc->m_elementSize = elementSize;
     alloc->m_framesInFlight = framesInFlight;
 
-    // デバイスからアライメントを問い合わせる。
+    // アライメント取得
     auto limits = device->deviceLimits();
     uint32_t alignment = limits.minUniformBufferOffsetAlignment;
     alloc->m_alignedElementSize = ((elementSize + alignment - 1) / alignment) * alignment;
     alloc->m_maxElementsPerPage = limits.maxUniformBufferRange / alloc->m_alignedElementSize;
     alloc->m_pageByteSize = alloc->m_maxElementsPerPage * alloc->m_alignedElementSize;
 
-    // 要求されたインフライトフレーム数に合わせてフレームデータをリサイズする。
+    // インフライトフレーム数に合わせてリサイズ
     alloc->m_frames.resize(framesInFlight);
 
-    // フレームスロットごとにページを 1 つ事前に作成する。
+    // フレームスロットごとにページを 1 つ作成
     for (uint32_t f = 0; f < framesInFlight; ++f) {
         auto pageResult = alloc->createPage();
         if (!pageResult) return LN_FORWARD_ERROR(pageResult);
@@ -42,7 +42,7 @@ Result<std::unique_ptr<DynamicUniformAllocator>> DynamicUniformAllocator::create
 void DynamicUniformAllocator::beginFrame(uint32_t frameIndex) {
     m_currentFrameSlot = frameIndex % m_framesInFlight;
     auto& frame = m_frames[m_currentFrameSlot];
-    // 再利用のため全ページをリセットする。
+    // 全ページをリセット
     for (auto& page : frame.pages) {
         page.usedElements = 0;
     }
@@ -52,16 +52,16 @@ void DynamicUniformAllocator::beginFrame(uint32_t frameIndex) {
 DynamicUniformAllocation DynamicUniformAllocator::allocate() {
     auto& frame = m_frames[m_currentFrameSlot];
 
-    // 現在のページが満杯なら次のページへ進む。
+    // 現在のページが満杯なら次のページへ進む
     while (frame.currentPage < frame.pages.size() &&
            frame.pages[frame.currentPage].usedElements >= m_maxElementsPerPage) {
         ++frame.currentPage;
     }
 
-    // 必要なら新しいページを作成する。
+    // 必要なら新しいページを作成
     if (frame.currentPage >= frame.pages.size()) {
         auto pageResult = createPage();
-        // 失敗時は null のアロケーションを返す (呼び出し側は cpuPtr を確認すること)。
+        // 失敗時は null のアロケーションを返す
         if (!pageResult) {
             return {nullptr, nullptr, 0};
         }
@@ -91,7 +91,7 @@ VoidResult DynamicUniformAllocator::flushFrame() {
 Result<DynamicUniformAllocator::Page> DynamicUniformAllocator::createPage() {
     Page page;
 
-    // 大きなユニフォームバッファを作成する。
+    // ユニフォームバッファ作成
     rhi::BufferDesc bufDesc;
     bufDesc.size = m_pageByteSize;
     bufDesc.usage = rhi::BufferUsage::Uniform;
@@ -99,11 +99,11 @@ Result<DynamicUniformAllocator::Page> DynamicUniformAllocator::createPage() {
     if (!bufResult) return LN_FORWARD_ERROR(bufResult);
     page.buffer = std::move(*bufResult);
 
-    // CPU 側のシャドウバッファを確保する。
+    // シャドウバッファ確保
     page.cpuShadow.resize(m_pageByteSize);
 
-    // PipelineLayout 経由でこのページ用の BindGroup を作成する。
-    // ディスクリプタの範囲は m_alignedElementSize (要素 1 つ分)。実際のオフセットは動的に指定する。
+    // このページ用の BindGroup を作成する
+    // ディスクリプタの範囲は要素 1 つ分で、オフセットは動的に指定する
     const rhi::BindGroupEntry entry{m_binding, page.buffer.get(), 0, m_alignedElementSize, nullptr, nullptr};
     auto bgResult = m_pipelineLayout->createBindGroup(m_setIndex, &entry, 1);
     if (!bgResult) return LN_FORWARD_ERROR(bgResult);

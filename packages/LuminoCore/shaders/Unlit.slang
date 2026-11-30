@@ -12,9 +12,9 @@ import lumino;
 //------------------------------------------------------------------------------
 struct MaterialParams {
     float4 color;
-    // アルファテストの閾値。最終的なアルファがこれ未満のピクセルを捨てる。既定 0 で無効。
-    // ponytail: discard を含むシェーダは cutoff = 0 でも GPU によっては early-Z が効かない。
-    // モバイルで不透明な Unlit が重くなったら、アルファテスト付きを別のシェーダに分ける。
+    // アルファテストの閾値 (最終的なアルファがこれ未満のピクセルを捨てる。既定 0 で無効)
+    // ponytail: discard を含むシェーダは cutoff = 0 でも GPU によっては early-Z が効かない
+    // モバイルで不透明な Unlit が重くなったら、アルファテスト付きを別のシェーダに分ける
     float alphaCutoff;
 };
 
@@ -47,8 +47,8 @@ float4 fsMain(VSOutput input) : SV_TARGET {
 }
 
 //------------------------------------------------------------------------------
-// GBuffer パス: Unlit マテリアルの albedo / 法線 / 線形深度を GBuffer に書き込む。
-// SSR や後段のポストエフェクト用。Metallic/Roughness は 0 を出力 (Unlit なので反射質を持たない)。
+// GBuffer パス: albedo / 法線 / 線形深度を GBuffer に書き込む (SSR などのポストエフェクト用)
+// Unlit なので Metallic/Roughness は 0 を出力する
 //------------------------------------------------------------------------------
 struct VSOutputGB {
     float4 position    : SV_POSITION;
@@ -77,7 +77,7 @@ LNGBufferOutput fsGBufferMain(VSOutputGB input) {
     float4 albedo = texColor * u_params.color * input.color;
     if (albedo.a < u_params.alphaCutoff) discard;
     float viewDepth = -input.viewPos.z;
-    // Unlit マテリアルは金属度や粗さを持たないので 0 を出力。AO は 1.0 (遮蔽なし)。
+    // 金属度と粗さは 0、AO は 1.0 (遮蔽なし)
     return lnPackGBuffer(albedo.rgb, input.worldNormal, viewDepth, 0.0, 0.0, 1.0);
 }
 

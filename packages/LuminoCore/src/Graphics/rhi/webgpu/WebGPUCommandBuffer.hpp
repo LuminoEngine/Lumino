@@ -51,7 +51,7 @@ protected:
 private:
     WebGPUDevice* m_device = nullptr;
     WGPUCommandEncoder m_encoder = nullptr;
-    // RenderPass ラッパー。1 つを使い回し、パスごとに一時的なエンコーダを結び直す。
+    // RenderPass ラッパー (1 つを使い回し、パスごとに一時的なエンコーダを結び直す)
     Ref<WebGPURenderPass> m_currentRenderPass;
 };
 

@@ -3,14 +3,18 @@
 
 Lumino is a platform abstraction library for game development. [Lyric Dragon RPG Editor](https://www.lyridra.com/) is currently our primary client. The documentation is written in Japanese, as it is intended for reference by their development team.
 
-Luminoは、ゲーム開発向けのプラットフォーム抽象化ライブラリです。現在、 [Lyric Dragon RPG Editor](https://www.lyridra.com/) が主要なクライアントです。そちらの開発チームが参照することを想定しているため、ドキュメントは日本語で作成されています。
+Lumino は、ゲーム開発向けのプラットフォーム抽象化ライブラリです。現在は [Lyric Dragon RPG Editor](https://www.lyridra.com/) が主要なクライアントです。その開発チームが参照することを想定しているため、ドキュメントは日本語で書かれています。
 
-このリポジトリには現在以下のものが含まれています:
+このリポジトリには現在、次のものが含まれています。
 
+- LuminoBase: 共通基盤 (C++)
+- LuminoShader: シェーダコンパイラのライブラリ (C++)
 - LuminoCore: コアモジュール (C++)
 - LuminoC: C API (FFI 境界)
-- luminosc: シェーダコンパイラ (Input: slang)
+- luminosc: シェーダコンパイラ (入力: slang)
 - luminojs: JavaScript / TypeScript バインディング
+
+構成の詳細は [ARCHITECTURE.md](./ARCHITECTURE.md) を参照してください。
 
 ## バックエンドおよびプラットフォームのサポート
 
@@ -57,8 +61,8 @@ ctest --test-dir build/lumino-x64-windows -C Release --output-on-failure
 git clone https://github.com/emscripten-core/emsdk.git ./build/emsdk
 ./build/emsdk/emsdk install 5.0.5
 ./build/emsdk/emsdk activate 5.0.5
-python scripts/build_wasm.py           # Release ビルド (最適化 -O2)、build/lumino-wasm32-emscripten に生成
-python scripts/build_wasm.py --debug   # Debug ビルド (最適化なし、ソースマップ付き)、build/lumino-wasm32-emscripten-debug に生成
+python scripts/build_wasm.py           # Release ビルド (-O2, build/lumino-wasm32-emscripten に生成)
+python scripts/build_wasm.py --debug   # Debug ビルド (最適化なし、ソースマップ付き, build/lumino-wasm32-emscripten-debug に生成)
 
 # TypeScript バインディングのビルド
 cd packages/luminojs
@@ -77,7 +81,8 @@ npm run dev
 
 ### Windows でパスの上限エラーでビルドできない
 
-`MSB4023 OS のパスの上限を越えています。完全修飾のファイル名は 260 文字以下にする必要があります。` のようなビルドエラーが表示されることがあります。これは dawn のビルド成果物の中に非常に長いパスが含まれるためです。
+`MSB4023 OS のパスの上限を越えています。完全修飾のファイル名は 260 文字以下にする必要があります。` のようなビルドエラーが表示されることがあります。
+Dawn のビルド成果物に非常に長いパスが含まれるためです。次の手順で長いパスを有効にしてください。
 
-1. Win + R キーを押し、gpedit.msc と入力してEnter
-2. コンピューターの構成 > 管理用テンプレート > システム > ファイル システム から [Win32の長いパスを有効にする] を有効にする。
+1. Win + R キーを押し、gpedit.msc と入力して Enter
+2. [コンピューターの構成] > [管理用テンプレート] > [システム] > [ファイル システム] から [Win32 の長いパスを有効にする] を有効にする

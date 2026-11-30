@@ -24,7 +24,7 @@ GraphicsContext::~GraphicsContext() {
     auto* dev = device();
     if (dev) {
         dev->waitIdle();
-        // 先に Renderer を破棄する (マテリアルキャッシュや UBO アロケータ等を保持している)
+        // 先に Renderer を破棄する
         m_renderer.reset();
         if (m_pipelineCache) {
             m_pipelineCache->clear();
@@ -73,8 +73,8 @@ Result<Ref<GraphicsContext>> GraphicsContext::createForWindow(
     ctx->m_swapChain = std::move(*swapChainResult);
     ctx->m_colorFormat = ctx->m_swapChain->format();
 
-    // InFlightFrame ごとにフレームバッファを1つずつ作成して管理する。
-    // バックバッファは毎フレーム更新されるため、ここではダミーのテクスチャを作成しておく。
+    // インフライトフレームごとにフレームバッファを作成する
+    // バックバッファは毎フレーム更新されるため、ここではダミーのテクスチャを作成しておく
     const uint32_t inFlights = ctx->m_swapChain->maxFramesInFlight();
     for (uint32_t i = 0; i < inFlights; i++) {
         FramebufferInfo fb;
@@ -100,17 +100,17 @@ Result<Ref<GraphicsContext>> GraphicsContext::createForWindow(
 #endif // !defined(__EMSCRIPTEN__)
 
 Result<const FramebufferInfo*> GraphicsContext::beginFrame(uint32_t width, uint32_t height) {
-    // 前フレームのキャプチャ結果を無効化する (このフレームで要求が無ければ取得不可)。
+    // 前フレームのキャプチャ結果を無効化
     m_captureValid = false;
 
-    // サイズが変更された場合は、スワップチェーンと深度バッファのサイズを変更します。
+    // サイズが変更された場合は、スワップチェーンと深度バッファをリサイズする
     if (width != m_width || height != m_height) {
         auto resizeResult = m_swapChain->resize(width, height);
         if (!resizeResult) {
             return LN_FORWARD_ERROR(resizeResult);
         }
 
-        // in-flight frames の深度バッファを再作成する
+        // インフライトフレームの深度バッファを再作成
         auto* dev = device();
         for (auto& fb : m_framebuffers) {
             auto result = Texture::createDepthStencil(dev, width, height);
@@ -124,8 +124,7 @@ Result<const FramebufferInfo*> GraphicsContext::beginFrame(uint32_t width, uint3
 
     auto* colorTarget = m_swapChain->acquireNextTexture();
     if (!colorTarget) {
-        // acquire 中にデバイスロストが検知された場合はコード付きで返し、
-        // C API 層で LN_ERROR_DEVICE_LOST にマップできるようにする。
+        // acquire 中のデバイスロストは C API 層で LN_ERROR_DEVICE_LOST にできるようコード付きで返す
         if (device() && device()->isDeviceLost()) {
             return LN_MAKE_ERROR_WITH_CODE(
                 ErrorCode::DeviceLost, "Device lost while acquiring next texture");
@@ -152,12 +151,9 @@ const FramebufferInfo* GraphicsContext::currentFramebuffer() const {
 }
 
 void GraphicsContext::endFrame() {
-    // present() の後はスワップチェーンイメージが acquire 解除され、
-    // レイアウト遷移を含む一切の使用ができなくなる
-    // (VUID UNASSIGNED-non-acquired-swapchain-image-used)。
-    // そのため、キャプチャ要求があるフレームは present() 直前に読み戻す。
-    // この時点では描画コマンドは submit 済みで、イメージは acquire 済みのまま
-    // PRESENT_SRC_KHR レイアウトで残っている。
+    // present() の後はスワップチェーンイメージを使用できない (VUID UNASSIGNED-non-acquired-swapchain-image-used)
+    // そのため present() 直前に読み戻す
+    // この時点でイメージは acquire 済みのまま PRESENT_SRC_KHR レイアウトで残っている
     if (m_captureRequested) {
         (void)captureBackbufferInternal();
         m_captureRequested = false;
@@ -196,8 +192,7 @@ Result<void> GraphicsContext::captureBackbufferInternal() {
 
     m_captureBuffer = std::move(*result);
 
-    // キャプチャ結果は RGBA 順で返す。バックバッファが BGRA8 のときだけスウィズルする
-    // (スワップチェーンのフォーマットは環境依存で、WebGL2 や一部ブラウザでは RGBA8 になる)。
+    // キャプチャ結果は RGBA 順で返す (バックバッファが BGRA8 のときだけスウィズルする)
     if (m_colorFormat == rhi::TextureFormat::BGRA8Unorm ||
         m_colorFormat == rhi::TextureFormat::BGRA8UnormSrgb) {
         for (size_t i = 0; i + 3 < m_captureBuffer.size(); i += 4) {
@@ -229,9 +224,9 @@ Result<void> GraphicsContext::initDebugPrint() {
 void GraphicsContext::debugPrintText(const char* str) {
     if (!str) return;
     if (!m_debugPrint) {
-        // 初回使用時に遅延初期化する。
+        // 初回使用時に初期化
         auto r = initDebugPrint();
-        if (!r) return; // 初期化に失敗した場合は黙って無視する
+        if (!r) return; // 初期化に失敗した場合は無視する
     }
     m_debugPrint->print(str);
 }
@@ -280,7 +275,7 @@ Result<Ref<GraphicsContext>> GraphicsContext::createForCanvas(
 
     ctx->m_pipelineCache = std::make_unique<PipelineCache>(dev);
 
-    // SwapChain - canvas セレクタを nativeWindowHandle 経由で渡す
+    // SwapChain (canvas セレクタは nativeWindowHandle 経由で渡す)
     rhi::SwapChainDesc scDesc;
     scDesc.nativeWindowHandle = const_cast<char*>(canvasSelector.c_str());
     scDesc.width = width;
@@ -291,7 +286,7 @@ Result<Ref<GraphicsContext>> GraphicsContext::createForCanvas(
     ctx->m_swapChain = std::move(*swapChainResult);
     ctx->m_colorFormat = ctx->m_swapChain->format();
 
-    // InFlightFrame ごとのフレームバッファ
+    // インフライトフレームごとのフレームバッファ
     const uint32_t inFlights = ctx->m_swapChain->maxFramesInFlight();
     for (uint32_t i = 0; i < inFlights; i++) {
         FramebufferInfo fb;
@@ -326,8 +321,8 @@ void GraphicsContext::teardownForDeviceRecovery() {
     m_captureRequested = false;
     m_captureValid = false;
 
-    // GPU リソースの解放。Renderer が PipelineCache 内のパイプラインを参照する
-    // ため、Renderer -> PipelineCache -> SwapChain の順に破棄する。
+    // GPU リソースの解放
+    // Renderer が PipelineCache 内のパイプラインを参照するため、Renderer -> PipelineCache -> SwapChain の順に破棄する
     m_renderer.reset();
 #if !defined(__EMSCRIPTEN__)
     m_debugPrint.reset();
@@ -348,8 +343,8 @@ Result<void> GraphicsContext::rebuildAfterDeviceRecovery() {
 
     m_pipelineCache = std::make_unique<PipelineCache>(dev);
 
-    // SwapChain の再作成。サーフェスの生成元 (GLFW ウィンドウ / canvas selector)
-    // はデバイスロスト後も有効なため、生成時と同じ情報から作り直せる。
+    // SwapChain の再作成
+    // サーフェスの生成元 (GLFW ウィンドウ / canvas selector) はデバイスロスト後も有効
     rhi::SwapChainDesc scDesc;
 #if !defined(__EMSCRIPTEN__)
     if (m_window) {
@@ -366,7 +361,7 @@ Result<void> GraphicsContext::rebuildAfterDeviceRecovery() {
     m_swapChain = std::move(*swapChainResult);
     m_colorFormat = m_swapChain->format();
 
-    // InFlightFrame ごとのフレームバッファを作り直す。深度バッファの内容は失われる。
+    // フレームバッファの再作成 (深度バッファの内容は失われる)
     const uint32_t inFlights = m_swapChain->maxFramesInFlight();
     for (uint32_t i = 0; i < inFlights; i++) {
         FramebufferInfo fb;
@@ -377,7 +372,7 @@ Result<void> GraphicsContext::rebuildAfterDeviceRecovery() {
         m_framebuffers.push_back(std::move(fb));
     }
 
-    // Renderer の再作成 (マテリアルキャッシュや UBO アロケータ等を新デバイス上に構築)
+    // Renderer の再作成
     auto rendererResult = Renderer::create(this);
     if (!rendererResult) return LN_FORWARD_ERROR(rendererResult);
     m_renderer = std::move(*rendererResult);

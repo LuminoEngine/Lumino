@@ -8,7 +8,7 @@
 #include <LuminoShader/UnifiedShaderSerializer2.hpp>
 #include "ShaderUtils.hpp"
 
-// プリコンパイル済みシェーダデータ (ビルド時に luminosc が生成する)。
+// プリコンパイル済みシェーダデータ (ビルド時に luminosc が生成する)
 static const unsigned char s_unlitShaderData[] = {
 #include "../../shaders/Unlit.lcsh.inl"
 };
@@ -40,10 +40,10 @@ GraphicsModule::~GraphicsModule() {
 }
 
 VoidResult GraphicsModule::init(const Settings& settings) {
-    // デバイスロスト復旧時にデバイスを作り直すため、設定を保持しておく。
+    // デバイスロスト復旧時にデバイスを作り直すため、設定を保持しておく
     m_settings = settings;
 
-    // RHI デバイスを作成する
+    // RHI デバイス作成
     rhi::DeviceDesc devDesc;
     devDesc.backend = settings.preferredBackend;
     devDesc.enableValidation = settings.enableValidation;
@@ -56,7 +56,7 @@ VoidResult GraphicsModule::init(const Settings& settings) {
 }
 
 VoidResult GraphicsModule::initDeviceResources() {
-    // 組み込みシェーダを初期化する (ShaderPass を使用)
+    // 組み込みシェーダの初期化
     auto r1 = initBuiltinShader(BuiltinShader::Unlit, s_unlitShaderData, sizeof(s_unlitShaderData));
     if (!r1) return r1;
     auto r2 = initBuiltinShader(BuiltinShader::BasicLit, s_basicLitShaderData, sizeof(s_basicLitShaderData));
@@ -64,7 +64,7 @@ VoidResult GraphicsModule::initDeviceResources() {
     auto r3 = initBuiltinShader(BuiltinShader::StencilMask, s_stencilMaskShaderData, sizeof(s_stencilMaskShaderData));
     if (!r3) return r3;
 
-    // 共有の既定の白テクスチャを作成する
+    // 共有の白テクスチャ作成
     auto texResult = TextureLoader::createWhiteTexture(m_device.get());
     if (!texResult) return LN_FORWARD_ERROR(texResult);
     m_whiteTexture = std::move(*texResult);
@@ -73,7 +73,7 @@ VoidResult GraphicsModule::initDeviceResources() {
 }
 
 VoidResult GraphicsModule::initBuiltinShader(BuiltinShader id, const unsigned char* data, size_t size) {
-    // シェーダが持つパス数を調べるために一度デシリアライズする。
+    // パス数を調べるために一度デシリアライズする
     auto loadResult = shader::UnifiedShaderSerializer2::loadFromData(
         data, size, detail::backendToShaderTarget(m_device->backend()));
     if (!loadResult) {
@@ -127,27 +127,25 @@ void GraphicsModule::teardownDeviceResources() {
     LN_LOG_INFO("GraphicsModule: device lost, tearing down GPU resources. reason=%s",
         m_device ? m_device->deviceLostReason().c_str() : "?");
 
-    // 送信済みコマンドの完了をベストエフォートで待つ。
-    // 実ロスト時はエラーが即座に返るため、ハングはしない。
-    // (擬似ロストではデバイスは健在なため、実行中のフレームを正しく待てる)
+    // 送信済みコマンドの完了を待つ
+    // 実ロスト時はエラーが即座に返るため、ハングはしない
     if (m_device) {
         m_device->waitIdle();
     }
 
-    // 全 GraphicsContext の GPU リソース (SwapChain / 深度 / PipelineCache /
-    // Renderer / DebugPrint) を解放する。
+    // 全 GraphicsContext の GPU リソースを解放
     for (auto* ctx : m_contexts) {
         ctx->teardownForDeviceRecovery();
     }
 
-    // GraphicsModule 内部の GPU リソースを解放する。
+    // 内部の GPU リソースを解放
     for (auto& passes : m_builtinShaders) {
         passes.clear();
     }
     m_whiteTexture.reset();
 
-    // 旧デバイスを retired リストへ移す。クライアントが保持している stale
-    // リソースの解放が旧デバイスの API を呼ぶため、破棄せずに生存させる。
+    // 旧デバイスを retired リストへ移す
+    // stale リソースの解放が旧デバイスの API を呼ぶため、破棄しない
     if (m_device) {
         m_device->retire();
         m_retiredDevices.push_back(m_device);
@@ -158,21 +156,20 @@ void GraphicsModule::teardownDeviceResources() {
 void GraphicsModule::pumpRecovery() {
     if (deviceState() == DeviceState::Running) return;
 
-    // 失敗後のリトライ間隔 (フレーム数) を消化する。
+    // 失敗後のリトライ間隔を消化する
     if (m_recoveryCooldown > 0) {
         m_recoveryCooldown--;
         return;
     }
 
-    // ステップ 1: Teardown (同期)。ロスト検知後の最初の pump で 1 回だけ実行される。
+    // ステップ 1: Teardown (ロスト検知後の最初の pump で 1 回だけ実行される)
     if (!m_recovering) {
         teardownDeviceResources();
         m_recovering = true;
     }
 
-    // ステップ 2: 新デバイスの作成。
-    // Web (WebGPU) ではアダプタ/デバイス要求が非同期のため、要求を発行してから
-    // 完了するまで数フレームかかる。完了までは毎フレームここで Pending が返る。
+    // ステップ 2: 新デバイスの作成
+    // Web (WebGPU) では要求が非同期のため、完了まで数フレームかかる
     if (!m_device) {
         rhi::DeviceDesc devDesc;
         devDesc.backend = m_settings.preferredBackend;
@@ -189,7 +186,7 @@ void GraphicsModule::pumpRecovery() {
 
     switch (m_device->pumpAsyncInit()) {
         case rhi::Device::AsyncInitStatus::Pending:
-            return; // 次のフレームで再確認する
+            return; // 次のフレームで再確認
         case rhi::Device::AsyncInitStatus::Failed:
             LN_LOG_ERROR("GraphicsModule: device initialization failed. retrying later.");
             m_device.reset();
@@ -199,12 +196,11 @@ void GraphicsModule::pumpRecovery() {
             break;
     }
 
-    // ステップ 3: 内部リソースと全 GraphicsContext の再構築。
+    // ステップ 3: 内部リソースと全 GraphicsContext の再構築
     auto r = initDeviceResources();
     if (!r) {
         LN_LOG_ERROR("GraphicsModule: builtin resource rebuild failed. retrying later.");
-        // 部分的に構築されたリソースをデバイスより先に解放してから、
-        // 新デバイスを破棄してデバイス作成からやり直す (m_recovering は true のまま)。
+        // 部分的に構築されたリソースを解放し、デバイス作成からやり直す (m_recovering は true のまま)
         for (auto& passes : m_builtinShaders) {
             passes.clear();
         }
@@ -217,8 +213,7 @@ void GraphicsModule::pumpRecovery() {
         auto cr = ctx->rebuildAfterDeviceRecovery();
         if (!cr) {
             LN_LOG_ERROR("GraphicsModule: GraphicsContext rebuild failed. retrying later.");
-            // 部分的に再構築された Context を解放し、次の pump で
-            // (同じ新デバイス上で) 再構築からやり直す (m_recovering は true のまま)。
+            // 部分的に再構築された Context を解放し、次の pump で再構築からやり直す (m_recovering は true のまま)
             for (auto* c : m_contexts) {
                 c->teardownForDeviceRecovery();
             }
@@ -227,7 +222,7 @@ void GraphicsModule::pumpRecovery() {
         }
     }
 
-    // 復旧完了。世代を進めることで、旧世代のリソースは stale として扱われる。
+    // 復旧完了。世代を進めると、旧世代のリソースは stale として扱われる
     m_deviceGeneration++;
     m_recovering = false;
     LN_LOG_INFO("GraphicsModule: device recovery completed. generation=%u", m_deviceGeneration);

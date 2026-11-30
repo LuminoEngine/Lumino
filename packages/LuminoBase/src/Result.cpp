@@ -24,8 +24,8 @@ std::string formatString(const char* format, ...) {
     return buf;
 }
 
-// 0.11.0 以降の開発コンセプトとして、モダングラフィックス API に近い振る舞いを目指している。
-// そのため主に Dawn を参考にして、Error の生成時に合わせてエラーログも出力するようにしている。
+// 0.11.0 以降はモダングラフィックス API に近い振る舞いを目指している
+// Dawn にならい、Error の生成時にエラーログも出力する
 tl::unexpected<Error> makeInternalError(
     const std::string& message, const char* file, const char* function, int line) {
     return makeInternalErrorWithCode(ErrorCode::RuntimeError, message, file, function, line);
@@ -41,15 +41,14 @@ tl::unexpected<Error> makeInternalErrorWithCode(
         function,
         message.c_str());
     LogLocation loc{file, line, function};
-    // logMessage は展開済みなので、書式文字列として渡してはならない。
-    // メッセージ中の '%' が書式指定子として再解釈され、存在しない可変長引数を読んでしまう。
+    // logMessage は展開済みなので、書式文字列として渡してはならない
+    // '%' が書式指定子として再解釈され、存在しない可変長引数を読んでしまう
     Logger::log(loc, LN_LOG_LEVEL_ERROR, "%s", logMessage.c_str());
 
 #ifdef _MSC_VER
-    // DeviceLost はタブ復帰やドライバ更新で起きる想定内の実行時状態のため、
-    // デバッガ接続時でもブレークしない。
-    // また _MSC_VER は Release ビルドでも定義されるため、デバッガ未接続のまま
-    // __debugbreak() すると製品版が STATUS_BREAKPOINT で落ちてしまう。
+    // DeviceLost は想定内の実行時状態 (タブ復帰やドライバ更新) なので、デバッガ接続時でもブレークしない
+    // _MSC_VER は Release でも定義される
+    // デバッガ未接続のまま __debugbreak() すると STATUS_BREAKPOINT で落ちてしまう
     if (code != ErrorCode::DeviceLost && IsDebuggerPresent()) {
         __debugbreak();
     }

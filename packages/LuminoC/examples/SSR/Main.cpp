@@ -1,11 +1,9 @@
 ﻿/**
  * SSR (Screen Space Reflection)
  *
- * スクリーンスペースリフレクションのデモ。
- * 地面 (四角形メッシュ) と、その上で Y 軸回転する三角形メッシュの
- * シンプルなシーンを描画し、地面に SSR で反射を表示します。
+ * 地面と、その上で Y 軸回転する三角形を描画し、地面に SSR で反射を表示するデモ。
  *
- * レンダリングパイプライン (3パス):
+ * レンダリングパイプライン (3 パス):
  *   Pass 1: シーンカラー描画 (Unlit)
  *   Pass 2: ビュー空間 深度+法線 描画 (DepthNormal シェーダ)
  *   Pass 3: SSR + コンポジット (SSR シェーダ, フルスクリーン)
@@ -73,7 +71,7 @@ int main() {
     // シーン用マテリアル (Unlit)
     LNHandle groundMaterial = LN_NULL_HANDLE;
     LNMaterial_CreateFromBuiltinShader(graphicsContext, LN_BUILTIN_SHADER_UNLIT, &groundMaterial);
-    LNMaterial_SetColor(groundMaterial, 0.8f, 0.3f, 0.3f, 1.0f); // 暗いグレーの地面
+    LNMaterial_SetColor(groundMaterial, 0.8f, 0.3f, 0.3f, 1.0f); // 地面
     LNMaterial_SetMainTexture(groundMaterial, gridTexture);
 
     LNHandle triangleMaterial = LN_NULL_HANDLE;
@@ -102,7 +100,7 @@ int main() {
     //--------------------------------------------------------------
 
     // clang-format off
-    // 地面: Y=0 の頂点 4 つ。(-3,-3) から (3,3) まで広がる
+    // 地面: Y=0 の (-3,-3) から (3,3)
     LNVertex groundVertices[4] = {
         // posX   posY   posZ   nX nY nZ   u    v      r g b a   tX tY tZ tW
         { -2.0f,  0.0f, -2.0f,  0, 1, 0,  0.0f, 0.0f,  0.5f,0.5f,0.5f,1,  1,0,0,0 },
@@ -230,7 +228,7 @@ int main() {
             rpDesc.shaderPassName = "GBuffer";
 
             LNRenderer_BeginRenderPass(renderer, graphicsContext, &rpDesc, camera);
-            // 各 Mesh の Material から "GBuffer" パスが自動選択される (無い Material はスキップ)
+            // 各 Material の "GBuffer" パスが選択される (無い Material はスキップ)
             LNRenderer_DrawMesh(renderer, groundMesh, &groundTransform, 0);
             LNRenderer_DrawMesh(renderer, triMesh, &triTransform, 0);
             LNRenderer_EndRenderPass(renderer);

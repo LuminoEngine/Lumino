@@ -47,7 +47,7 @@ Result<Ref<Shader>> Shader::buildFromUnifiedShader(
 Result<Ref<Shader>> Shader::createFromCompiledShader(
     GraphicsModule* module, const void* data, size_t size,
     const std::string& shaderName) {
-    // デシリアライズはパスの数に関係なく 1 回だけ行う。
+    // デシリアライズはパスの数に関係なく 1 回だけ行う
     auto loadResult = shader::UnifiedShaderSerializer2::loadFromData(
         data, size, detail::backendToShaderTarget(module->device()->backend()));
     if (!loadResult) return LN_FORWARD_ERROR(loadResult);

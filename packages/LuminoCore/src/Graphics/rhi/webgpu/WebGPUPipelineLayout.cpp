@@ -19,7 +19,8 @@ WGPUShaderStage toWGPUShaderStage(ShaderStage stage) {
 
 } // namespace
 
-// ------ WebGPUBindGroupLayout -------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGPUBindGroupLayout
 
 WebGPUBindGroupLayout::WebGPUBindGroupLayout() = default;
 
@@ -29,9 +30,8 @@ VoidResult WebGPUBindGroupLayout::init(WebGPUDevice* device, const BindGroupLayo
     std::vector<WGPUBindGroupLayoutEntry> entries;
     entries.reserve(desc.entries.size());
     for (const auto& e : desc.entries) {
-        // WGPU_BIND_GROUP_LAYOUT_ENTRY_INIT は 4 つのリソースサブ構造体 (buffer, sampler, texture,
-        // storageTexture) をすべてゼロ初期化する。各 *_BindingNotUsed 列挙子の値は 0 なので、
-        // 設定しないサブ構造体は正しく無効扱いになる。使うものだけ埋めればよい。
+        // WGPU_BIND_GROUP_LAYOUT_ENTRY_INIT はサブ構造体をすべてゼロ初期化する
+        // *_BindingNotUsed の値は 0 なので、使うものだけ埋めればよい
         WGPUBindGroupLayoutEntry entry = WGPU_BIND_GROUP_LAYOUT_ENTRY_INIT;
         entry.binding = e.binding;
         entry.visibility = toWGPUShaderStage(e.visibility);
@@ -81,7 +81,8 @@ void WebGPUBindGroupLayout::finalize() {
     BindGroupLayout::finalize();
 }
 
-// ------ WebGPUBindGroup -------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGPUBindGroup
 
 WebGPUBindGroup::WebGPUBindGroup() = default;
 
@@ -89,7 +90,7 @@ VoidResult WebGPUBindGroup::init(WebGPUDevice* device, WebGPUBindGroupLayout* la
                                   const BindGroupEntry* entries, size_t entryCount) {
     m_device = device;
 
-    // wgpuEntries は固定長のスタック配列なので、ここで弾かないと範囲外書き込みになる。
+    // wgpuEntries は固定長のスタック配列なので、ここで弾かないと範囲外書き込みになる
     if (entryCount > kMaxBindGroupEntries) {
         return LN_MAKE_ERROR("BindGroup entry count exceeds kMaxBindGroupEntries.");
     }
@@ -134,15 +135,16 @@ void WebGPUBindGroup::finalize() {
     BindGroup::finalize();
 }
 
-// ------ WebGPUPipelineLayout --------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGPUPipelineLayout
 
 WebGPUPipelineLayout::WebGPUPipelineLayout() = default;
 
 VoidResult WebGPUPipelineLayout::init(WebGPUDevice* device, const PipelineLayoutDesc& desc) {
     m_device = device;
 
-    // ディスクリプタセットごとに WebGPUBindGroupLayout を 1 つ作成する。歯抜けや空のエントリも
-    // 実体化し、生成されるパイプラインレイアウトのセットインデックスがシェーダの期待と一致するようにする。
+    // ディスクリプタセットごとに WebGPUBindGroupLayout を 1 つ作成する
+    // セットインデックスをシェーダと一致させるため、歯抜けや空のエントリも実体化する
     m_bindGroupLayouts.reserve(desc.setLayouts.size());
     std::vector<WGPUBindGroupLayout> wgpuLayouts;
     wgpuLayouts.reserve(desc.setLayouts.size());

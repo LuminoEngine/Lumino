@@ -8,14 +8,15 @@ namespace ln::rhi::webgl2 {
 
 namespace {
 
-/** ロードオペレーションが Load 以外なら、そのアタッチメントの内容は捨ててよい。 */
+/** アタッチメントの内容を捨ててよいかどうかを返します。(ロードオペレーションが Load 以外なら true) */
 bool needsInvalidate(LoadOp op) {
     return op == LoadOp::DontCare;
 }
 
 } // namespace
 
-// ------ WebGL2RenderPass ------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2RenderPass
 
 void WebGL2RenderPass::init(WebGL2CommandBuffer* owner, const RenderPassLayoutDesc& layoutDesc) {
     m_owner = owner;
@@ -106,7 +107,8 @@ void WebGL2RenderPass::end() {
     m_owner->record(c);
 }
 
-// ------ WebGL2CommandBuffer ---------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2CommandBuffer
 
 VoidResult WebGL2CommandBuffer::init(WebGL2Device* device) {
     m_device = device;
@@ -164,8 +166,8 @@ void WebGL2CommandBuffer::submit() {
 void WebGL2CommandBuffer::beginPass(const RecordedRenderPass& pass) {
     glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
 
-    // アタッチメントを張り替える。FBO をアタッチメントの組み合わせでキャッシュすると、
-    // テクスチャ破棄後に GL 名が再利用されたときに古いエントリが残るため、毎回張り直す。
+    // アタッチメントは毎回張り直す
+    // FBO をキャッシュすると、テクスチャ破棄後に GL 名が再利用されたときに古いエントリが残る
     std::vector<GLuint> attachments;
     GLenum drawBuffers[kMaxMultiRenderTargets];
     for (size_t i = 0; i < pass.colorAttachments.size(); ++i) {
@@ -176,7 +178,7 @@ void WebGL2CommandBuffer::beginPass(const RecordedRenderPass& pass) {
         drawBuffers[i] = static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + i);
         attachments.push_back(tex);
     }
-    // 前のパスで使っていた余分なカラーアタッチメントを外す。
+    // 前のパスで使っていた余分なカラーアタッチメントを外す
     for (size_t i = pass.colorAttachments.size(); i < m_lastColorCount; ++i) {
         glFramebufferTexture2D(GL_FRAMEBUFFER,
                                static_cast<GLenum>(GL_COLOR_ATTACHMENT0 + i), GL_TEXTURE_2D, 0, 0);
@@ -188,8 +190,7 @@ void WebGL2CommandBuffer::beginPass(const RecordedRenderPass& pass) {
     if (pass.hasDepthStencil) {
         depthTexture = static_cast<WebGL2TextureView*>(pass.depthStencil.view)->textureHandle();
     }
-    // Depth24Stencil8 も Depth32Float も同じ口で扱う。前者はステンシルを含むため
-    // GL_DEPTH_STENCIL_ATTACHMENT を使う。
+    // Depth24Stencil8 はステンシルを含むため GL_DEPTH_STENCIL_ATTACHMENT を使う
     const bool depthOnly = pass.hasDepthStencil &&
         static_cast<WebGL2TextureView*>(pass.depthStencil.view)->format() == TextureFormat::Depth32Float;
     glFramebufferTexture2D(GL_FRAMEBUFFER,
@@ -205,7 +206,7 @@ void WebGL2CommandBuffer::beginPass(const RecordedRenderPass& pass) {
         }
     }
 
-    // クリアはシザーテストと書き込みマスクの影響を受けるため、先に全開放しておく。
+    // クリアはシザーテストと書き込みマスクの影響を受けるため、先に全開放しておく
     glDisable(GL_SCISSOR_TEST);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
     glDepthMask(GL_TRUE);
@@ -237,10 +238,8 @@ void WebGL2CommandBuffer::beginPass(const RecordedRenderPass& pass) {
         }
     }
 
-    // ビューポートの既定はアタッチメント全域。
-    // 頂点シェーダで gl_Position.y を反転しているため、レンダーターゲットの行 0 は
-    // 画像の最上段になる。GL のビューポート y も行 0 起点なので、RHI (左上原点) と
-    // 一致し、y 座標の変換は不要になる。
+    // ビューポートの既定はアタッチメント全域
+    // 頂点シェーダで gl_Position.y を反転しているため、行 0 は画像の最上段になり、y 座標の変換は不要
     uint32_t width = 0;
     uint32_t height = 0;
     if (!pass.colorAttachments.empty() && pass.colorAttachments[0].view) {
@@ -254,7 +253,7 @@ void WebGL2CommandBuffer::beginPass(const RecordedRenderPass& pass) {
 }
 
 void WebGL2CommandBuffer::endPass(const RecordedRenderPass& pass) {
-    // StoreOp::DontCare のアタッチメントは破棄してよいことをドライバに伝える。
+    // StoreOp::DontCare のアタッチメントは破棄してよいことをドライバに伝える
     GLenum discard[kMaxMultiRenderTargets + 1];
     GLsizei count = 0;
     for (size_t i = 0; i < pass.colorAttachments.size(); ++i) {
@@ -276,10 +275,9 @@ void WebGL2CommandBuffer::applyDrawState(ReplayState& state) {
         return;
     }
 
-    // ---- 頂点属性 ----
-    // ponytail: VAO は使わず、描画のたびに属性を張り直す。ES 3.0 / WebGL2 は既定 VAO を
-    // 使えるため単純さを優先した。描画数が増えて JS 呼び出しが問題になったら、
-    // (頂点レイアウト, バッファ, オフセット) をキーにした VAO キャッシュへ差し替える。
+    // 頂点属性
+    // ponytail: VAO は使わず、描画のたびに属性を張り直す
+    // 描画数が増えて JS 呼び出しが問題になったら、(頂点レイアウト, バッファ, オフセット) をキーにした VAO キャッシュへ差し替える
     uint32_t newMask = 0;
     const auto& layouts = state.pipeline->vertexBuffers();
     for (size_t slot = 0; slot < layouts.size() && slot < kMaxVertexBufferSlots; ++slot) {
@@ -298,8 +296,8 @@ void WebGL2CommandBuffer::applyDrawState(ReplayState& state) {
             newMask |= (1u << loc);
         }
     }
-    // 前のパイプラインで有効にしていた属性のうち、今回使わないものは無効にする。
-    // 有効なままだと WebGL がバッファ長の検証を行い、描画が失敗することがある。
+    // 前のパイプラインで有効にしていた属性のうち、今回使わないものは無効にする
+    // 有効なままだと WebGL がバッファ長を検証し、描画が失敗することがある
     const uint32_t toEnable = newMask & ~state.enabledAttribs;
     const uint32_t toDisable = state.enabledAttribs & ~newMask;
     for (uint32_t i = 0; i < 32; ++i) {
@@ -308,7 +306,7 @@ void WebGL2CommandBuffer::applyDrawState(ReplayState& state) {
     }
     state.enabledAttribs = newMask;
 
-    // ---- ユニフォームバッファ ----
+    // ユニフォームバッファ
     for (const auto& ub : state.pipeline->uniformBlocks()) {
         if (ub.set >= kMaxBindGroupSets) continue;
         auto* group = state.groups[ub.set];
@@ -329,8 +327,8 @@ void WebGL2CommandBuffer::applyDrawState(ReplayState& state) {
                           static_cast<GLintptr>(offset), static_cast<GLsizeiptr>(size));
     }
 
-    // ---- テクスチャ (combined sampler) ----
-    // 対応表の添字がそのままテクスチャユニット番号。リンク時に glUniform1i で設定済み。
+    // テクスチャ (combined sampler)
+    // 対応表の添字がテクスチャユニット番号 (リンク時に glUniform1i で設定済み)
     const auto& combined = state.pipeline->combinedSamplers();
     for (size_t unit = 0; unit < combined.size(); ++unit) {
         const auto& cs = combined[unit];
@@ -367,8 +365,8 @@ void WebGL2CommandBuffer::replay() {
             case GLCmdType::BeginRenderPass: {
                 currentPass = &m_passes[cmd.pass.passIndex];
                 beginPass(*currentPass);
-                // パイプラインはパスをまたいで引き継がない (WebGPU のエンコーダと同じ扱い)。
-                // beginPass が書き込みマスクを開放するため、引き継ぐと状態がずれる。
+                // パイプラインはパスをまたいで引き継がない (WebGPU のエンコーダと同じ)
+                // beginPass が書き込みマスクを開放するため、引き継ぐと状態がずれる
                 state.pipeline = nullptr;
                 break;
             }
@@ -465,7 +463,7 @@ void WebGL2CommandBuffer::replay() {
         }
     }
 
-    // 次のフレームへ状態を持ち越さないよう、有効にした頂点属性を戻しておく。
+    // 次のフレームへ持ち越さないよう、有効にした頂点属性を戻しておく
     for (uint32_t i = 0; i < 32; ++i) {
         if (state.enabledAttribs & (1u << i)) glDisableVertexAttribArray(i);
     }

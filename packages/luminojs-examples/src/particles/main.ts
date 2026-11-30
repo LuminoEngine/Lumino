@@ -1,7 +1,7 @@
 /**
  * Particles サンプル
  *
- * ParticleEffectDesc / ParticleWorld / Renderer.drawParticles による雨・雪・光の粒の動作確認サンプル。
+ * ParticleEffectDesc / ParticleWorld / Renderer.drawParticles による雨、雪、光の粒の動作確認サンプル。
  *
  * 確認項目:
  *   - 雨: spawn.fill + shape.cameraRect + kill.outsideCamera で、画面の密度が一定に保たれること。
@@ -39,7 +39,7 @@ const WINDOW_H = 720;
 // テクスチャ (アセットを使わずに生成する)
 //------------------------------------------------------------------------------
 
-/** 縦長の雨の筋。上が透明で下ほど不透明。 */
+/** 縦長の雨の筋を作成します。(上が透明で下ほど不透明) */
 function makeStreakTexture(): Texture {
     const w = 4, h = 32;
     const px = new Uint8Array(w * h * 4);
@@ -54,7 +54,7 @@ function makeStreakTexture(): Texture {
     return Texture.createFromPixels(px, w, h);
 }
 
-/** 中心が明るく縁が透明な丸。 */
+/** 中心が明るく縁が透明な丸を作成します。 */
 function makeDotTexture(): Texture {
     const s = 32;
     const px = new Uint8Array(s * s * 4);
@@ -157,14 +157,15 @@ async function main() {
 
     const camera = Camera.create();
     camera.setOrthographic2D(WINDOW_W, WINDOW_H, -1000.0, 1000.0);
-    // 粒の空間 (Y-Up) -> 2D カメラの空間 (Y-Down)。
+    // 粒の空間 (Y-Up) -> 2D カメラの空間 (Y-Down)
     const toScreen = Matrix4x4.makeScale(1, -1, -1);
 
     const world = new ParticleWorld({ maxParticles: 4000, maxInstances: 16 });
-    // カメラ矩形は粒の空間で渡す (x, y は左下)。画面の (0, 0) - (W, H) は y が 0 から -H。
+    // カメラ矩形は粒の空間で渡す (x, y は左下)
+    // 画面の (0, 0) - (W, H) は y が 0 から -H
     world.setCameraRect(0, -WINDOW_H, WINDOW_W, WINDOW_H);
 
-    /** 定義を compile し、描画器ごとに Material を用意してインスタンスを作る。 */
+    /** 定義を compile し、描画器ごとに Material を用意してインスタンスを作成します。 */
     function spawn(def: IParticleEffect) {
         const desc = ParticleEffectDesc.compile(upgradeParticleEffect(def));
         const materials = desc.renderers.map((r, i) => {
@@ -172,7 +173,7 @@ async function main() {
             desc.setTexture(i, texture);
             const m = Material.createUnlit();
             m.setMainTexture(texture);
-            // 定義の normal は半透明の重ね合わせ。Lumino の BlendMode.Normal は不透明なので Alpha を使う。
+            // 定義の normal は半透明の重ね合わせで、BlendMode.Normal は不透明なので Alpha を使う
             m.setBlendMode(r.blend === "add" ? BlendMode.Add : r.blend === "multiply" ? BlendMode.Multiply : BlendMode.Alpha);
             m.setCullMode(CullMode.None);
             m.setDepthTestEnabled(false);
@@ -199,7 +200,8 @@ async function main() {
         last = now;
         time += dt;
 
-        // 風を左右に揺らす (公開パラメータ)。光の粒のエミッタは円を描いて動かす。
+        // 風を左右に揺らす (公開パラメータ)
+        // 光の粒のエミッタは円を描いて動かす
         rain.setParam("wind", [Math.sin(time * 0.5) * 600, 0]);
         sparkles.setTransform([WINDOW_W * 0.5 + Math.cos(time * 1.5) * 250, -WINDOW_H * 0.5 + Math.sin(time * 1.5) * 150, 0]);
 

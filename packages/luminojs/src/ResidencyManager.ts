@@ -1,8 +1,7 @@
 import type { Handle } from "./types";
 
 /**
- * Residency 管理の対象となるリソース。
- * Texture / Mesh / Material が実装する。
+ * Residency 管理の対象となるリソースです。(Texture / Mesh / Material が実装する)
  */
 export interface ResidentResource {
     readonly handle: Handle;
@@ -11,10 +10,8 @@ export interface ResidentResource {
 }
 
 /**
- * GPU にロード済みのリソース (Texture / Mesh / Material) を管理し、
- * `threshold` フレーム以上使用されなかったリソースを GPU から解放する。
- * ソースデータは JS ヒープ上にリソースオブジェクトが保持しているため、
- * 解放後も次の `ensure()` 呼び出し時に再アップロードできる。
+ * GPU にロード済みのリソースを管理し、`threshold` フレーム以上使用されなかったリソースを GPU から解放します。
+ * ソースデータは JS 側に保持しているため、解放後も次の `ensure()` で再アップロードできます。
  */
 export class ResidencyManager {
     private _tracked: Set<ResidentResource> = new Set();
@@ -28,7 +25,7 @@ export class ResidencyManager {
         this._tracked.delete(r);
     }
 
-    /** GraphicsContext.beginFrame() から毎フレーム 1 回呼び出す。 */
+    /** フレームを進めます。(GraphicsContext.beginFrame() から毎フレーム 1 回呼ぶ) */
     gc(currentFrame: number): void {
         for (const r of this._tracked) {
             if (r.handle !== 0 && currentFrame - r.lastUsedFrame > this._threshold) {
@@ -37,7 +34,7 @@ export class ResidencyManager {
         }
     }
 
-    /** GraphicsContext.dispose() から呼び出す。全リソースを GPU から解放する。 */
+    /** 全リソースを GPU から解放します。(GraphicsContext.dispose() から呼ぶ) */
     disposeAll(): void {
         for (const r of this._tracked) {
             if (r.handle !== 0) r.evict();
@@ -46,10 +43,9 @@ export class ResidencyManager {
     }
 
     /**
-     * デバイスロスト復旧後に GraphicsContext から呼び出す。
-     * 全リソースの stale な GPU ハンドルを解放する (disposeAll と異なり追跡は維持)。
-     * ソースデータは JS 側に保持されているため、次の描画時の ensure() で
-     * 自動的に再アップロードされる。
+     * 全リソースの stale な GPU ハンドルを解放します。(デバイスロスト復旧後に呼ぶ)
+     * disposeAll と異なり追跡は維持します。
+     * 次の描画時の ensure() で再アップロードされます。
      */
     invalidateAll(): void {
         for (const r of this._tracked) {

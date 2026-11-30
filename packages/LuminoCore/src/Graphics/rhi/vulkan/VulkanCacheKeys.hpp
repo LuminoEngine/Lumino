@@ -6,7 +6,8 @@
 
 namespace ln::rhi::vulkan {
 
-// ------ RenderPass Cache --------------------------------------------------------------------------------------------------------
+//==============================================================================
+// RenderPass キャッシュ
 
 struct RenderPassKey {
     struct ColorAttachment {
@@ -28,7 +29,8 @@ struct RenderPassKeyHash {
     size_t operator()(const RenderPassKey& key) const;
 };
 
-// ------ Framebuffer Cache ------------------------------------------------------------------------------------------------------
+//==============================================================================
+// Framebuffer キャッシュ
 
 struct FramebufferKey {
     VkRenderPass renderPass = VK_NULL_HANDLE;

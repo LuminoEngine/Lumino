@@ -40,7 +40,7 @@ type ModuleFactory = (opts?: Record<string, unknown>) => Promise<EmscriptenModul
 // 内部用 cwrap バインディング
 //------------------------------------------------------------------------------
 
-/** @internal cwrap した C 関数の参照を保持する。 */
+/** @internal cwrap した C 関数の参照を保持します。 */
 export const API: Record<string, (...args: never[]) => unknown> = {};
 
 //------------------------------------------------------------------------------
@@ -48,22 +48,22 @@ export const API: Record<string, (...args: never[]) => unknown> = {};
 //------------------------------------------------------------------------------
 
 export class Runtime {
-    /** 生の Emscripten モジュール。高度な用途向けに公開する。 */
+    /** 生の Emscripten モジュール (高度な用途向け) */
     static module: EmscriptenModule;
 
-    // 単一の out パラメータ読み取り用に事前確保した 4 バイトのスロット。
+    // 単一の out パラメータ読み取り用に事前確保した 4 バイトのスロット
     private static _returnPtr = 0;
     private static _returnView: Uint32Array | undefined;
     private static _heapBuffer: ArrayBufferLike | undefined;
 
-    /** `initialize` が呼ばれたかどうか。 */
+    /** `initialize` が呼ばれたかどうかを取得します。 */
     static get initialized(): boolean {
         return !!this.module;
     }
 
     /**
-     * このバイナリがビルドされた日時文字列を返す。
-     * ランタイム初期化不要。正しい WASM が読み込まれているかの確認用。
+     * このバイナリがビルドされた日時文字列を返します。
+     * ランタイムの初期化は不要です。正しい WASM が読み込まれているかの確認に使用します。
      */
     static getBuildTimestamp(): string {
         const ptr = API.LNBuildInfo_GetBuildTimestamp() as number;
@@ -71,18 +71,18 @@ export class Runtime {
     }
 
     /**
-     * Emscripten の WASM モジュールをロードし、すべての C-API シンボルをバインドする。
+     * Emscripten の WASM モジュールをロードし、すべての C-API シンボルをバインドします。
      */
     static async initialize(options?: RuntimeOptions): Promise<void> {
         if (this.initialized) return;
 
-        // ログレベルは WASM のロード中に出るログにも効かせるため、まず JS 側へ反映する。
-        // ネイティブ側への反映は cwrap 完了後 (後述)。
+        // WASM のロード中に出るログにも効かせるため、ログレベルはまず JS 側へ反映する
+        // ネイティブ側への反映は cwrap 完了後
         if (options?.logLevel !== undefined) {
             Logger.setLevel(options.logLevel);
         }
 
-        // 動的 import。このファイルはビルド済み TS 出力と同じ lib/ に置かれる。
+        // 動的 import (このファイルはビルド済み TS 出力と同じ lib/ に置かれる)
         const { default: LuminoC } = await import("./LuminoC.mjs") as { default: ModuleFactory };
 
         const moduleOpts: Record<string, unknown> = {};
@@ -92,15 +92,15 @@ export class Runtime {
                 path.endsWith(".wasm") ? wasmPath : path;
         }
 
-        // print 関数を設定する。
+        // print 関数を設定
         let printFunc: ((text: string) => void) | undefined = options?.print;
         let printErrFunc: ((text: string) => void) | undefined = options?.printErr;
         if (!printFunc)  {
-            // ネイティブ側の Logger 出力は stdout に流れてくる。
+            // ネイティブ側の Logger 出力は stdout に流れてくる
             printFunc = (text: string) => Logger.writeNativeLine(text);
         }
         if (!printErrFunc)  {
-            // stderr には Emscripten 自身の abort / assert などが流れてくる。
+            // stderr には Emscripten 自身の abort / assert などが流れてくる
             printErrFunc = (text: string) => Logger.error(text);
         }
         moduleOpts["print"]    = printFunc;
@@ -110,29 +110,28 @@ export class Runtime {
 
         this.module = await LuminoC(moduleOpts);
 
-        // out パラメータ読み取り用の 4 バイトスロットを事前確保する。
+        // out パラメータ読み取り用の 4 バイトスロットを確保
         this._returnPtr = this.module._malloc(4);
 
-        // すべての C-API 関数を cwrap でバインドする。
+        // すべての C-API 関数を cwrap でバインド
         this._bindAPI();
 
-        // ログレベルをネイティブ側にも反映する。
+        // ログレベルをネイティブ側にも反映
         if (options?.logLevel !== undefined) {
             this.setLogLevel(options.logLevel);
         }
 
         Logger.verbose("Build:", Runtime.getBuildTimestamp());
 
-        // C API と TS 側の構造体レイアウト同期を検証する。
-        // 不一致があれば以降のシリアライズがヒープ外読み書き (未定義動作) を
-        // 起こすため、ここで即座に例外を投げて早期に検出する。
+        // C API と TS 側の構造体レイアウトの一致を検証する
+        // 不一致があるとシリアライズがヒープ外読み書き (未定義動作) を起こすため、ここで例外を投げる
         this._verifyStructLayouts();
 
-        // Lumino のグラフィックスインスタンスを初期化する。
+        // グラフィックスインスタンスの初期化
         const m = this.module;
         const ptr = m._malloc(SIZEOF_INSTANCE_INIT_SETTINGS);
-        // canvasSelector は WebGL2 バックエンドが参照する。C 側は初期化中しか読まないため、
-        // 呼び出し後に解放してよい。
+        // canvasSelector は WebGL2 バックエンドが参照する
+        // C 側は初期化中しか読まないため、呼び出し後に解放してよい
         let selectorPtr = 0;
         if (options?.canvasSelector) {
             const encoded = new TextEncoder().encode(options.canvasSelector);
@@ -155,20 +154,19 @@ export class Runtime {
     }
 
     /**
-     * ログ出力レベルを設定する。設定したレベル未満のログは破棄される。
-     * `LogLevel.Off` ですべてのログ出力を停止できる。
-     * JS 側 (Logger) とネイティブ側の両方に反映される。
+     * ログ出力レベルを設定します。
      *
-     * ランタイムの初期化 (グラフィックスインスタンス) は不要だが、WASM モジュールの
-     * ロードは必要なため `initialize()` 完了後に呼ぶこと。初期化処理そのもののログを
-     * 制御したい場合は `initialize({ logLevel })` を使う。
+     * 設定したレベル未満のログは破棄されます。`LogLevel.Off` ですべてのログ出力を停止できます。
+     * JS 側 (Logger) とネイティブ側の両方に反映されます。
+     * WASM モジュールのロードが必要なため、`initialize()` 完了後に呼び出してください。
+     * 初期化処理のログを制御するには `initialize({ logLevel })` を使用してください。
      */
     static setLogLevel(level: LogLevel): void {
         Logger.setLevel(level);
         this.safeCall(() => (API.LNLogger_SetLevel as (level: number) => number)(level));
     }
 
-    /** Lumino ランタイムを終了する。 */
+    /** Lumino ランタイムを終了します。 */
     static async terminate(): Promise<void> {
         await (API.LNInstance_Terminate as () => Promise<void>)();
     }
@@ -178,15 +176,11 @@ export class Runtime {
     //--------------------------------------------------------------------------
 
     /**
-     * PNG / JPEG などの画像バイト列をデコードして RGBA8 ピクセルを返す。
-     * stb_image による純 CPU 処理で、WebGPU (GPU) には依存しない。
-     *
-     * WASM モジュールがロード済み (= `initialize()` 済み) であることが前提。
-     * デコード自体はグラフィックスインスタンスの初期化を必要としないが、
-     * ヒープアクセスのために module のロードは必要となる。
+     * PNG / JPEG などの画像バイト列をデコードして RGBA8 ピクセルを返します。(GPU には依存しない)
+     * WASM モジュールのロードが必要なため、`initialize()` 完了後に呼び出してください。
      *
      * @param data エンコード済み画像バイト列 (PNG / JPEG など)
-     * @returns デコード結果。ピクセルは WASM ヒープからコピー済みの JS 所有バッファ。
+     * @returns デコード結果 (ピクセルは WASM ヒープからコピー済みの JS 所有バッファ)
      */
     static decodeImage(data: Uint8Array): DecodedImage {
         if (!this.module) {
@@ -195,9 +189,9 @@ export class Runtime {
         }
         const m = this.module;
 
-        // 入力データを WASM ヒープへコピーする。
+        // 入力データを WASM ヒープへコピー
         const dataPtr = m._malloc(data.length);
-        // 出力用の 4 スロット (outWidth, outHeight, outPixelsPtr, outPixelsSize) を確保する。
+        // 出力用の 4 スロット (outWidth, outHeight, outPixelsPtr, outPixelsSize) を確保
         const outPtr = m._malloc(16);
         try {
             m.HEAPU8.set(data, dataPtr);
@@ -210,17 +204,17 @@ export class Runtime {
                 throw new Error(`Lumino C-API error: LNImage_DecodeFromMemory (${rc})`);
             }
 
-            // stbi_load はヒープを成長させることがあるため、呼び出し後に view を取り直す。
+            // stbi_load はヒープを成長させることがあるため、呼び出し後に view を取り直す
             const out = new Uint32Array(m.HEAPU8.buffer, outPtr, 4);
             const width = out[0];
             const height = out[1];
             const pixelsPtr = out[2];
             const pixelsSize = out[3];
 
-            // C 側が確保したピクセルを JS 所有のバッファへコピーする。
+            // C 側が確保したピクセルを JS 所有のバッファへコピー
             const pixels = m.HEAPU8.slice(pixelsPtr, pixelsPtr + pixelsSize);
 
-            // C 側のピクセルバッファを解放する。
+            // C 側のピクセルバッファを解放
             (API.LNImage_FreePixels as (p: number) => number)(pixelsPtr);
 
             return { width, height, pixels };
@@ -235,9 +229,8 @@ export class Runtime {
     //--------------------------------------------------------------------------
 
     /**
-     * 事前確保した戻り値ポインタと、それを指す Uint32Array ビューを返す。
-     * WASM メモリの成長で背後の ArrayBuffer が変わっていた場合は
-     * ビューを自動的に作り直す。
+     * 事前確保した戻り値ポインタと、それを指す Uint32Array ビューを返します。
+     * WASM メモリの成長で ArrayBuffer が変わっていた場合はビューを作り直します。
      */
     static getReturnPointerInfo(): [ptr: number, view: Uint32Array] {
         const buf = this.module.HEAPU8.buffer;
@@ -252,7 +245,7 @@ export class Runtime {
     // 安全呼び出しラッパー (同期)
     //--------------------------------------------------------------------------
 
-    /** C 関数を呼び出し、結果が OK でなければ例外を投げる。 */
+    /** C 関数を呼び出し、結果が OK でなければ例外を投げます。 */
     static safeCall(fn: () => number): void {
         const rc = fn();
         if (rc !== Result.OK) {
@@ -260,7 +253,7 @@ export class Runtime {
         }
     }
 
-    /** 事前確保した out ポインタ経由でハンドルを返す C 関数を呼び出す。 */
+    /** 事前確保した out ポインタ経由でハンドルを返す C 関数を呼び出します。 */
     static safeCallWithReturnHandle(fn: (ptr: number) => number): Handle {
         const [ptr, view] = this.getReturnPointerInfo();
         const rc = fn(ptr);
@@ -274,7 +267,7 @@ export class Runtime {
     // 安全呼び出しラッパー (非同期 - ASYNCIFY)
     //--------------------------------------------------------------------------
 
-    /** `safeCall` の非同期版。 */
+    /** `safeCall` の非同期版です。 */
     static async safeCallAsync(fn: () => number | Promise<number>): Promise<void> {
         const rc = await fn();
         if (rc !== Result.OK) {
@@ -282,14 +275,14 @@ export class Runtime {
         }
     }
 
-    /** `safeCallWithReturnHandle` の非同期版。 */
+    /** `safeCallWithReturnHandle` の非同期版です。 */
     static async safeCallWithReturnHandleAsync(fn: (ptr: number) => number | Promise<number>): Promise<Handle> {
         const [ptr, view] = this.getReturnPointerInfo();
         const rc = await fn(ptr);
         if (rc !== Result.OK) {
             throw new Error(`Lumino C-API error: ${rc}`);
         }
-        // await 後にビューを取り直す (HEAP が成長している可能性がある)。
+        // HEAP が成長している可能性があるため、await 後にビューを取り直す
         const [, freshView] = this.getReturnPointerInfo();
         return freshView[0];
     }
@@ -405,15 +398,11 @@ export class Runtime {
     //--------------------------------------------------------------------------
 
     /**
-     * 実行中の WASM バイナリに問い合わせた構造体サイズと、types.ts の SIZEOF_*
-     * 定数を照合する。構造体サイズはプラットフォーム (ポインタ幅) で異なるため、
-     * 定数値をハードコードで比較するのではなく、常に実バイナリへ問い合わせる。
-     *
-     * 不一致は lumino.h と types.ts のレイアウト同期崩れを意味し、シリアライズ時の
-     * ヒープ外読み書き (未定義動作) につながるため、初期化時に即例外とする。
+     * 実行中の WASM バイナリに問い合わせた構造体サイズと、types.ts の SIZEOF_* 定数を照合します。
+     * 不一致は lumino.h と types.ts のずれを意味するため、例外を投げます。
      */
     private static _verifyStructLayouts(): void {
-        // [構造体名, TS 側が想定するサイズ]。types.ts の SIZEOF_* を全て網羅する。
+        // [構造体名, TS 側が想定するサイズ] (types.ts の SIZEOF_* を全て網羅する)
         const expected: ReadonlyArray<readonly [name: string, size: number]> = [
             ["LNInstanceInitializeSettings", SIZEOF_INSTANCE_INIT_SETTINGS],
             ["LNColorAttachmentDesc",        SIZEOF_COLOR_ATTACHMENT_DESC],
@@ -437,12 +426,12 @@ export class Runtime {
             const [ptr] = this.getReturnPointerInfo();
             const rc = getStructSize(name, ptr);
             if (rc !== Result.OK) {
-                // WASM が構造体名を認識しない = lumino.h への登録漏れ。
+                // WASM が構造体名を認識しない (LNDebug_GetStructSize への登録漏れ)
                 throw new Error(
                     `ABI レイアウト検証に失敗しました: WASM が構造体 "${name}" を認識しません ` +
                     `(rc=${rc})。LuminoAPI.cpp の LNDebug_GetStructSize に登録されているか確認してください。`);
             }
-            // WASM メモリ成長に備え、呼び出し後に view を取り直す。
+            // WASM メモリ成長に備え、呼び出し後に view を取り直す
             const [, view] = this.getReturnPointerInfo();
             const wasmSize = view[0];
             if (wasmSize !== tsSize) {

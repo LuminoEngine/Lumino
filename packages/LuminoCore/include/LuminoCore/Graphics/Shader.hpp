@@ -9,12 +9,10 @@ class GraphicsContext;
 class GraphicsModule;
 
 /**
- * Shader: コンパイル済みシェーダ (.lcsh) から構築した ShaderPass 群を保持する共有オブジェクト。
+ * コンパイル済みシェーダ (.lcsh) から構築した ShaderPass 群を保持する共有オブジェクトです。
  *
- * GPU シェーダモジュールとパイプラインレイアウトの生成はこのオブジェクトの作成時に
- * 1 度だけ行われ、ここから作られた Material はすべて同じ ShaderPass を共有します。
- * そのため、同一シェーダで複数の Material が必要な場合 (フレーム内で異なる
- * パラメータを使いたい、テクスチャごとに Material を分けたい等) でも、
+ * GPU シェーダモジュールとパイプラインレイアウトは作成時に 1 度だけ生成されます。
+ * ここから作られた Material はすべて同じ ShaderPass を共有します。
  * Material の数に比例して GPU リソースが増えることはありません。
  *
  * ```cpp
@@ -23,8 +21,7 @@ class GraphicsModule;
  * auto mat2 = *MaterialFactory::createFromShader(ctx, shader);  // モジュールは共有される
  * ```
  *
- * 共有されているかどうかは ShaderPass::liveCount() (C-API では
- * LNGraphicsProfiler::shaderPassCount) で計測できます。
+ * 共有されているかどうかは ShaderPass::liveCount() (C-API では LNGraphicsProfiler::shaderPassCount) で確認できます。
  *
  * @see MaterialFactory::createFromShader
  */
@@ -34,7 +31,7 @@ public:
 
     /**
      * コンパイル済みシェーダ (.lcsh) のバイナリデータから作成します。
-     * @param shaderName エラーメッセージやデバッグラベルに使う識別名。
+     * @param shaderName エラーメッセージやデバッグラベルに使う識別名
      *                   空の場合は .lcsh に記録されたソースファイル名を使います。
      */
     static Result<Ref<Shader>> createFromCompiledShader(
@@ -58,19 +55,19 @@ public:
         std::string_view shaderFilePath,
         std::string_view searchPath);
 
-    /** このシェーダが持つ全パス (シェーダ内の宣言順)。 */
+    /** 全パスを取得します。(シェーダ内の宣言順) */
     const std::vector<Ref<ShaderPass>>& passes() const { return m_passes; }
 
-    /** 既定 (先頭) のパス。通常は "Forward"。 */
+    /** 既定 (先頭) のパスを取得します。(通常は "Forward") */
     ShaderPass* defaultPass() const { return m_passes.empty() ? nullptr : m_passes.front().get(); }
 
-    /** 名前でパスを検索します。見つからない場合は nullptr。 */
+    /** 名前でパスを検索します。(見つからない場合は nullptr) */
     ShaderPass* findPass(const std::string& name) const;
 
 private:
     Shader() = default;
 
-    /** 1 度デシリアライズした UnifiedShader2 から全パスを構築する共通処理。 */
+    /** デシリアライズ済みの UnifiedShader2 から全パスを構築します。 */
     static Result<Ref<Shader>> buildFromUnifiedShader(
         shader::UnifiedShader2* unifiedShader, rhi::Device* device,
         const std::string& shaderName = std::string());

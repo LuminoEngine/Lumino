@@ -1,8 +1,7 @@
-// WGSL 検証テスト用: Slang では通るが WGSL では不正になるシェーダ。
+// WGSL 検証テスト用: Slang では通るが WGSL では不正になるシェーダ
 //
-// 早期 return を挟んだ後にテクスチャをサンプルしているため、WGSL の
-// "textureSample must only be called from uniform control flow" に違反する。
-// 検証が無いと、この不具合は WebGPU で実行して画面が真っ黒になるまで気づけない。
+// 早期 return の後にテクスチャをサンプルしているため、WGSL の
+// "textureSample must only be called from uniform control flow" に違反する
 
 import lumino;
 
@@ -30,7 +29,7 @@ VSOutput vsMain(VSInput input) {
 
 [shader("fragment")]
 float4 fsMain(VSOutput input) : SV_TARGET {
-    // NG: 早期 return の後にテクスチャをサンプルしている。
+    // NG: 早期 return の後にテクスチャをサンプルしている
     if (u_params.debugParams.x > 0.5) {
         if (input.uv.x > 0.5) {
             return float4(1, 0, 0, 1);

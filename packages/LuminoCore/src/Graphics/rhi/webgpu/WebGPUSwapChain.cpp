@@ -27,8 +27,8 @@ VoidResult WebGPUSwapChain::init(WebGPUDevice* device, const SwapChainDesc& desc
     // WGPUSurface を作成
     {
 #if defined(__EMSCRIPTEN__)
-        // Web: canvas selector 文字列から surface を作成する。
-        // desc.nativeWindowHandle は const char* (CSS セレクタ) として渡される。
+        // Web: canvas selector 文字列から surface を作成する
+        // desc.nativeWindowHandle は const char* (CSS セレクタ) として渡される
         const char* canvasSelector = static_cast<const char*>(desc.nativeWindowHandle);
         if (!canvasSelector || canvasSelector[0] == '\0') {
             return LN_MAKE_ERROR("Invalid canvas selector for WebGPU surface creation.");
@@ -77,8 +77,8 @@ VoidResult WebGPUSwapChain::init(WebGPUDevice* device, const SwapChainDesc& desc
     m_surfaceFormat = caps.formats[0];
     LN_LOG_INFO("[WebGPU] Surface format: %d", static_cast<int>(m_surfaceFormat));
 
-    // CopySrc: バックバッファを readbackTexture でキャプチャできるようにする。
-    // サーフェスがサポートしている場合のみ付与する (未サポートなら警告のみ)。
+    // CopySrc: バックバッファを readbackTexture でキャプチャできるようにする
+    // サーフェスがサポートしている場合のみ付与する (未サポートなら警告のみ)
     m_surfaceUsage = WGPUTextureUsage_RenderAttachment;
     if (caps.usages & WGPUTextureUsage_CopySrc) {
         m_surfaceUsage |= WGPUTextureUsage_CopySrc;
@@ -86,7 +86,7 @@ VoidResult WebGPUSwapChain::init(WebGPUDevice* device, const SwapChainDesc& desc
         LN_LOG_WARNING("[WebGPU] Surface does not support CopySrc; backbuffer readback will be unavailable.");
     }
 
-    // present モードを選択: vsync なしなら Mailbox、vsync ありなら Fifo を優先する
+    // present モード選択 (vsync なしなら Mailbox、vsync ありなら Fifo を優先する)
     WGPUPresentMode presentMode = WGPUPresentMode_Fifo;
     if (!desc.vsync) {
         for (size_t i = 0; i < caps.presentModeCount; ++i) {
@@ -109,7 +109,7 @@ VoidResult WebGPUSwapChain::init(WebGPUDevice* device, const SwapChainDesc& desc
     config.presentMode = presentMode;
     wgpuSurfaceConfigure(m_surface, &config);
 
-    // バックバッファビューのラッパーを作成 (毎フレーム再利用する)
+    // バックバッファビューのラッパーを作成 (毎フレーム再利用)
     m_currentBackbufferView = Ref<WebGPUTextureView>::adopt(new WebGPUTextureView());
     m_currentBackbufferView->initFromExternal(nullptr, m_surfaceFormat, m_width, m_height);
 
@@ -144,9 +144,8 @@ TextureView* WebGPUSwapChain::acquireNextTexture() {
     if (surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessOptimal &&
         surfaceTexture.status != WGPUSurfaceGetCurrentTextureStatus_SuccessSuboptimal) {
         LN_LOG_ERROR("[WebGPU] wgpuSurfaceGetCurrentTexture failed: status=%d", static_cast<int>(surfaceTexture.status));
-        // Lost / Error はサーフェスの再構成では回復できない致命的状態で、
-        // デバイスロスト時にもこの status が返る。デバイスロストとして扱う。
-        // Timeout / Outdated は一時的または再構成 (リサイズ) で回復する事象のため対象外。
+        // Lost / Error は再構成では回復できず、デバイスロスト時にも返るため、デバイスロストとして扱う
+        // Timeout / Outdated は一時的または再構成で回復するため対象外
         if (surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Lost ||
             surfaceTexture.status == WGPUSurfaceGetCurrentTextureStatus_Error) {
             m_device->markDeviceLost("wgpuSurfaceGetCurrentTexture");
@@ -170,9 +169,8 @@ TextureView* WebGPUSwapChain::acquireNextTexture() {
         return nullptr;
     }
 
-    // ラッパービューを更新する。
-    // readback は GraphicsContext::endFrame で present 前に行われるため、
-    // サーフェステクスチャを直接コピー元にできる。CopySrc 非対応なら readback 不可。
+    // ラッパービューを更新
+    // readback は present 前に行われるため、サーフェステクスチャを直接コピー元にできる (CopySrc 非対応なら不可)
     m_currentBackbufferView->rewrap(
         m_currentTextureView, (m_surfaceUsage & WGPUTextureUsage_CopySrc) ? m_currentTexture : nullptr);
 
@@ -188,9 +186,8 @@ void WebGPUSwapChain::present() {
     // コマンドバッファを送信
     m_commandBuffers[m_currentFrame]->submit();
 
-    // サーフェスを present する
-    // Web では requestAnimationFrame が自動的に present を行う。
-    // emdawnwebgpu では wgpuSurfacePresent は未サポート。
+    // サーフェスを present
+    // Web では requestAnimationFrame が present を行う (emdawnwebgpu では wgpuSurfacePresent は未サポート)
 #ifndef __EMSCRIPTEN__
     wgpuSurfacePresent(m_surface);
 #endif

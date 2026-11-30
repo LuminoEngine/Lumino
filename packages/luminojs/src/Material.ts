@@ -9,12 +9,11 @@ import { BlendMode, BuiltinShader, CompareFunction, CullMode, TextureAddressMode
 
 type MaterialSource =
     | { kind: "unlit" }
-    // owned: この Material だけが使う Shader (createFromCompiledShader 経由) かどうか。
-    // owned な Shader は Material の dispose() で一緒に解放する。共有された Shader
-    // (createFromShader 経由) は他の Material が使っているため解放しない。
+    // owned: この Material だけが使う Shader (createFromCompiledShader 経由) かどうか
+    // owned な Shader は dispose() で一緒に解放する (共有された Shader は解放しない)
     | { kind: "shader"; shader: Shader; owned: boolean };
 
-/** サンプラー設定 (テクスチャのフィルタリングとアドレッシング)。 */
+/** サンプラー設定 (テクスチャのフィルタリングとアドレッシング) です。 */
 interface SamplerState {
     filter: TextureFilterMode;
     address: TextureAddressMode;
@@ -53,11 +52,13 @@ export class Material extends LuminoObject implements ResidentResource {
         this._source = source;
     }
 
-    /** 組み込みの Unlit シェーダーを用いてマテリアルを作成します。(テクスチャ * カラー、ライティングなし)
-     * GPU 側リソースは最初の描画時に遅延生成されます。
+    /**
+     * 組み込みの Unlit シェーダーを用いてマテリアルを作成します。(テクスチャ * カラー、ライティングなし)
+     * GPU 側リソースは最初の描画時に作成されます。
      *
-     * `setFloat("alphaCutoff", 0.5)` のように閾値を設定すると、アルファがそれ未満のピクセルを捨てます (既定 0 で無効)。
-     * アルファ付きテクスチャを `BlendMode.Normal` で描いて深度を書けるので、描画順に依存せず前後関係が出ます。 */
+     * `setFloat("alphaCutoff", 0.5)` のように閾値を設定すると、アルファがそれ未満のピクセルを捨てます。(既定 0 で無効)
+     * アルファ付きテクスチャを `BlendMode.Normal` で描いて深度を書くときに使います。
+     */
     static createUnlit(): Material {
         const mat = new Material({ kind: "unlit" });
         mat._dirty = true;
@@ -65,10 +66,10 @@ export class Material extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * 作成済みの `Shader` からマテリアルを作成します。GPU 側生成は遅延。
+     * 作成済みの `Shader` からマテリアルを作成します。(GPU 側リソースは最初の描画時に作成)
      *
-     * GPU シェーダモジュールとパイプラインレイアウトは `Shader` が保持しているものを
-     * 共有するため、同一 `Shader` から Material を何個作っても GPU リソースは増えません。
+     * GPU シェーダモジュールとパイプラインレイアウトは `Shader` のものを共有します。
+     * 同一 `Shader` から Material を何個作っても GPU リソースは増えません。
      *
      * @param shader `Shader.createFromCompiledShader` で作成したシェーダ
      * @see Shader
@@ -80,12 +81,10 @@ export class Material extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * コンパイル済みシェーダバイナリ (.lcsh) からマテリアルを作成します。GPU 側生成は遅延。
+     * コンパイル済みシェーダバイナリ (.lcsh) からマテリアルを作成します。(GPU 側リソースは最初の描画時に作成)
      *
-     * この関数は呼び出しごとに専用の `Shader` (GPU シェーダモジュールと
-     * パイプラインレイアウト) を作成します。同一シェーダから複数の Material を
-     * 作る場合は `Shader.createFromCompiledShader` + `Material.createFromShader` を
-     * 使ってください。
+     * 呼び出しごとに専用の `Shader` を作成します。
+     * 同一シェーダから複数の Material を作る場合は `Shader.createFromCompiledShader` と `Material.createFromShader` を使用してください。
      * @param data コンパイル済みシェーダのバイナリデータ
      */
     static createFromCompiledShader(data: Uint8Array): Material {
@@ -99,9 +98,9 @@ export class Material extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * メイン (ディフューズ) テクスチャを設定します。(シャドウ状態のみ保持し、ensure 時に反映)
+     * メイン (ディフューズ) テクスチャを設定します。(ensure 時に反映)
      *
-     * undefined が指定された場合、組み込みの小さな白テクスチャが描画に使用されます。
+     * undefined の場合、組み込みの白テクスチャが描画に使用されます。
      */
     setMainTexture(texture: Texture | undefined): void {
         this._mainTexture = texture;
@@ -109,7 +108,7 @@ export class Material extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * ベースカラー (RGBA, 0.0 - 1.0) を設定します。同じフレームでは後勝ちです。
+     * ベースカラー (RGBA, 0.0 - 1.0) を設定します。(同じフレームでは後勝ち)
      * @param r 赤成分 (0.0 - 1.0)
      * @param g 緑成分 (0.0 - 1.0)
      * @param b 青成分 (0.0 - 1.0)
@@ -120,28 +119,27 @@ export class Material extends LuminoObject implements ResidentResource {
         this._paramsDirty = true;
     }
 
-    /** 名前付き float4 シェーダパラメータを設定します。同じフレームでは後勝ちです。 */
+    /** 名前付き float4 シェーダパラメータを設定します。(同じフレームでは後勝ち) */
     setFloat4(name: string, values: [number, number, number, number]): void {
         this._float4s.set(name, [values[0], values[1], values[2], values[3]]);
         this._paramsDirty = true;
     }
 
-    /** 名前付き float シェーダパラメータを設定します。同じフレームでは後勝ちです。 */
+    /** 名前付き float シェーダパラメータを設定します。(同じフレームでは後勝ち) */
     setFloat(name: string, value: number): void {
         this._floats.set(name, value);
         this._paramsDirty = true;
     }
 
     /**
-     * 名前付き float4x4 シェーダパラメータを設定します。同じフレームでは後勝ちです。
+     * 名前付き float4x4 シェーダパラメータを設定します。(同じフレームでは後勝ち)
      *
-     * `value.m` (列優先の 16 要素。`m[12]`, `m[13]`, `m[14]` が平行移動) を並べ替えずにそのまま渡します。
-     * `Camera.setMatrices` に渡す行列や `ln_ViewProjection` とまったく同じ扱いなので、転置は不要です。
+     * `value.m` (列優先の 16 要素、`m[12]`, `m[13]`, `m[14]` が平行移動) を並べ替えずにそのまま渡します。
+     * `Camera.setMatrices` に渡す行列と同じ扱いなので、転置は不要です。
      * 全バックエンドで同じ結果になります。
      *
      * シェーダで `uniform float4x4 M;` と宣言し、`setMatrix("M", A)` した場合:
-     * - `mul(M, v)` は数学の A * v です。`mul(ln_ViewProjection, v)` と同じ書き方で使え、
-     *   CPU で `Matrix4x4.multiply(A, B)` (B を先に適用) した結果とも一致します。
+     * - `mul(M, v)` は数学の A * v です。(`Matrix4x4.multiply(A, B)` の結果とも一致する)
      * - `M[i]` は数学の i 行目 `(m[i], m[4 + i], m[8 + i], m[12 + i])` です。
      * - `M[i][j]` は A の i 行 j 列 `m[j * 4 + i]` です。
      *
@@ -156,11 +154,9 @@ export class Material extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * 名前付きシェーダ uniform にテクスチャをバインドします。同じフレームでは後勝ちです。
+     * 名前付きシェーダ uniform にテクスチャをバインドします。(同じフレームでは後勝ち)
      *
-     * ある名前に対して一度もバインドされなかった場合(あるいは下層の C++ Material に
-     * その名前で `null` が渡された場合)、未バインドのリソースをサンプリングしないよう、
-     * 組み込みの 1x1 白テクスチャがスロットに割り当てられます。
+     * バインドされていないスロットには、組み込みの 1x1 白テクスチャが割り当てられます。
      * @param name    シェーダ内のテクスチャバインディング名 (例: `"u_sceneColor"`)
      * @param texture バインドするテクスチャ
      */
@@ -173,10 +169,7 @@ export class Material extends LuminoObject implements ResidentResource {
      * このマテリアルが参照する全テクスチャのサンプリング方法を設定します。
      *
      * 既定は `TextureFilterMode.Linear` + `TextureAddressMode.ClampToEdge` です。
-     * ドット絵を拡大表示する場合は `Nearest` を、タイリングする模様やノイズ
-     * テクスチャには `Repeat` を指定します。
-     *
-     * 個別のテクスチャだけ変えたい場合は `setNamedSamplerState` で上書きしてください。
+     * 個別のテクスチャは `setNamedSamplerState` で上書きできます。
      * @param filter  拡大/縮小フィルタ
      * @param address UV が 0.0 - 1.0 の範囲外に出たときの回り込み方法
      */
@@ -211,7 +204,7 @@ export class Material extends LuminoObject implements ResidentResource {
 
     /**
      * ブレンドモードを設定します。
-     * Normal 以外のブレンドでは既定で深度を書きません。必要なら setDepthWriteEnabled(true) を明示します。
+     * Normal 以外のブレンドでは既定で深度を書きません。(必要なら setDepthWriteEnabled(true) を呼ぶ)
      * @param mode 合成方法
      */
     setBlendMode(mode: BlendMode): void {
@@ -231,7 +224,6 @@ export class Material extends LuminoObject implements ResidentResource {
     /**
      * デプス書き込みの有効/無効を設定します。
      * 呼ばない場合は、ブレンドモードが Normal のときだけ書き込みます。
-     * Normal 以外のブレンドで深度を書きたい場合は true を明示します。
      * @param enabled true で有効
      */
     setDepthWriteEnabled(enabled: boolean): void {
@@ -240,8 +232,7 @@ export class Material extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * 深度テストの比較関数を設定します。呼ばない場合は Less です。
-     * LessEqual にすると、同じ深度では後に描いた物が残ります。
+     * 深度テストの比較関数を設定します。(既定は Less)
      * 深度テストが無効のときは無視されます。
      * @param func 比較関数
      */
@@ -252,24 +243,22 @@ export class Material extends LuminoObject implements ResidentResource {
 
     /**
      * @internal 描画時に Renderer (または Mesh.ensure) から呼び出されます。
-     * 初回使用時に C++ Material を生成し、シャドウされたパラメータ変更を適用します。
+     * 初回使用時に C++ Material を作成し、保持しているパラメータ変更を適用します。
      */
     ensure(ctx: GraphicsContext): void {
-        // Shader は毎フレーム ensure する。GPU 側が既に在る場合は最終使用フレームの
-        // 更新だけで済み、Material が使われている間 Shader が evict されないようにする。
+        // Material が使われている間 Shader が evict されないよう、毎フレーム ensure する
         if (this._source.kind === "shader") {
             this._source.shader.ensure(ctx);
         }
 
-        // 参照中のテクスチャも毎フレーム ensure する。writePixels の書き込みをアップロードし、evict されないようにするため。
-        // evict 後の再生成などでハンドルが変わったら、C++ Material へバインドし直す。
+        // 参照中のテクスチャも毎フレーム ensure する (writePixels の書き込みのアップロードと、evict 防止のため)
+        // evict 後の再生成などでハンドルが変わったら、C++ Material へバインドし直す
         if (this._mainTexture) this._ensureTexture(ctx, this._mainTexture);
         for (const tex of this._namedTextures.values()) this._ensureTexture(ctx, tex);
 
         if (this._handle === 0) {
             this._createGpuMaterial(ctx);
-            // 生成直後は _paramsDirty の以前の状態にかかわらず、
-            // すべてのパラメータを適用する必要がある。
+            // 生成直後は _paramsDirty にかかわらず、すべてのパラメータを適用する
             this._paramsDirty = true;
         }
 
@@ -283,7 +272,7 @@ export class Material extends LuminoObject implements ResidentResource {
         ctx.residencyManager.register(this);
     }
 
-    /** @internal GPU マテリアルを解放します。次の ensure() で再生成され、パラメータも再適用されます。 */
+    /** @internal GPU マテリアルを解放します。(次の ensure() で再生成され、パラメータも再適用される) */
     evict(): void {
         if (this._handle === 0) return;
         (API.LNObject_Release as (h: number) => number)(this._handle);
@@ -293,7 +282,7 @@ export class Material extends LuminoObject implements ResidentResource {
 
     override dispose(): void {
         this.evict();
-        // この Material だけが使う Shader は一緒に解放する。
+        // この Material だけが使う Shader は一緒に解放する
         if (this._source.kind === "shader" && this._source.owned) {
             this._source.shader.dispose();
         }

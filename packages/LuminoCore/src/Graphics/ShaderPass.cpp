@@ -26,17 +26,16 @@ static rhi::ShaderCodeFormat backendToCodeFormat(rhi::Backend backend) {
 }
 
 //------------------------------------------------------------------------------
-// Sampler バインディングと、それが担当するテクスチャバインディングを対応付ける。
+// Sampler バインディングと、対応するテクスチャバインディングを対応付ける
 //
-// Lumino のシェーダ規約ではテクスチャとサンプラーをペアで宣言するが、命名は 2 通り
-// 存在する。
+// シェーダ規約ではテクスチャとサンプラーをペアで宣言するが、命名は 2 通りある
 //   (a) <テクスチャ名> + "Sampler"   例: u_gbufferA   / u_gbufferASampler
 //   (b) 共通接頭辞 + 役割サフィックス 例: u_baseTexture / u_baseSampler
-// そのため、次の順で対応先を探す。
+// 次の順で対応先を探す
 //   1. "Sampler" を除いた名前と完全一致するテクスチャ  -> (a)
 //   2. "Sampler" を除いた名前を接頭辞に持つテクスチャが 1 つだけある -> (b)
 //   3. 宣言順で直前にあるテクスチャ (規約から外れた命名へのフォールバック)
-// いずれも見つからない場合は空文字列とし、マテリアル単位のサンプラー設定だけが効く。
+// いずれも見つからない場合は空文字列とし、マテリアル単位のサンプラー設定だけが効く
 static std::vector<std::string> resolveSamplerTextureNames(
     const rhi::BindGroupLayoutDesc& layoutDesc,
     const std::vector<std::string>& bindingNames) {
@@ -93,22 +92,21 @@ static std::vector<std::string> resolveSamplerTextureNames(
 }
 
 //------------------------------------------------------------------------------
-// 内部用: createFromCompiledShader と createFromUnifiedShader が共有する実装
+// createFromCompiledShader と createFromUnifiedShader が共有する実装
 Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
     shader::UnifiedShader2* unifiedShader,
     rhi::Device* device,
     size_t passIndex,
     const std::string& shaderName) {
 
-    // シェーダの識別名。明示指定が無ければ .lcsh に記録されたソースファイル名を使う。
-    // 実行時のエラーメッセージと GPU オブジェクトのラベルに使うため、
-    // 「どのシェーダで失敗したのか」がここから先すべてに伝播する。
+    // シェーダの識別名 (指定が無ければ .lcsh に記録されたソースファイル名)
+    // エラーメッセージと GPU オブジェクトのラベルに使う
     std::string resolvedName = shaderName.empty() ? unifiedShader->sourceName() : shaderName;
     if (resolvedName.empty()) {
         resolvedName = "(unnamed shader)";
     }
 
-    // バックエンドのシェーダターゲットに対応する、要求されたパスを選択する。
+    // バックエンドのシェーダターゲットに対応するパスを選択
     auto& globalPasses = unifiedShader->globalShaderPasses();
     if (globalPasses.empty()) {
         return LN_MAKE_ERROR("No shader passes found (shader: %s)", resolvedName.c_str());
@@ -141,8 +139,7 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
 
     auto* vertBlob = unifiedShader->blob(vertEP->codeBlobId);
     auto* fragBlob = unifiedShader->blob(fragEP->codeBlobId);
-    // 現在のバックエンドのターゲットを含まない .lcsh (ターゲット追加前にコンパイルされた
-    // 古いファイルなど) では、コードの実体が入っていない。
+    // 現在のバックエンドのターゲットを含まない .lcsh (古いファイルなど) にはコードが無い
     if (!vertBlob || !fragBlob || vertBlob->data.empty() || fragBlob->data.empty()) {
         return LN_MAKE_ERROR(
             "No shader code for the current backend. The .lcsh may have been compiled "
@@ -150,10 +147,8 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
             resolvedName.c_str(), globalPass->name.c_str());
     }
 
-    // シェーダモジュールを作成する
-    // debugName は WebGPU オブジェクトのラベルになる。ブラウザ / Dawn は不正なシェーダを
-    // `[Invalid ShaderModule "<label>"]` の形で報告するため、ここに名前を載せておくと
-    // 実行時ログから「どのシェーダのどのエントリポイントか」が分かる。
+    // シェーダモジュール作成
+    // debugName は WebGPU オブジェクトのラベルになり、エラーは `[Invalid ShaderModule "<label>"]` の形で報告される
     rhi::ShaderModuleDesc vsDesc;
     vsDesc.format = codeFormat;
     vsDesc.code = vertBlob->data.data();
@@ -180,13 +175,11 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
             fsResult.error().message.c_str());
     }
 
-    // 任意の "$Material" ParameterBlock からマテリアルの BindGroupLayout を構築する。
+    // "$Material" ParameterBlock からマテリアルの BindGroupLayout を構築する
     //
-    // $Material は「素の uniform / リソース」をまとめた合成ブロック。
-    // フルスクリーン blit のような最小シェーダではマテリアル定数バッファを持たない
-    // (テクスチャ+サンプラだけ、あるいは素のパラメータが何も無い) ことがある。
-    // そのため $Material ブロックの有無も、その中の定数バッファの有無もどちらも任意とし、
-    // 無い場合は materialSetIdx = -1 / cbSize = 0 として扱う。
+    // $Material は素の uniform とリソースをまとめた合成ブロック
+    // フルスクリーン blit のようなシェーダは定数バッファを持たないことがある
+    // $Material ブロックと定数バッファはどちらも任意で、無い場合は materialSetIdx = -1 / cbSize = 0
     rhi::BindGroupLayoutDesc materialLayoutDesc;
     int16_t materialSetIdx = -1;
     int16_t cbSize = 0;
@@ -196,14 +189,14 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
         materialLayoutDesc = detail::buildBindGroupLayoutFromReflection(*materialBlock, targetPass->bindingLayout);
         materialSetIdx = materialBlock->setIndex;
 
-        // 定数バッファは任意。見つからない場合は 0 (= マテリアル UBO 無し) とする。
+        // 定数バッファが見つからない場合は 0 (マテリアル UBO 無し)
         int16_t foundCbSize = detail::findConstantBufferSize(*materialBlock);
         if (foundCbSize > 0) {
             cbSize = foundCbSize;
         }
     }
 
-    // リフレクションから view/scene/object ブロックを見つける
+    // view/scene/object ブロックを探す
     auto* viewBlock = detail::findParameterBlock(unifiedShader, "viewData");
     auto* sceneBlock = detail::findParameterBlock(unifiedShader, "sceneData");
     auto* objectBlock = detail::findParameterBlock(unifiedShader, "objectData");
@@ -217,7 +210,7 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
     int16_t sceneSetIndex = sceneBlock->setIndex;
     int16_t objectSetIndex = objectBlock->setIndex;
 
-    // リフレクションから BindGroupLayoutDesc を構築する (UBO には動的オフセットを付ける)
+    // BindGroupLayoutDesc を構築 (UBO には動的オフセットを付ける)
     auto viewLayoutDesc = detail::buildBindGroupLayoutFromReflection(*viewBlock, targetPass->bindingLayout);
     for (auto& entry : viewLayoutDesc.entries) {
         if (entry.type == rhi::BindingType::UniformBuffer) entry.hasDynamicOffset = true;
@@ -240,7 +233,7 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
             resolvedName.c_str(), globalPass->name.c_str());
     }
 
-    // マテリアルセットのバインディング名を集める (materialLayoutDesc の entries と並行)
+    // マテリアルセットのバインディング名を集める (materialLayoutDesc の entries と対応)
     std::vector<std::string> materialBindingNames;
     for (const auto& binding : targetPass->bindingLayout.bindings) {
         if (binding.setIndex == materialSetIdx) {
@@ -248,10 +241,10 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
         }
     }
 
-    // PipelineLayoutDesc のサイズを正しく決めるため、最大のセットインデックスを求める
+    // PipelineLayoutDesc のサイズを決めるため、最大のセットインデックスを求める
     int16_t maxSet = std::max({materialSetIdx, viewSetIndex, sceneSetIndex, objectSetIndex});
 
-    // リフレクションから得たセットインデックスで PipelineLayoutDesc を組み立てる
+    // セットインデックスに従って PipelineLayoutDesc を組み立てる
     rhi::PipelineLayoutDesc plDesc;
     plDesc.setLayouts.resize(static_cast<size_t>(maxSet) + 1);
     if (materialSetIdx >= 0) {
@@ -261,8 +254,7 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
     plDesc.setLayouts[sceneSetIndex] = sceneLayoutDesc;
     plDesc.setLayouts[objectSetIndex] = objectLayoutDesc;
 
-    // GLSL ES 300 のバックエンド向けの combined sampler の対応表。
-    // 他のターゲットの .lcsh では空なので、そのまま空で渡る。
+    // GLSL ES 300 のバックエンド向けの combined sampler の対応表 (他のターゲットでは空)
     plDesc.combinedSamplers.reserve(targetPass->bindingLayout.combinedSamplers.size());
     for (const auto& c : targetPass->bindingLayout.combinedSamplers) {
         plDesc.combinedSamplers.push_back({
@@ -282,7 +274,7 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
         }
     }
 
-    // インスタンスを作成する
+    // インスタンス作成
     auto plResult = device->createPipelineLayout(plDesc);
     if (!plResult) {
         return LN_MAKE_ERROR(
@@ -295,9 +287,8 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
     sp->m_passName = globalPass->name;
     sp->m_vertShader = std::move(*vsResult);
     sp->m_fragShader = std::move(*fsResult);
-    // NOTE: エントリポイント名はコピーする。同一の UnifiedShader2 から複数のパスを
-    // 構築する場合 (Shader が全パスを一度に構築する経路) に move してしまうと、
-    // 2 つ目以降のパスがエントリポイント名を失うため。
+    // エントリポイント名はコピーする
+    // 同一の UnifiedShader2 から複数のパスを構築する場合、move すると 2 つ目以降のパスが名前を失う
     sp->m_vertEntry = vertEP->name;
     sp->m_fragEntry = fragEP->name;
     sp->m_pipelineLayout = std::move(*plResult);
@@ -326,7 +317,7 @@ Result<Ref<ShaderPass>> ShaderPass::createFromCompiledShader(
     size_t passIndex,
     const std::string& shaderName) {
 
-    // バイナリ blob から UnifiedShader をデシリアライズする。
+    // UnifiedShader をデシリアライズ
     auto loadResult = shader::UnifiedShaderSerializer2::loadFromData(
         data, size, detail::backendToShaderTarget(device->backend()));
     if (!loadResult) {

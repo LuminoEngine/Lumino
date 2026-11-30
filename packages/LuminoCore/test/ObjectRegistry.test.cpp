@@ -46,7 +46,7 @@ TEST_F(Test_ObjectRegistry, ReleaseInvalidatesHandle) {
     ln::LNHandle handle = registry()->registerObject(obj.get());
 
     EXPECT_TRUE(registry()->release(handle));
-    // 解放後は同じハンドルで resolve できない（世代番号が変わっている）
+    // 解放後は同じハンドルで resolve できない (世代番号が変わっている)
     EXPECT_EQ(registry()->resolve(handle), nullptr);
     // 二重 release は false
     EXPECT_FALSE(registry()->release(handle));
@@ -61,7 +61,7 @@ TEST_F(Test_ObjectRegistry, SlotReuseInvalidatesOldHandle) {
     auto obj2 = ln::Ref<TestObject>::adopt(new TestObject(2));
     ln::LNHandle handle2 = registry()->registerObject(obj2.get());
 
-    // 新旧で異なるハンドル（同じインデックスでも世代番号が異なる）
+    // 新旧で異なるハンドル (同じインデックスでも世代番号が異なる)
     EXPECT_NE(handle1, handle2);
     // 旧ハンドルは無効
     EXPECT_EQ(registry()->resolve(handle1), nullptr);

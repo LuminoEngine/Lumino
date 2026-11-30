@@ -1,7 +1,6 @@
-// Web 専用の Device::create ファクトリ。
-// デスクトップでは Device::create は VulkanDevice.cpp にあり、Vulkan と WebGPU の
-// 両バックエンドを扱う。Emscripten では Vulkan が使えないため、Web で使えるバックエンド
-// (WebGL2 / WebGPU) だけを生成する別の翻訳単位を用意する。
+// Web 専用の Device::create ファクトリ
+// デスクトップの Device::create は VulkanDevice.cpp にある
+// Emscripten では Vulkan が使えないため、WebGL2 / WebGPU だけを生成する別の翻訳単位にしている
 
 #if defined(__EMSCRIPTEN__)
 
@@ -12,7 +11,7 @@ namespace ln::rhi {
 
 namespace {
 
-/** WebGL2 デバイスを生成する。WebGL のコンテキスト生成は同期的に完了する。 */
+/** WebGL2 デバイスを作成します。(コンテキスト生成は同期的に完了する) */
 Result<Ref<Device>> createWebGL2Device(const DeviceDesc& desc) {
     auto dev = Ref<webgl2::WebGL2Device>::adopt(new webgl2::WebGL2Device());
     auto r = dev->init(desc);
@@ -39,12 +38,12 @@ Result<Ref<Device>> Device::create(const DeviceDesc& desc) {
 }
 
 Result<Ref<Device>> Device::beginCreateAsync(const DeviceDesc& desc) {
-    // WebGL2 は同期的に初期化できるため、既定の pumpAsyncInit() が Ready を返す。
+    // WebGL2 は同期的に初期化できるため、既定の pumpAsyncInit() が Ready を返す
     if (desc.backend == Backend::WebGL2) {
         return createWebGL2Device(desc);
     }
-    // ブラウザではアダプタ/デバイス要求がイベントループ経由で解決されるため、
-    // ブロッキングせずに要求だけ発行し、pumpAsyncInit() で完了を確認する。
+    // ブラウザではアダプタ/デバイス要求がイベントループ経由で解決される
+    // 要求だけ発行し、pumpAsyncInit() で完了を確認する
     if (desc.backend == Backend::WebGPU) {
         auto dev = Ref<webgpu::WebGPUDevice>::adopt(new webgpu::WebGPUDevice());
         auto r = dev->initAsyncBegin(desc);

@@ -16,13 +16,15 @@ constexpr int kWindowHeight = 720;
 constexpr float kSceneSeconds = 10.0f;
 
 //------------------------------------------------------------------------------
-// パーティクル設定。座標は画面中央が原点で Y-Up。速度は px/秒、寿命は秒。
-// size はテクスチャの倍率 (光の粒は 32 x 32、雨筋は 4 x 32)。
-// カーブとグラデーションのキーは寿命の割合 (0 - 1) の昇順に並べる。
+// パーティクル設定
+// 座標は画面中央が原点で Y-Up
+// 速度は px/秒、寿命は秒
+// size はテクスチャの倍率 (光の粒は 32 x 32、雨筋は 4 x 32)
+// カーブとグラデーションのキーは寿命の割合 (0 - 1) の昇順に並べる
 //------------------------------------------------------------------------------
 
 EffectPreset MakeFire() {
-    // 焚火: 奥から煙、炎、火の粉の順に重ねる。
+    // 焚火: 奥から煙、炎、火の粉の順に重ねる
     EmitterPreset smoke;
     smoke.capacity = 160;
     smoke.rate = 30;
@@ -75,7 +77,7 @@ EffectPreset MakeFire() {
 }
 
 EffectPreset MakeExplosion() {
-    // 爆発: 3 秒ごとに煙、火球、火花を一斉に放出する。
+    // 爆発: 3 秒ごとに煙、火球、火花を一斉に放出する
     EmitterPreset smoke;
     smoke.capacity = 160;
     smoke.burstCount = 70;
@@ -120,7 +122,7 @@ EffectPreset MakeExplosion() {
 }
 
 EffectPreset MakeFantasy() {
-    // 幻想的な粒子: 広い範囲でゆっくり上昇し、横に揺れながら淡く明滅する。
+    // 幻想的な粒子: 広い範囲でゆっくり上昇し、横に揺れながら淡く明滅する
     EmitterPreset motes;
     motes.capacity = 500;
     motes.rate = 65;
@@ -143,7 +145,7 @@ EffectPreset MakeFantasy() {
 }
 
 EffectPreset MakeRain() {
-    // 雨: カメラ矩形全域に補充し、画面外へ落ちた粒を取り除く。
+    // 雨: カメラ矩形全域に補充し、画面外へ落ちた粒を取り除く
     EmitterPreset drops;
     drops.capacity = 1400;
     drops.rate = 1000;
@@ -167,8 +169,8 @@ EffectPreset MakeRain() {
 }
 
 EffectPreset MakeSnow() {
-    // 雪: 正射影でも奥行きが伝わるよう、大きさと画面上の速度を奥・中間・手前で変える。
-    // カメラ矩形の上辺から放出し、奥から手前の順に重ねて描く。
+    // 雪: 正射影でも奥行きが伝わるよう、大きさと速度を奥、中間、手前で変える
+    // カメラ矩形の上辺から放出し、奥から手前の順に重ねて描く
     EmitterPreset distant;
     distant.capacity = 1200;
     distant.rate = 22;
@@ -188,7 +190,7 @@ EffectPreset MakeSnow() {
     distant.blend = LN_BLEND_MODE_ALPHA;
     distant.killOutsideCamera = true;
 
-    // 中間の層で、奥の細かな雪と手前の大きな雪をつなぐ。
+    // 中間の層
     EmitterPreset middle = distant;
     middle.capacity = 650;
     middle.rate = 30;
@@ -201,7 +203,7 @@ EffectPreset MakeSnow() {
     middle.colorOverLife = {
         {0, {0.86f, 0.92f, 1, 0}}, {0.03f, {0.86f, 0.92f, 1, 0.8f}}, {1, {0.86f, 0.92f, 1, 0.8f}}};
 
-    // 手前は数を控え、大きく速い雪が画面を横切るようにする。
+    // 手前は数を控え、大きく速い雪にする
     EmitterPreset nearby = distant;
     nearby.capacity = 240;
     nearby.rate = 24;
@@ -214,15 +216,15 @@ EffectPreset MakeSnow() {
     nearby.colorOverLife = {
         {0, {0.98f, 0.99f, 1, 0}}, {0.03f, {0.98f, 0.99f, 1, 0.9f}}, {1, {0.98f, 0.99f, 1, 0.9f}}};
 
-    // 表示直後から画面全体に雪がある状態にする。
+    // 表示直後から画面全体に雪がある状態にする
     return {"snow", 42, 0, 0, {distant, middle, nearby}};
 }
 
 //------------------------------------------------------------------------------
-// C API による定義の読み込み、コマンド送信、更新、描画。
+// C API による定義の読み込み、コマンド送信、更新、描画
 //------------------------------------------------------------------------------
 
-/** 先に初期化し、すべてのハンドルを解放した後で終了する。 */
+/** 先に初期化し、すべてのハンドルを解放した後で終了します。 */
 struct InstanceScope {
     InstanceScope() {
         LNInstanceInitializeSettings settings = {};
@@ -233,7 +235,7 @@ struct InstanceScope {
     ~InstanceScope() { LNInstance_Terminate(); }
 };
 
-/** ウィンドウが閉じられるか指定フレーム数に達したら true を返す。 */
+/** ウィンドウが閉じられるか指定フレーム数に達したら true を返します。 */
 bool RunScene(
     const EffectPreset& effect,
     LNHandle window,
@@ -245,7 +247,7 @@ bool RunScene(
     int& framesRemaining) {
     Handle desc, world;
     std::vector<Handle> materials(effect.emitters.size());
-    // ローカル変数は逆順で破棄されるため、マテリアルより先に GPU の完了を待つ。
+    // ローカル変数は逆順で破棄されるため、マテリアルより先に GPU の完了を待つ
     GpuIdleScope gpuIdle{context};
     const auto binary = CompileEffect(effect);
     Check(
@@ -281,7 +283,7 @@ bool RunScene(
     const LNParticleWorldSettings settings = {capacity, 1, 60.0f};
     Check(LNParticleWorld_Create(&settings, &world.value), "LNParticleWorld_Create");
 
-    // 下位 16bit はスロット 0、上位 16bit は世代 1。これは LNHandle とは別の識別子。
+    // 下位 16bit はスロット 0、上位 16bit は世代 1 (LNHandle とは別の識別子)
     constexpr uint32_t instance = 0x00010000;
     BinaryWriter commands;
     commands.command(LN_PARTICLE_COMMAND_SET_CAMERA_RECT, 16);
@@ -341,7 +343,7 @@ bool RunScene(
             LNRenderer_BeginRenderPass(renderer, context, &pass, camera),
             "LNRenderer_BeginRenderPass");
         for (uint32_t i = 0; i < effect.emitters.size(); ++i) {
-            // Y-Up の正射影カメラなので、空間を変換せずに描画できる。
+            // Y-Up の正射影カメラなので、空間を変換せずに描画できる
             Check(
                 LNRenderer_DrawParticles(
                     renderer,

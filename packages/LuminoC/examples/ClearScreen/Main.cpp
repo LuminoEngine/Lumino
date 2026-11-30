@@ -1,9 +1,7 @@
 ﻿/**
  * ClearScreen.c
  *
- * C_API を使って画面をクリアするだけのサンプル。
- * 他のサンプル (HelloTriangle.cpp など) が C++ API を使っているのに対し、
- * このサンプルは C_API (lumino_api) のみを使って記述しています。
+ * C-API だけを使って画面をクリアするサンプル。
  */
 #include <LuminoC/lumino.h>
 #include <stdio.h>
@@ -12,9 +10,9 @@
 #define WINDOW_H 720
 
 int main(void) {
-    // Lumino を初期化します。
-    //    なおほとんどの API 関数は戻り値が LNResult となっており、エラーの有無を確認できます。
-    //    以降のサンプルではエラーチェックを省略しています。
+    // Lumino を初期化する
+    // ほとんどの API 関数は LNResult を返す
+    // 以降のサンプルではエラーチェックを省略している
     LNInstanceInitializeSettings settings = {};
     settings.preferredBackend = LN_GRAPHICS_BACKEND_VULKAN;
     LNResult result = LNInstance_Initialize(&settings);
@@ -23,8 +21,7 @@ int main(void) {
         return 1;
     }
 
-    // ウィンドウを作成し、関連づいた GraphicsContext を取得します。
-    //    内部で GraphicsContext (RHI Device, SwapChain) も作成されます。
+    // ウィンドウを作成し、関連づいた GraphicsContext を取得する
     LNHandle window = LN_NULL_HANDLE;
     LNHandle graphicsContext = LN_NULL_HANDLE;
     LNWindow_Create("Lumino - Clear Screen", WINDOW_W, WINDOW_H, &window);
@@ -33,13 +30,11 @@ int main(void) {
     // メインループ
     LNBool quit = LN_FALSE;
     while (!quit) {
-        // イベント処理。ウィンドウが閉じられると quit が LN_TRUE になります。
-        //   LNWindow_ProcessEvents は GUI アプリケーションに必要なイベント処理です。 この処理は定期的に呼び出す必要があります。
-        //   また quit にはウィンドウがクローズされた場合など、アプリケーションが終了すべきかどうかを返します。
+        // イベント処理 (定期的に呼び出す必要がある)
+        // ウィンドウが閉じられると quit が LN_TRUE になる
         LNWindow_ProcessEvents(window, &quit);
 
-        // フレーム開始
-        //   現在のウィンドウサイズにマッチするようにバックバッファを準備し、ひとつのフレームの描画を開始します。
+        // フレーム開始 (バックバッファはウィンドウサイズに合わせて準備される)
         LNHandle renderer, colorBuffer, depthBuffer;
         LNGraphicsContext_BeginFrame(graphicsContext, WINDOW_W, WINDOW_H, &renderer, &colorBuffer, &depthBuffer);
 
@@ -53,22 +48,21 @@ int main(void) {
         rpDesc.colorAttachments[0].loadOp = LN_LOAD_OP_CLEAR;
         LNRenderer_BeginRenderPass(renderer, graphicsContext, &rpDesc, LN_NULL_HANDLE);
 
-        // このサンプルはクリアするだけなので、描画コマンドはありません。
+        // クリアするだけなので描画コマンドは無い
 
         // レンダーパス終了
         LNRenderer_EndRenderPass(renderer);
 
-        // フレーム終了と画面表示
-        //   GPU コマンドの Submit とスワップチェインの Present は内部に隠蔽されています。
+        // フレーム終了と画面表示 (Submit と Present は内部で行われる)
         LNGraphicsContext_EndFrame(graphicsContext);
     }
 
-    // リソースを解放します。
-    //   明示的に解放する必要があるのは、 LNWindow_Create のように "Create" という名前の関数で作成されたオブジェクトだけです。
-    //   LNWindow_GetGraphicsContext や LNGraphicsContext_BeginFrame などで取得したハンドルは、明示的に解放する必要はありません。
+    // リソースを解放する
+    // 解放が必要なのは "Create" という名前の関数で作成したオブジェクトだけ
+    // LNWindow_GetGraphicsContext などで取得したハンドルは解放しなくてよい
     LNObject_Release(window);
 
-    // Lumino を終了します。すべての内部的なグローバルリソースが解放されます。
+    // Lumino を終了する
     LNInstance_Terminate();
     return 0;
 }

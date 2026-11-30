@@ -17,7 +17,7 @@ option(LUMINO_USE_WEBGPU  "Enable WebGPU backend" ON)
 option(LUMINO_USE_WEBGL2  "Enable WebGL2 (OpenGL ES 3.0) backend" ON)
 
 #-------------------------------------------------------------------------------
-# Common packages (found via vcpkg toolchain on all platforms)
+# 全プラットフォーム共通のパッケージ (vcpkg ツールチェインで検索する)
 #-------------------------------------------------------------------------------
 find_package(tl-expected CONFIG REQUIRED)
 
@@ -41,8 +41,8 @@ else()
     else()
         set(LN_ENABLE_WEBGPU OFF)
     endif()
-    # デスクトップでは ANGLE (EGL + GLESv2) 上で同じバックエンドを動かし、
-    # Web の主経路をデスクトップで再現できるデバッグ環境にする。
+    # デスクトップでは ANGLE (EGL + GLESv2) 上で同じバックエンドを動かす
+    # Web の描画経路をデスクトップで再現するデバッグ用
     if(LUMINO_USE_WEBGL2)
         set(LN_ENABLE_WEBGL2 ON)
     else()
@@ -53,10 +53,9 @@ endif()
 #-------------------------------------------------------------------------------
 # Web (Emscripten) build
 #-------------------------------------------------------------------------------
-# WebGPU-distributionは、Emscripten上でemdawnwebgpuバックエンドを
-# 自動的に選択する統合WebGPUターゲットを提供します。
+# WebGPU-distribution は、Emscripten 上では emdawnwebgpu バックエンドを選択する webgpu ターゲットを提供する
 if(LN_PLATFORM_WEB)
-    # Disable Slang compiler for WASM (only shader deserialization is needed)
+    # WASM ではシェーダのデシリアライズだけを使うため、Slang コンパイラは無効にする
     set(LUMINO_USE_SLANG OFF CACHE BOOL "" FORCE)
     add_subdirectory(build/webgpu)
     add_subdirectory(packages/LuminoBase)
@@ -67,11 +66,11 @@ if(LN_PLATFORM_WEB)
 endif()
 
 #-------------------------------------------------------------------------------
-# vcpkg packages (found via toolchain) — desktop only
+# vcpkg のパッケージ (デスクトップのみ)
 #-------------------------------------------------------------------------------
 if(LN_ENABLE_WEBGPU)
-    # Dawn を使う。
-    # -DWEBGPU_BACKEND=WGPU を指定すると、wgpu-nativeに切り替わる…らしい。
+    # Dawn を使う
+    # -DWEBGPU_BACKEND=WGPU を指定すると wgpu-native に切り替わるらしい (未確認)
     set(WEBGPU_BACKEND "DAWN" CACHE STRING "WebGPU backend implementation")
     add_subdirectory(build/webgpu)
     find_package(glfw3 CONFIG REQUIRED)
@@ -81,9 +80,9 @@ endif()
 
 if(LN_PLATFORM_DESKTOP)
     find_package(directx-dxc CONFIG) # dawn で必要になる
-    # vcpkg の directx-dxc ポートは Microsoft::DXIL の Release 用プロパティ名を
-    # IMPORTED_LOCATION_RELASE と誤記しているため、Release ビルドで dxil.dll がコピーされず
-    # Dawn の D3D12 バックエンドが失敗する。ポート側が直るまでここで補う。
+    # vcpkg の directx-dxc ポートは Microsoft::DXIL の Release 用プロパティ名を IMPORTED_LOCATION_RELASE と誤記している
+    # そのままでは Release ビルドで dxil.dll がコピーされず、Dawn の D3D12 バックエンドが失敗する
+    # TODO: ポート側が直るまでここで補う
     if(TARGET Microsoft::DXIL)
         get_target_property(_ln_dxil_release Microsoft::DXIL IMPORTED_LOCATION_RELEASE)
         if(NOT _ln_dxil_release)
@@ -98,12 +97,12 @@ if(LUMINO_USE_SLANG)
 endif()
 
 if(LN_ENABLE_WEBGL2)
-    # ANGLE は libEGL / libGLESv2 を提供する。GL 関数ローダは不要で、
-    # ES 3.0 のエントリポイントを直接リンクできる。
+    # ANGLE は libEGL / libGLESv2 を提供する
+    # GL 関数ローダは不要で、ES 3.0 のエントリポイントを直接リンクできる
     find_package(unofficial-angle CONFIG REQUIRED)
 
-    # Debug 構成でも Release 版の ANGLE を使う。debug 版は検証とアサートが全て有効で
-    # 極端に遅い (実測 53 倍)。
+    # Debug 構成でも Release 版の ANGLE を使う
+    # debug 版は検証とアサートが全て有効で、極端に遅い (実測 53 倍)
     set_target_properties(unofficial::angle::libEGL unofficial::angle::libGLESv2
         PROPERTIES MAP_IMPORTED_CONFIG_DEBUG Release)
 endif()
@@ -113,9 +112,8 @@ endif()
 #-------------------------------------------------------------------------------
 if(LUMINO_BUILD_TESTS)
     enable_testing()
-    # 検出を ctest 実行時まで遅延させる。
-    # gtest_discover_tests の既定 (POST_BUILD) はビルド中にテスト実行ファイルを
-    # --gtest_list_tests で起動するため、タイムアウトなどでビルド自体が失敗する。
+    # テストの検出は ctest 実行時に行う
+    # 既定 (POST_BUILD) はビルド中にテスト実行ファイルを起動するため、タイムアウトなどでビルド自体が失敗する
     set(CMAKE_GTEST_DISCOVER_TESTS_DISCOVERY_MODE PRE_TEST)
     find_package(GTest CONFIG REQUIRED)
 endif()
@@ -127,7 +125,7 @@ function(ln_setup_c_api_client_configurations TARGET)
     target_link_libraries(${TARGET} PRIVATE LuminoC glfw)
     add_dependencies(${TARGET} LuminoC)
 
-    # WebGPU (copy dll)
+    # WebGPU の dll コピー
     if(LN_ENABLE_WEBGPU)
         target_copy_webgpu_binaries(${TARGET})
     endif()
@@ -159,8 +157,7 @@ function(ln_setup_c_api_client_configurations TARGET)
     )
 
     # ANGLE (libEGL.dll / libGLESv2.dll / 依存する z.dll)
-    # 上記 MAP_IMPORTED_CONFIG_DEBUG で Debug 構成でも Release 版を使うため、
-    # applocal 任せにせず Release 版の zlib を明示コピーする。
+    # Debug 構成でも Release 版の ANGLE を使うため、applocal 任せにせず Release 版の zlib をコピーする
     if(LN_ENABLE_WEBGL2)
         add_custom_command(
             TARGET ${TARGET} POST_BUILD
@@ -172,7 +169,7 @@ function(ln_setup_c_api_client_configurations TARGET)
         )
     endif()
 
-    # DXC libraries required by Dawn's D3D12 backend
+    # Dawn の D3D12 バックエンドが必要とする DXC ライブラリ
     if(LN_ENABLE_WEBGPU AND TARGET Microsoft::DirectXShaderCompiler)
         add_custom_command(
             TARGET ${TARGET} POST_BUILD

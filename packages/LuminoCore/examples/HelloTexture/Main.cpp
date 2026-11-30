@@ -54,7 +54,7 @@ int main() {
         auto texture = *TextureLoader::loadFromFile(ctx->device(), ASSETS_DIR "/picture1.png");
         material->setTexture(texture.get());
 
-        // 5. UV付き四角形メッシュ (2枚の三角形)
+        // 5. UV 付き四角形メッシュ
         //   v0(-0.5, 0.5) --- v1(0.5, 0.5)
         //      |           /      |
         //   v2(-0.5,-0.5) --- v3(0.5,-0.5)

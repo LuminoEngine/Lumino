@@ -10,10 +10,7 @@ import {
     type Transform,
 } from "../../src/types";
 
-// writeRenderPassDesc / writeTransform は Renderer.ts の _serializeDesc /
-// _serializeTransform から切り出した WASM 非依存の純関数。
-// 実際の WASM ヒープの代わりにプレーンな ArrayBuffer を DataView で渡すだけで
-// オフセット計算を検証できる (Runtime のモックは不要)。
+// writeRenderPassDesc / writeTransform は WASM 非依存の関数なので、プレーンな ArrayBuffer でオフセット計算を検証できる
 
 function makeView(size: number): DataView {
     return new DataView(new ArrayBuffer(size));
@@ -67,15 +64,14 @@ describe("readGraphicsProfiler", () => {
         expect(p).toEqual({ drawCallCount: 0, fps: 0, lastFrameTimeMs: 0, shaderPassCount: 0, materialCacheCount: 0, frameCount: 0 });
     });
 
-    // drawCallCount は C 側で int32_t。符号付きとして読めていることを固定する
-    // (getUint32 で読むと 4294967295 になってしまう)。
+    // drawCallCount は C 側で int32_t なので、符号付きとして読めていること
     it("drawCallCount は符号付き 32bit として読む", () => {
         const view = makeView(SIZEOF_GRAPHICS_PROFILER);
         view.setInt32(0, -1, true);
         expect(readGraphicsProfiler(view).drawCallCount).toBe(-1);
     });
 
-    // frameCount は C 側で uint32_t。長時間の実行で 2^31 を超えても負にならないことを固定する。
+    // frameCount は C 側で uint32_t なので、2^31 を超えても負にならないこと
     it("frameCount は符号なし 32bit として読む", () => {
         const view = makeView(SIZEOF_GRAPHICS_PROFILER);
         view.setUint32(20, 0xFFFFFFFF, true);
@@ -86,7 +82,7 @@ describe("readGraphicsProfiler", () => {
 describe("writeRenderPassDesc", () => {
     it("colorAttachments 未指定時はゼロクリアされ、count=0 になる", () => {
         const view = makeView(SIZEOF_RENDER_PASS_DESC);
-        // 事前にゴミを書いておき、ゼロクリアされることを確認する。
+        // 事前にゴミを書いておき、ゼロクリアされること
         for (let i = 0; i < SIZEOF_RENDER_PASS_DESC; i++) view.setUint8(i, 0xff);
 
         writeRenderPassDesc(view, {}, 0);
@@ -110,7 +106,7 @@ describe("writeRenderPassDesc", () => {
 
         expect(view.getUint32(0, true)).toBe(2);
 
-        // アタッチメント0: base = 4
+        // アタッチメント 0: base = 4
         expect(view.getUint32(4 + 0, true)).toBe(7);
         expect(view.getFloat32(4 + 4, true)).toBeCloseTo(0.1, 6);
         expect(view.getFloat32(4 + 8, true)).toBeCloseTo(0.2, 6);
@@ -118,7 +114,7 @@ describe("writeRenderPassDesc", () => {
         expect(view.getFloat32(4 + 16, true)).toBeCloseTo(0.4, 6);
         expect(view.getUint32(4 + 20, true)).toBe(LoadOp.Load);
 
-        // アタッチメント1: base = 4 + 24 = 28。clearColor 省略時は既定値 [0,0,0,1]。
+        // アタッチメント 1: base = 4 + 24 = 28 (clearColor 省略時は既定値 [0,0,0,1])
         expect(view.getUint32(28 + 0, true)).toBe(9);
         expect(view.getFloat32(28 + 4, true)).toBe(0);
         expect(view.getFloat32(28 + 8, true)).toBe(0);

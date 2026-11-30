@@ -11,15 +11,15 @@
 #include <LuminoBase/Logger.hpp>
 #include <cstring>
 
-// TODO: あとで LuminoCore を wasm へリンクするように修正する。
-// そうすればこれは pch に移動できるはず。
+// TODO: LuminoCore を wasm へリンクするように修正したら、これは pch に移動できるはず
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/emscripten.h>
 #endif
 
 namespace ln::rhi::webgpu {
 
-// ------ WebGPUDevice ----------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGPUDevice
 
 WebGPUDevice::WebGPUDevice() = default;
 
@@ -31,7 +31,7 @@ VoidResult WebGPUDevice::init(const DeviceDesc& desc) {
         return LN_FORWARD_ERROR(beginResult);
     }
 
-    // 完了までポンプする。
+    // 完了までポンプする
     for (;;) {
         AsyncInitStatus st = pumpAsyncInit();
         if (st == AsyncInitStatus::Ready) {
@@ -42,9 +42,8 @@ VoidResult WebGPUDevice::init(const DeviceDesc& desc) {
             return LN_MAKE_ERROR("WebGPUDevice::init failed.");
         }
 #if defined(__EMSCRIPTEN__)
-        // ブラウザではコールバックがイベントループ経由で解決されるため、
-        // ASYNCIFY で制御を返しながら待つ。このため本関数は ASYNCIFY 済みの
-        // エントリポイント (LNInstance_Initialize) からのみ呼び出せる。
+        // ブラウザではコールバックがイベントループ経由で解決されるため、ASYNCIFY で制御を返しながら待つ
+        // ASYNCIFY 済みのエントリポイント (LNInstance_Initialize) からのみ呼び出せる
         emscripten_sleep(10);
 #endif
     }
@@ -53,7 +52,7 @@ VoidResult WebGPUDevice::init(const DeviceDesc& desc) {
 VoidResult WebGPUDevice::initAsyncBegin(const DeviceDesc& desc) {
     (void)desc;
 
-    // WebGPU インスタンスを生成する
+    // WebGPU インスタンス作成
     {
 #if LN_WEBGPU_DAWN_LATEST
         WGPUInstanceFeatureName features[] = {WGPUInstanceFeatureName_TimedWaitAny};
@@ -81,26 +80,25 @@ VoidResult WebGPUDevice::initAsyncBegin(const DeviceDesc& desc) {
     }
 
 #ifdef _WIN32
-    // Windows 環境の場合、D3DCompiler DLL をロードしておく。
-    // 先にこうしておかないと、wgpuInstanceRequestAdapter で次のようなエラーが発生することがあった。
+    // Windows 環境の場合、D3DCompiler DLL をロードしておく
+    // 先にロードしないと、wgpuInstanceRequestAdapter で次のようなエラーが発生することがあった
     // - Error: DynamicLib.Open: d3dcompiler_47.dll Windows Error: 87
     // - [WebGPU] RequestDevice failed: DynamicLib.Open: dxil.dll Windows Error: 87
     m_hD3DCompilerDLL = ::LoadLibraryW(D3DCOMPILER_DLL_W);
 #endif
 
-    // アダプターをリクエストする
-    // ネイティブ Dawn の WGPUCallbackMode_AllowSpontaneous モードではコールバックは
-    // 同期的に呼ばれるため、呼び出し直後に結果を参照できる。
-    // ブラウザではイベントループ経由で解決されるため、pumpAsyncInit で完了を確認する。
+    // アダプター要求
+    // ネイティブ Dawn の AllowSpontaneous ではコールバックが同期的に呼ばれる
+    // ブラウザではイベントループ経由で解決されるため、pumpAsyncInit で完了を確認する
     {
         WGPURequestAdapterOptions adapterOptions = WGPU_REQUEST_ADAPTER_OPTIONS_INIT;
         adapterOptions.nextInChain = nullptr;
         adapterOptions.featureLevel = WGPUFeatureLevel_Undefined;
-        // 2026/4/16時点では WGPUPowerPreference_HighPerformance を指定すると Chrome で次のように Warning するので Undefined にしておく。
+        // 2026/4/16 時点では HighPerformance を指定すると Chrome で次の Warning が出るので Undefined にしておく
         // The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127
         adapterOptions.powerPreference = WGPUPowerPreference_Undefined;
         adapterOptions.forceFallbackAdapter = false;
-        adapterOptions.backendType = WGPUBackendType_Undefined; // デバッグとかで必要なら WGPUBackendType_Vulkan とかにしてみよう。
+        adapterOptions.backendType = WGPUBackendType_Undefined; // デバッグで必要なら WGPUBackendType_Vulkan などにする
         adapterOptions.compatibleSurface = nullptr;
 
         WGPURequestAdapterCallbackInfo callbackInfo = WGPU_REQUEST_ADAPTER_CALLBACK_INFO_INIT;
@@ -134,8 +132,7 @@ Device::AsyncInitStatus WebGPUDevice::pumpAsyncInit() {
     }
 
 #if !defined(__EMSCRIPTEN__)
-    // ネイティブでは明示的にイベントを処理してコールバックを発火させる。
-    // (AllowSpontaneous では通常同期的に発火するため、これは保険である)
+    // ネイティブではイベントを処理してコールバックを発火させる (AllowSpontaneous では通常同期的に発火するため保険)
     if (m_instance) {
         wgpuInstanceProcessEvents(m_instance);
     }
@@ -152,7 +149,7 @@ Device::AsyncInitStatus WebGPUDevice::pumpAsyncInit() {
         }
         m_adapter = m_adapters[0].adapter;
 
-        // アダプター情報をログ出力する
+        // アダプター情報をログ出力
         {
             WGPUAdapterInfo info = WGPU_ADAPTER_INFO_INIT;
             WGPUStatus status = wgpuAdapterGetInfo(m_adapter, &info);
@@ -181,7 +178,7 @@ Device::AsyncInitStatus WebGPUDevice::pumpAsyncInit() {
         }
         m_device = m_deviceReq.device;
 
-        // デフォルトキューを取得する
+        // デフォルトキュー取得
         m_queue = wgpuDeviceGetQueue(m_device);
         if (!m_queue) {
             LN_LOG_ERROR("wgpuDeviceGetQueue failed.");
@@ -202,10 +199,9 @@ void WebGPUDevice::requestDeviceFromAdapter() {
     WGPUDeviceDescriptor deviceDesc = WGPU_DEVICE_DESCRIPTOR_INIT;
     deviceDesc.label = {"LuminoDevice", WGPU_STRLEN};
 
-    // RGBA32Float 等の float32 テクスチャをフィルタリング可能にする feature を要求する。
-    // これがないと float32 テクスチャのバインドグループレイアウトで
-    // UnfilterableFloat vs Float のバリデーションエラーが発生する。
-    // もしこれが使えない場合は TextureFormt で WGPUTextureSampleType_UnfilterableFloat を検討する必要があるかも。
+    // float32 テクスチャをフィルタリング可能にする feature を要求する
+    // これが無いと float32 テクスチャのバインドグループレイアウトで UnfilterableFloat vs Float のエラーになる
+    // TODO: 使えない環境では WGPUTextureSampleType_UnfilterableFloat を検討する必要があるかも
     std::vector<WGPUFeatureName> requiredFeatures;
     if (wgpuAdapterHasFeature(m_adapter, WGPUFeatureName_Float32Filterable)) {
         requiredFeatures.push_back(WGPUFeatureName_Float32Filterable);
@@ -219,12 +215,11 @@ void WebGPUDevice::requestDeviceFromAdapter() {
     }
 
     // エラーコールバック
-    // 同じエラーが毎フレーム報告されてもログが埋もれないよう、
-    // 出力は logUncapturedError で間引く。
+    // 同じエラーが毎フレーム報告されてもログが埋もれないよう、logUncapturedError で間引く
     auto onUncapturedError =
         [](WGPUDevice const*, WGPUErrorType type, WGPUStringView message, void* userdata1, void*) {
             auto* self = reinterpret_cast<WebGPUDevice*>(userdata1);
-            // WGPUStringView の length は WGPU_STRLEN のとき「NUL 終端」を意味する。
+            // length が WGPU_STRLEN のときは NUL 終端
             const size_t length = !message.data ? 0
                 : (message.length == WGPU_STRLEN ? strlen(message.data) : message.length);
             std::string text(message.data ? message.data : "", length);
@@ -240,10 +235,8 @@ void WebGPUDevice::requestDeviceFromAdapter() {
     deviceDesc.uncapturedErrorCallbackInfo.userdata1 = this;
 
     // デバイスロストコールバック
-    // mode を AllowSpontaneous にしないとコールバックが EventManager にキューイングされ、
-    // Instance 破棄時に CallbackCancelled に書き換えられてしまう。
-    // AllowSpontaneous では他の wgpu API 呼び出し中に発火しうるため、
-    // コールバック内はフラグを立てる (markDeviceLost) 以外の処理を行ってはならない。
+    // AllowSpontaneous にしないと、Instance 破棄時に CallbackCancelled に書き換えられてしまう
+    // 他の wgpu API 呼び出し中に発火しうるため、コールバック内では markDeviceLost 以外の処理を行わない
     deviceDesc.deviceLostCallbackInfo.mode = WGPUCallbackMode_AllowSpontaneous;
     deviceDesc.deviceLostCallbackInfo.userdata1 = this;
     deviceDesc.deviceLostCallbackInfo.callback =
@@ -251,7 +244,7 @@ void WebGPUDevice::requestDeviceFromAdapter() {
             auto* self = reinterpret_cast<WebGPUDevice*>(userdata1);
             if (reason == WGPUDeviceLostReason_Destroyed &&
                 !(self && self->isSimulatingDeviceLost())) {
-                return; // 正常な破棄時は無視する (擬似ロスト中の destroy はロスト扱い)
+                return; // 正常な破棄は無視する (擬似ロスト中の destroy はロスト扱い)
             }
             LN_LOG_ERROR(
                 "[WebGPU] Device lost [reason=%d]: %s",
@@ -289,9 +282,8 @@ void WebGPUDevice::requestDeviceFromAdapter() {
 }
 
 void WebGPUDevice::logUncapturedError(WGPUErrorType type, const std::string& message) {
-    // 無効なシェーダやパイプラインは描画のたびに同じエラーを報告する。
-    // 全部出すと最初の (本当の原因を含む) エラーが流れてしまうため、
-    // 同一メッセージは先頭数件だけ出力する。
+    // 無効なシェーダやパイプラインは描画のたびに同じエラーを報告する
+    // 最初のエラーが流れないよう、同一メッセージは先頭数件だけ出力する
     uint32_t count = 0;
     if (m_uncapturedErrorCounts.size() < kMaxTrackedMessages) {
         count = ++m_uncapturedErrorCounts[message];
@@ -303,7 +295,6 @@ void WebGPUDevice::logUncapturedError(WGPUErrorType type, const std::string& mes
         }
         else {
             // 記録枠を使い切っている場合は抑制せずに出力する
-            // (メッセージが多様すぎる異常時に、逆に隠してしまわないようにする)。
             count = 1;
         }
     }
@@ -323,7 +314,7 @@ void WebGPUDevice::logUncapturedError(WGPUErrorType type, const std::string& mes
     }
 
 #if defined(_MSC_VER) && defined(_DEBUG)
-    // 毎フレーム break すると操作できなくなるため、抑制されない間だけ break する。
+    // 毎フレーム break すると操作できなくなるため、抑制されない間だけ break する
     __debugbreak();
 #endif
 }
@@ -335,7 +326,7 @@ void WebGPUDevice::finalize() {
         m_queue = nullptr;
     }
     if (m_device) {
-        wgpuDeviceDestroy(m_device); // Destroyed 理由でコールバックを即発火させてから解放する
+        wgpuDeviceDestroy(m_device); // Destroyed 理由でコールバックを発火させてから解放する
         wgpuDeviceRelease(m_device);
         m_device = nullptr;
     }
@@ -357,7 +348,8 @@ void WebGPUDevice::finalize() {
     Device::finalize();
 }
 
-// ------ Stub implementations (将来実装予定) -----------------------------------------------------------------------------------------
+//==============================================================================
+// スタブ実装
 
 DeviceLimits WebGPUDevice::deviceLimits() const {
     // TODO: WGPUSupportedLimits からクエリする
@@ -396,8 +388,8 @@ Result<Ref<TextureView>> WebGPUDevice::createTextureView(Texture* texture) {
     auto view = Ref<WebGPUTextureView>::adopt(new WebGPUTextureView());
     WGPUTextureFormat fmt = toWGPUTextureFormat(webgpuTex->format());
     WGPUTextureAspect aspect = WGPUTextureAspect_All;
-    // デプスステンシルテクスチャはシェーダバインディングには DepthOnly アスペクトが必要だが、
-    // レンダーアタッチメントとして使うだけなら All でよい。
+    // デプスステンシルテクスチャはシェーダバインディングには DepthOnly アスペクトが必要
+    // レンダーアタッチメントとして使うだけなら All でよい
     auto result = view->init(this, webgpuTex->handle(), fmt, aspect,
                              webgpuTex->width(), webgpuTex->height());
     if (!result) {
@@ -480,18 +472,17 @@ Result<std::vector<uint8_t>> WebGPUDevice::readbackTexture(TextureView* view) {
 
     const uint32_t width = wgpuView->width();
     const uint32_t height = wgpuView->height();
-    // バックバッファは BGRA8/RGBA8 を想定 (4 bytes/pixel)。
-    // 返すデータはスワップチェーンの生バイト列で、RGBA への並べ替えは
-    // GraphicsContext 側で行われる (Vulkan 実装と同じ規約)。
+    // バックバッファは BGRA8/RGBA8 を想定 (4 bytes/pixel)
+    // RGBA への並べ替えは GraphicsContext 側で行う
     const uint32_t bytesPerPixel = 4;
 
-    // WebGPU の texture->buffer コピーは bytesPerRow が 256 の倍数である必要がある。
+    // WebGPU の texture->buffer コピーは bytesPerRow が 256 の倍数である必要がある
     const uint32_t unpaddedBytesPerRow = width * bytesPerPixel;
     const uint32_t kAlign = 256;
     const uint32_t paddedBytesPerRow = (unpaddedBytesPerRow + kAlign - 1) / kAlign * kAlign;
     const uint64_t bufferSize = static_cast<uint64_t>(paddedBytesPerRow) * height;
 
-    // CPU から読み出せるステージングバッファを作成する。
+    // ステージングバッファ作成
     WGPUBufferDescriptor bufDesc = WGPU_BUFFER_DESCRIPTOR_INIT;
     bufDesc.size = bufferSize;
     bufDesc.usage = WGPUBufferUsage_CopyDst | WGPUBufferUsage_MapRead;
@@ -501,7 +492,7 @@ Result<std::vector<uint8_t>> WebGPUDevice::readbackTexture(TextureView* view) {
         return LN_MAKE_ERROR("Failed to create readback staging buffer.");
     }
 
-    // テクスチャ → バッファのコピーをエンコードして送信する。
+    // テクスチャからバッファへのコピーを送信
     WGPUCommandEncoderDescriptor encDesc = WGPU_COMMAND_ENCODER_DESCRIPTOR_INIT;
     WGPUCommandEncoder encoder = wgpuDeviceCreateCommandEncoder(m_device, &encDesc);
 
@@ -527,11 +518,11 @@ Result<std::vector<uint8_t>> WebGPUDevice::readbackTexture(TextureView* view) {
     wgpuCommandEncoderRelease(encoder);
 
 #if defined(__EMSCRIPTEN__)
-    // Web 上ではマップ完了を同期的に待てないため未対応。
+    // Web 上ではマップ完了を同期的に待てないため未対応
     wgpuBufferRelease(staging);
     return LN_MAKE_ERROR("readbackTexture is not supported on Emscripten.");
 #else
-    // ステージングバッファをマップし、コールバックが発火するまでデバイスを回す。
+    // ステージングバッファをマップし、コールバックが発火するまでデバイスを回す
     struct MapState {
         bool done = false;
         WGPUMapAsyncStatus status = WGPUMapAsyncStatus_Force32;
@@ -569,7 +560,7 @@ Result<std::vector<uint8_t>> WebGPUDevice::readbackTexture(TextureView* view) {
         return LN_MAKE_ERROR("wgpuBufferGetConstMappedRange returned null.");
     }
 
-    // 行パディングを取り除きながらコピーする。
+    // 行パディングを取り除きながらコピー
     std::vector<uint8_t> pixels(static_cast<size_t>(unpaddedBytesPerRow) * height);
     for (uint32_t y = 0; y < height; ++y) {
         std::memcpy(pixels.data() + static_cast<size_t>(y) * unpaddedBytesPerRow,
@@ -585,7 +576,7 @@ Result<std::vector<uint8_t>> WebGPUDevice::readbackTexture(TextureView* view) {
 
 void WebGPUDevice::waitIdle() {
 #if defined(__EMSCRIPTEN__)
-    // FIXME: wgpuDeviceTick は使えないので、もし Web 上でバックバッファをキャプチャしたいとかなったら別の手段を考える。
+    // FIXME: wgpuDeviceTick は使えないので、Web 上でバックバッファをキャプチャするなら別の手段を考える
 #else
     if (m_device) {
         wgpuDeviceTick(m_device);
@@ -597,17 +588,16 @@ void WebGPUDevice::debugSimulateDeviceLost(bool deep) {
     m_simulatingDeviceLost = true;
     markDeviceLost("simulated");
     if (deep && m_device) {
-        // 実際にデバイスを破棄し、後続 API 呼び出しのエラー挙動まで再現する。
-        // Destroyed 理由のロストコールバックが発火するが、m_simulatingDeviceLost が
-        // 立っているためロスト扱いとして処理される。
+        // 実際にデバイスを破棄し、後続 API 呼び出しのエラー挙動まで再現する
+        // Destroyed 理由のロストコールバックは、m_simulatingDeviceLost によりロスト扱いになる
         wgpuDeviceDestroy(m_device);
     }
 }
 
 void WebGPUDevice::retire() {
-    // 旧デバイスを破棄する。Dawn (D3D12) は生存中のデバイスが HWND のスワップチェーンを
-    // 保持し続けるため、破棄しないと新デバイスが同じ HWND にスワップチェーンを作れない
-    // (E_ACCESSDENIED)。破棄後も wgpu*Release は有効なので stale リソースの解放は行える。
+    // 旧デバイスを破棄する
+    // Dawn (D3D12) は破棄しないと新デバイスが同じ HWND にスワップチェーンを作れない (E_ACCESSDENIED)
+    // 破棄後も wgpu*Release は有効なので stale リソースは解放できる
     if (m_device) {
         wgpuDeviceDestroy(m_device);
     }

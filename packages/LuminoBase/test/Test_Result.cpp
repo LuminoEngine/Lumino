@@ -3,9 +3,8 @@ using namespace ln;
 
 class Test_Result : public ::testing::Test {};
 
-// LN_MAKE_ERROR / LN_MAKE_ERROR_WITH_CODE は末尾にセミコロンを含まないため、
-// 三項演算子や波括弧なしの if/else の中でも式として使用できること。
-// (コンパイルが通ること自体が検証内容)
+// LN_MAKE_ERROR / LN_MAKE_ERROR_WITH_CODE を三項演算子や波括弧なしの if/else の中で式として使用できること
+// コンパイルが通ること自体が検証内容
 static VoidResult makeErrorInExpression(bool useCode) {
     return useCode
         ? LN_MAKE_ERROR_WITH_CODE(ErrorCode::DeviceLost, "device lost")
@@ -22,7 +21,7 @@ TEST_F(Test_Result, MakeErrorIsUsableAsExpression) {
     EXPECT_EQ(ErrorCode::RuntimeError, r2.error().code);
 }
 
-// LN_FORWARD_ERROR は引数を括弧で囲んでいるため、単純な識別子以外も渡せること。
+// LN_FORWARD_ERROR に単純な識別子以外も渡せること
 TEST_F(Test_Result, ForwardErrorAcceptsNonIdentifierArgument) {
     VoidResult source = LN_MAKE_ERROR_WITH_CODE(ErrorCode::IOError, "io error");
     const VoidResult* ptr = &source;
@@ -32,7 +31,7 @@ TEST_F(Test_Result, ForwardErrorAcceptsNonIdentifierArgument) {
     EXPECT_EQ(ErrorCode::IOError, forwarded.error().code);
 }
 
-// エラーメッセージに '%' が含まれていても、書式指定子として再展開されないこと。
+// エラーメッセージ中の '%' が書式指定子として再展開されないこと
 TEST_F(Test_Result, MessageWithPercentIsNotReexpanded) {
     VoidResult r = LN_MAKE_ERROR("%s", "C:/path/with%20space and %d %n");
     ASSERT_FALSE(r.has_value());

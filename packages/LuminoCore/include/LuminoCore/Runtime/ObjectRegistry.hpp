@@ -5,13 +5,13 @@
 
 namespace ln {
 
-/** ハンドル型。上位16bit が世代番号、下位16bit がスロットインデックス。 */
+/** ハンドル型です。(上位 16bit が世代番号、下位 16bit がスロットインデックス) */
 using LNHandle = uint32_t;
 
-/** C-API で公開するオブジェクトを世代番号付きハンドルで管理するレジストリ。 */
+/** C-API で公開するオブジェクトを世代番号付きハンドルで管理します。 */
 class ObjectRegistry {
-    // NOTE: ポインタ vs ハンドル
-    // 次の李湯で、ハンドルを採用しています。
+    // ADR: ポインタ vs ハンドル
+    // 次の理由で、ハンドルを採用している
     // | 観点 | ポインタ (`void*`) | ハンドル (`int32_t`) |
     // |---|---|---|
     // | スクリプト言語との互換性 | JavaScript の `Number` は 53bit 精度。64bit ポインタは欠落する | 32bit 整数なら問題なし |
@@ -24,30 +24,30 @@ public:
     ObjectRegistry();
     ~ObjectRegistry();
 
-    /** オブジェクトを登録しハンドルを返す。レジストリが Ref で所有権を持つ。 */
+    /** オブジェクトを登録してハンドルを返します。(レジストリが所有権を持つ) */
     LNHandle registerObject(Object* obj);
     LNHandle wrapOrRegisterObject(Object* obj);
 
-    /** ハンドルからオブジェクトポインタを解決する。無効なハンドルは nullptr を返す。 */
+    /** ハンドルからオブジェクトを取得します。(無効なハンドルは nullptr) */
     Object* resolve(LNHandle handle) const;
 
-    /** テンプレート版 resolve。型キャストを行う。 */
+    /** ハンドルから指定した型のオブジェクトを取得します。 */
     template <typename T>
     T* resolve(LNHandle handle) const {
         return static_cast<T*>(resolve(handle));
     }
 
     /**
-     * ハンドルに対応するオブジェクトの所有権を解放する。
-     * 他に参照がなければオブジェクトは破棄される。
-     * 成功時 true、無効ハンドル時 false を返す。
+     * ハンドルに対応するオブジェクトの所有権を解放します。
+     * 他に参照がなければオブジェクトは破棄されます。
+     * 無効なハンドルの場合は false を返します。
      */
     bool release(LNHandle handle);
 
-    /** オブジェクトのデストラクタから呼ばれる内部用。スロットをクリーンアップする。 */
+    /** スロットをクリーンアップします。(オブジェクトのデストラクタから呼ばれる) */
     void unregister(Object* obj);
 
-    /** 現在登録されているオブジェクト数。 */
+    /** 登録されているオブジェクト数を取得します。 */
     size_t size() const;
 
     /** ハンドルユーティリティ */

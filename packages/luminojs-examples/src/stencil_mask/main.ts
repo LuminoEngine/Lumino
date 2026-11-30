@@ -1,8 +1,7 @@
 /**
  * Stencil Mask サンプル
  *
- * 中央の円形メッシュをステンシルマスクとしてプッシュし、
- * マスク領域内でだけ敷き詰めたスプライトが見えるデモ。
+ * 中央の円形メッシュをステンシルマスクとしてプッシュし、マスク領域内でだけ敷き詰めたスプライトが見えるデモ。
  */
 import {
     Runtime,
@@ -29,16 +28,16 @@ async function main() {
     });
     const context = await GraphicsContext.createFromCanvas("#my_canvas");
 
-    // --- マスク用マテリアル (StencilMask のコンパイル済みシェーダ) ---
-    // StencilMask シェーダは texture.a * color.a * vertex.a < 0.5 で discard するため、
-    // デフォルト白テクスチャ + color α=1 + 頂点 α=1 で全域を有効マスクにする。
+    // マスク用マテリアル (StencilMask のコンパイル済みシェーダ)
+    // StencilMask シェーダは texture.a * color.a * vertex.a < 0.5 で discard する
+    // 白テクスチャ + color α=1 + 頂点 α=1 で全域を有効マスクにする
     const maskResp = await fetch(
         new URL("../../public/StencilMask.lcsh", import.meta.url).href);
     const maskData = new Uint8Array(await maskResp.arrayBuffer());
     const maskMat = Material.createFromCompiledShader(maskData);
     maskMat.setColor(1, 1, 1, 1);
 
-    // --- Mask mesh: 中央の円 (三角形ファン) ---
+    // マスクメッシュ: 中央の円 (三角形ファン)
     const segments = 64;
     const radius = 220;
     const maskVerts: Vertex[] = [
@@ -67,13 +66,13 @@ async function main() {
     );
     maskMesh.setMaterial(0, maskMat);
 
-    // --- コンテンツ: バッチ描画されるスプライト ---
+    // コンテンツ: バッチ描画されるスプライト
     const texture = await Texture.loadFromURL(
         new URL("../../public/picture1.png", import.meta.url).href);
     const spriteMat = Material.createUnlit();
     spriteMat.setMainTexture(texture);
 
-    // --- カメラ (正射影、原点は画面中央) ---
+    // カメラ (正射影、原点は画面中央)
     const camera = Camera.create();
     const viewMatrix = Matrix4x4.makeLookAt(
         { x: 0, y: 0, z: 1 },
@@ -106,7 +105,7 @@ async function main() {
 
         if (!frameInfo) {
 
-            // デバイスロスト復旧待ち。このフレームはスキップする
+            // デバイスロスト復旧待ちなので、このフレームはスキップする
 
             requestAnimationFrame(render);
 
@@ -122,7 +121,7 @@ async function main() {
                 colorAttachments: [
                     { clearColor: [0.08, 0.08, 0.12, 1.0], loadOp: LoadOp.Clear },
                 ],
-                // ステンシルマスクはステンシルバッファを必要とするため必須。
+                // ステンシルマスクにはステンシルバッファが必要
                 depthStencil: { depthBuffer },
             },
             camera,
@@ -137,7 +136,7 @@ async function main() {
         const spacing = 32;
         const offsetX = -(cols * spacing) * 0.5;
         const offsetY = -(rows * spacing) * 0.5;
-        // ノード全体で 1 つの行列を共有し、スプライトごとには offset だけ渡す。
+        // ノード全体で 1 つの行列を共有し、スプライトごとには offset だけ渡す
         const nodeXf = new Matrix4x4(); // 単位行列
         for (let i = 0; i < cols * rows; i++) {
             const col = i % cols;

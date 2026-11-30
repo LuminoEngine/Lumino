@@ -99,22 +99,21 @@ TEST_F(Test_SortKey, ZIndexPrimary) {
 }
 
 TEST_F(Test_SortKey, SequenceSecondary) {
-    // 同一 zIndex かつ同一 type のスプライトは投入順 (sequence) でキーが決まる。
-    // マテリアルのアドレスはキーに影響しない (旧実装のマテリアルハッシュ tiebreak を廃止し、
-    // 「後から描いたものが前面」というペインターズアルゴリズムを保証するため)。
+    // 同一 zIndex かつ同一 type のスプライトは投入順 (sequence) でキーが決まる
+    // マテリアルのアドレスはキーに影響しない
     DrawCommand a{}, b{};
     a.type = DrawCommandType::Sprite;
     b.type = DrawCommandType::Sprite;
     a.zIndex = 0;
     b.zIndex = 0;
-    a.material = fakeMat(0x2000); // a の方がアドレスは大きいが…
+    a.material = fakeMat(0x2000); // a の方がアドレスは大きいが
     b.material = fakeMat(0x1000);
-    a.sequence = 0;               // …先に投入された a のキーが小さくなる
+    a.sequence = 0;               // 先に投入された a のキーが小さくなる
     b.sequence = 1;
 
     EXPECT_LT(a.sortKey(), b.sortKey());
 
-    // マテリアルが違っても sequence が同じならキーは等しい (マテリアルはキーに無関係)。
+    // マテリアルが違っても sequence が同じならキーは等しい
     DrawCommand c = a;
     c.material = fakeMat(0x9999);
     EXPECT_EQ(a.sortKey(), c.sortKey());
@@ -159,11 +158,8 @@ TEST_F(Test_BatchSort, SortByZIndex) {
 }
 
 TEST_F(Test_BatchSort, SameZIndex_SpritePreservesSubmissionOrder) {
-    // 同一 zIndex のスプライトはマテリアルで並べ替えず投入順を厳密に保持する。
-    // 半透明スプライトでは「後から描いたものが前面」というペインターズアルゴリズムを
-    // 守る必要があり、マテリアルアドレス順に並べ替えると前後関係が壊れるため。
-    // 連続する同一マテリアルは flushSpriteGroup 側で 1 サブメッシュに束ねられるので、
-    // 投入順を保ってもよくあるケースでは draw 数は増えない。
+    // 同一 zIndex のスプライトはマテリアルで並べ替えず投入順を保持する
+    // マテリアルアドレス順に並べ替えると半透明スプライトの前後関係が壊れる
     DrawCommandBuffer buf;
     Material* matA = fakeMat(0x2000);
     Material* matB = fakeMat(0x1000); // 意図的に matA より低いアドレス
@@ -177,7 +173,7 @@ TEST_F(Test_BatchSort, SameZIndex_SpritePreservesSubmissionOrder) {
     std::vector<DrawCommand> cmds = buf.commands();
     BatchProcessor::sortCommands(cmds);
 
-    // 投入順 A, B, A, B のまま保持される (マテリアルでグループ化しない)。
+    // 投入順 A, B, A, B のまま保持される
     EXPECT_EQ(cmds[0].material, matA);
     EXPECT_EQ(cmds[1].material, matB);
     EXPECT_EQ(cmds[2].material, matA);
@@ -185,10 +181,8 @@ TEST_F(Test_BatchSort, SameZIndex_SpritePreservesSubmissionOrder) {
 }
 
 TEST_F(Test_BatchSort, SameZIndex_SubMeshPreservesSubmissionOrder) {
-    // 同一 zIndex の SubMesh 描画は、マテリアルのアドレスに関係なく投入順を保持しなければならない。
-    // flushSubMeshGroup は各サブメッシュを個別に描画する (マテリアルでバッチ化しても得が無い) ため、
-    // 並べ替えると深度テスト/書き込み無効の重ね描きのような順序依存の描画が壊れる。
-    // スプライトもサブメッシュも sequence による同順位の決着で投入順を保持する。
+    // 同一 zIndex の SubMesh 描画は、マテリアルのアドレスに関係なく投入順を保持すること
+    // 並べ替えると、深度テスト無効の重ね描きのような順序依存の描画が壊れる
     DrawCommandBuffer buf;
     Material* matA = fakeMat(0x2000);
     Material* matB = fakeMat(0x1000); // 意図的に matA より低いアドレス
@@ -205,8 +199,8 @@ TEST_F(Test_BatchSort, SameZIndex_SubMeshPreservesSubmissionOrder) {
     EXPECT_EQ(cmds[1].material, matB);
 }
 
-// SortMode::BackToFront: 同一 zIndex 内をビュー平面からの距離が大きい順 (奥→手前) に並べる。
-// viewDepth は flush() がビュー行列から算出するが、ここでは並べ替えロジックの検証のため直接設定する。
+// SortMode::BackToFront: 同一 zIndex 内をビュー平面からの距離が大きい順に並べる
+// viewDepth は本来 flush() が算出するが、ここでは直接設定する
 TEST_F(Test_BatchSort, DepthSort_BackToFront) {
     std::vector<DrawCommand> cmds(3);
     for (auto& c : cmds) { c.type = DrawCommandType::Sprite; c.zIndex = 0; c.material = fakeMat(0x1000); }
@@ -216,13 +210,13 @@ TEST_F(Test_BatchSort, DepthSort_BackToFront) {
 
     BatchProcessor::sortCommands(cmds, SortMode::BackToFront);
 
-    // 奥 (大きい viewDepth) から先に描く。
+    // 奥 (大きい viewDepth) から先に描く
     EXPECT_FLOAT_EQ(cmds[0].viewDepth, 10.0f);
     EXPECT_FLOAT_EQ(cmds[1].viewDepth, 5.0f);
     EXPECT_FLOAT_EQ(cmds[2].viewDepth, 1.0f);
 }
 
-// SortMode::FrontToBack: 手前 (小さい viewDepth) から先に描く。
+// SortMode::FrontToBack: 手前 (小さい viewDepth) から先に描く
 TEST_F(Test_BatchSort, DepthSort_FrontToBack) {
     std::vector<DrawCommand> cmds(3);
     for (auto& c : cmds) { c.type = DrawCommandType::Sprite; c.zIndex = 0; c.material = fakeMat(0x1000); }
@@ -237,11 +231,11 @@ TEST_F(Test_BatchSort, DepthSort_FrontToBack) {
     EXPECT_FLOAT_EQ(cmds[2].viewDepth, 10.0f);
 }
 
-// zIndex は深度モードでも主キー。深度より優先される (エンジン指定のレイヤが常に勝つ)。
+// zIndex は深度モードでも主キーとして深度より優先される
 TEST_F(Test_BatchSort, DepthSort_ZIndexDominatesDepth) {
     std::vector<DrawCommand> cmds(2);
     for (auto& c : cmds) { c.type = DrawCommandType::Sprite; c.material = fakeMat(0x1000); }
-    // zIndex が小さい方を、たとえ手前 (depth 大) でも先に描く。
+    // zIndex が小さい方を、深度に関わらず先に描く
     cmds[0].zIndex = 1; cmds[0].sequence = 0; cmds[0].viewDepth = 100.0f;
     cmds[1].zIndex = 0; cmds[1].sequence = 1; cmds[1].viewDepth = 0.0f;
 
@@ -251,7 +245,7 @@ TEST_F(Test_BatchSort, DepthSort_ZIndexDominatesDepth) {
     EXPECT_EQ(cmds[1].zIndex, 1);
 }
 
-// 深度が等しい場合は投入順 (sequence) で安定化する。
+// 深度が等しい場合は投入順 (sequence) で決まる
 TEST_F(Test_BatchSort, DepthSort_EqualDepthKeepsSubmissionOrder) {
     std::vector<DrawCommand> cmds(3);
     for (auto& c : cmds) {
@@ -272,12 +266,9 @@ TEST_F(Test_BatchSort, DepthSort_EqualDepthKeepsSubmissionOrder) {
 //------------------------------------------------------------------------------
 // SpriteMeshPool のテスト
 //
-// フレーム内の全スプライトフラッシュが単一の共有 DynamicMesh バッファを再利用していた
-// バグの回帰防止。描画は 1 つのコマンドエンコーダに記録され submit 時にのみ実行されるため、
-// バッファを共有すると後のフラッシュ (例: UI スプライト) が先のフラッシュ (例: 背景スプライト)
-// を上書きし、背景が自身のジオメトリではなく最後のフラッシュのジオメトリで描かれていた。
-// プールはフレーム内の各フラッシュに別々のスロットを渡し、フレームをまたいでスロットを
-// 再利用しなければならない。
+// フレーム内の全フラッシュが 1 つの DynamicMesh バッファを共有していたバグの回帰防止
+// 描画は submit 時に実行されるため、共有すると後のフラッシュが先のフラッシュを上書きしていた
+// プールはフレーム内の各フラッシュに別々のスロットを渡し、フレームをまたいで再利用すること
 //------------------------------------------------------------------------------
 
 class Test_SpriteMeshPool : public ::testing::Test {};
@@ -285,8 +276,7 @@ class Test_SpriteMeshPool : public ::testing::Test {};
 TEST_F(Test_SpriteMeshPool, DistinctSlotsWithinFrame) {
     SpriteMeshPool pool;
 
-    // フレーム内の各フラッシュは、2 つのフラッシュがバッファを共有しないよう、
-    // 別々の単調増加するスロットを受け取らなければならない。
+    // フレーム内の各フラッシュは、別々の単調増加するスロットを受け取ること
     EXPECT_EQ(pool.acquireSlot(), 0u);
     EXPECT_EQ(pool.acquireSlot(), 1u);
     EXPECT_EQ(pool.acquireSlot(), 2u);
@@ -301,40 +291,40 @@ TEST_F(Test_SpriteMeshPool, ResetFrameRecyclesSlots) {
     pool.acquireSlot();
     EXPECT_EQ(pool.slotCount(), 2u);
 
-    // 新しいフレーム: カーソルが巻き戻り、スロットは再確保ではなく再利用される。
+    // 新しいフレーム: カーソルが巻き戻り、スロットは再利用される
     pool.resetFrame();
     EXPECT_EQ(pool.frameCursor(), 0u);
     EXPECT_EQ(pool.acquireSlot(), 0u);
     EXPECT_EQ(pool.acquireSlot(), 1u);
-    EXPECT_EQ(pool.slotCount(), 2u); // 増えない: 同じ 2 つのスロットが再利用される
+    EXPECT_EQ(pool.slotCount(), 2u); // 同じ 2 つのスロットが再利用される
 }
 
 TEST_F(Test_SpriteMeshPool, SlotCountGrowsToPeakFlushesPerFrame) {
     SpriteMeshPool pool;
 
-    // フレーム 1: フラッシュ 2 回。
+    // フレーム 1: フラッシュ 2 回
     pool.acquireSlot();
     pool.acquireSlot();
     pool.resetFrame();
 
-    // フレーム 2: フラッシュ 4 回 -> プールは新しいピークまで成長する。
+    // フレーム 2: フラッシュ 4 回 -> プールは新しいピークまで成長する
     for (int i = 0; i < 4; ++i) pool.acquireSlot();
     EXPECT_EQ(pool.slotCount(), 4u);
 
-    // フレーム 3: フラッシュ 1 回 -> プールはピーク時の容量を保持する (スロットは再利用のため保持)。
+    // フレーム 3: フラッシュ 1 回 -> プールはピーク時のスロットを保持する
     pool.resetFrame();
     pool.acquireSlot();
     EXPECT_EQ(pool.slotCount(), 4u);
 }
 
 TEST_F(Test_SpriteMeshPool, GrowCapacityDoublesFromBase) {
-    // 空のスロットは 256 スプライトの基準値まで成長し、以降は要求に収まるまで倍々になる。
+    // 空のスロットは 256 スプライトの基準値まで成長し、以降は要求に収まるまで倍々になる
     EXPECT_EQ(SpriteMeshPool::growCapacity(0, 1), 256u);
     EXPECT_EQ(SpriteMeshPool::growCapacity(0, 256), 256u);
     EXPECT_EQ(SpriteMeshPool::growCapacity(0, 257), 512u);
     EXPECT_EQ(SpriteMeshPool::growCapacity(0, 1000), 1024u);
 
-    // サイズ確保済みのスロットは、要求が容量を超えたときだけ成長する。
+    // サイズ確保済みのスロットは、要求が容量を超えたときだけ成長する
     EXPECT_EQ(SpriteMeshPool::growCapacity(512, 100), 512u);
     EXPECT_EQ(SpriteMeshPool::growCapacity(512, 600), 1024u);
 }
@@ -342,14 +332,14 @@ TEST_F(Test_SpriteMeshPool, GrowCapacityDoublesFromBase) {
 TEST_F(Test_SpriteMeshPool, SlotCapacityRetainedAcrossFrames) {
     SpriteMeshPool pool;
 
-    // フレーム 1: 最初のフラッシュに 300 スプライトが必要 -> 呼び出し側は容量 512 を確保する。
+    // フレーム 1: 最初のフラッシュに 300 スプライトが必要 -> 呼び出し側は容量 512 を確保する
     uint32_t idx = pool.acquireSlot();
     auto& slot = pool.slotAt(idx);
-    ASSERT_LT(slot.capacity, 300u); // 新規作成されたスロットは空で始まる
+    ASSERT_LT(slot.capacity, 300u); // 新規のスロットは空
     slot.capacity = SpriteMeshPool::growCapacity(slot.capacity, 300);
     EXPECT_EQ(slot.capacity, 512u);
 
-    // フレーム 2: 同じスロットをより小さいフラッシュに再利用 -> 再確保は不要。
+    // フレーム 2: 同じスロットをより小さいフラッシュに再利用 -> 再確保は不要
     pool.resetFrame();
     uint32_t idx2 = pool.acquireSlot();
     EXPECT_EQ(idx2, idx);
@@ -381,10 +371,10 @@ TEST_F(Test_BatchSort, MixedTypes_SeparatedByType) {
 
 //------------------------------------------------------------------------------
 // BatchProcessor::spriteNormal のテスト
-// drawSprite の頂点の法線は、transform の逆転置で (0, 0, 1) を変換したワールド座標の法線。
+// drawSprite の頂点の法線は、(0, 0, 1) を transform の逆転置で変換したワールド座標の法線
 //------------------------------------------------------------------------------
 
-// 3x3 の部分を列 (ローカルの x・y・z 軸の写り先) で指定して行列を作る。平行移動は適当な値。
+// 3x3 の部分を列 (ローカルの x, y, z 軸の写り先) で指定して行列を作る (平行移動は適当な値)
 static Matrix4x4 fromColumns(const Vector3& x, const Vector3& y, const Vector3& z) {
     return Matrix4x4(x.x, x.y, x.z, 0,
                      y.x, y.y, y.z, 0,
@@ -431,7 +421,7 @@ TEST(Test_SpriteNormal, Transforms2DKeepUnitZ) {
 }
 
 TEST(Test_SpriteNormal, GeneralMatrixPerpendicularToEdges) {
-    // x 軸まわりの回転・せん断・非一様な拡大・鏡映を含む一般の M
+    // x 軸まわりの回転、せん断、非一様な拡大、鏡映を含む一般の M
     const Matrix4x4 shear = fromColumns({1, 0, 0}, {0.4f, 1, 0}, {0.2f, -0.3f, 1});
     const Matrix4x4 cases[] = {
         Matrix4x4::rotateX(0.7f) * shear * Matrix4x4::scale({2.0f, 0.5f, 3.0f}),
@@ -443,13 +433,13 @@ TEST(Test_SpriteNormal, GeneralMatrixPerpendicularToEdges) {
         EXPECT_NEAR(n.length(), 1.0f, 1e-5f);
         EXPECT_NEAR(Vector3::dot(n, column(m, 0).normalized()), 0.0f, 1e-5f);
         EXPECT_NEAR(Vector3::dot(n, column(m, 1).normalized()), 0.0f, 1e-5f);
-        // 逆転置の定義どおり: n と M の z 軸の写り先の内積は正 (ローカルの n・z = 1 > 0 が保たれる)
+        // 逆転置の定義どおり、n と M の z 軸の写り先の内積は正
         EXPECT_GT(Vector3::dot(n, column(m, 2)), 0.0f);
     }
 }
 
 TEST(Test_SpriteNormal, MatchesDrawMeshNormalMatrix) {
-    // drawMesh の経路 (Transform::normalMatrix() で (0, 0, 1) を変換) と同じ結果になること
+    // drawMesh の経路 (Transform::normalMatrix()) と同じ結果になること
     Transform cases[3];
     cases[0].rotation = Quaternion::fromAxisAngle({1, 0, 0}, 0.7f);
     cases[0].scale = {2.0f, 0.5f, 3.0f};

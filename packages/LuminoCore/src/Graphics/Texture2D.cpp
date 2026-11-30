@@ -16,8 +16,8 @@ Texture::Texture(Ref<rhi::Texture> rhiTexture, uint32_t width, uint32_t height)
 }
 
 Ref<Texture> Texture::createBackbufferWrapper() {
-    // バックバッファは実際のテクスチャリソースを持たないダミーオブジェクトとして作成。
-    // GraphicsContext::beginFrame() で毎フレーム更新されるバックバッファビューを提供するためのもの。
+    // 実際のテクスチャリソースを持たないダミーオブジェクト
+    // バックバッファビューは GraphicsContext::beginFrame() で毎フレーム更新される
     return Ref<Texture>::adopt(new Texture(0, 0, 0));
 }
 
@@ -26,7 +26,7 @@ Result<Ref<Texture>> Texture::createDepthStencil(
     uint32_t width,
     uint32_t height) {
 
-    // 深度テクスチャ (Depth24Stencil8 - スワップチェーンの深度と一致させる)
+    // 深度テクスチャ (スワップチェーンの深度と同じ Depth24Stencil8)
     rhi::TextureDesc depthDesc;
     depthDesc.width = width;
     depthDesc.height = height;
@@ -76,7 +76,7 @@ VoidResult Texture::writePixels(
     uint32_t height,
     const void* data,
     uint64_t size) {
-    // LoadFromMemory 等は幅・高さ 0 のまま包んでいるため、検証には RHI テクスチャ側の値を使う。
+    // LoadFromMemory などは幅と高さが 0 のままなので、RHI テクスチャ側の値で検証する
     if (!m_rhiTexture || m_isRenderTarget) {
         return LN_MAKE_ERROR_WITH_CODE(ErrorCode::InvalidArgument,
             "Texture is not writable. Only textures created from pixels or images can be written.");

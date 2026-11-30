@@ -12,7 +12,7 @@ public:
     VoidResult init(WebGPUDevice* device, const RenderPipelineDesc& desc);
     WGPURenderPipeline handle() const { return m_pipeline; }
 
-    /** WebGPU オブジェクトのラベルに使っている識別名。 */
+    /** WebGPU オブジェクトのラベルに使っている識別名を取得します。 */
     const std::string& debugName() const { return m_debugName; }
 
 protected:
@@ -21,7 +21,7 @@ protected:
 private:
     WebGPUDevice* m_device = nullptr;
     WGPURenderPipeline m_pipeline = nullptr;
-    // WGPUStringView はポインタを保持するだけなので、ラベル文字列はここで所有する。
+    // WGPUStringView はポインタを保持するだけなので、ラベル文字列はここで所有する
     std::string m_debugName;
 };
 

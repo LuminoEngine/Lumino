@@ -4,8 +4,8 @@
 #if defined(__EMSCRIPTEN__)
 #include <emscripten/html5_webgl.h>
 #else
-// EGL/eglplatform.h は Windows で windows.h を取り込む。min/max マクロが
-// std::min / std::max と衝突するため、先に NOMINMAX を立てておく。
+// EGL/eglplatform.h は Windows で windows.h を取り込む
+// min/max マクロが std::min / std::max と衝突するため、先に NOMINMAX を立てておく
 #if defined(_WIN32) && !defined(NOMINMAX)
 #define NOMINMAX
 #endif
@@ -16,7 +16,8 @@ namespace ln::rhi::webgl2 {
 
 class WebGL2Device;
 
-// ------ WebGL2Buffer ----------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2Buffer
 
 class WebGL2Buffer final : public Buffer {
 public:
@@ -24,7 +25,7 @@ public:
 
     uint64_t size() const override { return m_size; }
     GLuint handle() const { return m_buffer; }
-    /** このバッファをバインドするターゲット。生成時に決まり、以後変わらない。 */
+    /** このバッファをバインドするターゲット (生成時に決まり、以後変わらない) */
     GLenum target() const { return m_target; }
 
 protected:
@@ -37,7 +38,8 @@ private:
     uint64_t m_size = 0;
 };
 
-// ------ WebGL2Texture ---------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2Texture
 
 class WebGL2Texture final : public Texture {
 public:
@@ -59,10 +61,11 @@ private:
     uint32_t m_height = 0;
 };
 
-// ------ WebGL2TextureView -----------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2TextureView
 
-// GL にはビューに相当するオブジェクトが無いため、テクスチャを参照するだけの薄いラッパーになる。
-// テクスチャの寿命に巻き込まれないよう Ref で保持する。
+// GL にはビューに相当するオブジェクトが無いため、テクスチャを参照するだけのラッパー
+// テクスチャは Ref で保持する
 class WebGL2TextureView final : public TextureView {
 public:
     void init(WebGL2Texture* texture);
@@ -79,7 +82,8 @@ private:
     Ref<WebGL2Texture> m_texture;
 };
 
-// ------ WebGL2Sampler ---------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2Sampler
 
 class WebGL2Sampler final : public Sampler {
 public:
@@ -94,21 +98,20 @@ private:
     GLuint m_sampler = 0;
 };
 
-// ------ WebGL2ShaderModule ----------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2ShaderModule
 
 /**
- * GLSL ES 300 のソースを保持する。
+ * GLSL ES 300 のソースを保持します。
  *
- * ShaderModuleDesc にはステージの情報が無く、頂点なのかフラグメントなのかは
- * RenderPipeline の生成時に初めて確定する。そのためコンパイルはそこまで遅らせ、
- * 結果はステージごとにキャッシュして、同じシェーダから作られる複数のパイプライン
- * (ブレンドステート違いなど) で再コンパイルが起きないようにする。
+ * ステージは RenderPipeline の生成時に初めて確定するため、コンパイルはそこまで遅らせます。
+ * 結果はステージごとにキャッシュし、同じシェーダから作られる複数のパイプラインで再コンパイルしません。
  */
 class WebGL2ShaderModule final : public ShaderModule {
 public:
     VoidResult init(WebGL2Device* device, const ShaderModuleDesc& desc);
 
-    /** stage は GL_VERTEX_SHADER か GL_FRAGMENT_SHADER。 */
+    /** stage は GL_VERTEX_SHADER か GL_FRAGMENT_SHADER */
     Result<GLuint> getOrCompile(GLenum stage);
 
     const std::string& debugName() const { return m_debugName; }
@@ -125,7 +128,8 @@ private:
     GLuint m_fragmentShader = 0;
 };
 
-// ------ WebGL2Device ----------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2Device
 
 class WebGL2Device final : public Device {
 public:
@@ -148,25 +152,23 @@ public:
     Backend backend() const override { return Backend::WebGL2; }
 
     /**
-     * このデバイスの GL コンテキストが現在カレントかどうか。
+     * このデバイスの GL コンテキストが現在カレントかどうかを取得します。
      *
-     * GL のオブジェクト名 (GLuint) はコンテキストごとに独立している。デバイスロストの
-     * 復旧後、旧デバイスのリソースをそのまま glDelete* すると、同じ名前を持つ新しい
-     * コンテキスト側のオブジェクトを消してしまう。各リソースは破棄の前にこれを確認し、
-     * 自分のコンテキストがカレントでなければ何もしない (コンテキストごと破棄されるため
-     * 漏れにはならない)。
+     * GL のオブジェクト名はコンテキストごとに独立しています。
+     * デバイスロスト復旧後に旧デバイスのリソースを glDelete* すると、新しいコンテキストの同名のオブジェクトを消してしまいます。
+     * 各リソースは破棄の前にこれを確認し、カレントでなければ何もしません。(コンテキストごと破棄されるため漏れにはならない)
      */
     bool isContextCurrent() const;
 
 #if defined(__EMSCRIPTEN__)
-    /** SwapChain がリサイズ時に canvas のサイズを合わせるために使う。 */
+    /** SwapChain がリサイズ時に canvas のサイズを合わせるために使います。 */
     const std::string& canvasSelector() const { return m_canvasSelector; }
 #else
-    // SwapChain がウィンドウサーフェスを作るために使う。
+    // SwapChain がウィンドウサーフェスを作るために使う
     EGLDisplay eglDisplay() const { return m_eglDisplay; }
     EGLConfig eglConfig() const { return m_eglConfig; }
     EGLContext eglContext() const { return m_eglContext; }
-    /** ウィンドウサーフェスを破棄したあと、コンテキストを pbuffer 上へ戻す。 */
+    /** ウィンドウサーフェスを破棄したあと、コンテキストを pbuffer 上へ戻します。 */
     void makeDefaultSurfaceCurrent();
 #endif
 
@@ -174,7 +176,7 @@ protected:
     void finalize() override;
 
 private:
-    /** プラットフォーム固有の GL コンテキストを作り、カレントにする。 */
+    /** プラットフォーム固有の GL コンテキストを作り、カレントにします。 */
     VoidResult initContext(const DeviceDesc& desc);
     void finalizeContext();
 
@@ -186,14 +188,13 @@ private:
     EGLConfig m_eglConfig = nullptr;
     EGLContext m_eglContext = EGL_NO_CONTEXT;
     /**
-     * ウィンドウが無い状態でコンテキストをカレントにするための 1x1 サーフェス。
-     * デバイスの生成直後に組み込みシェーダと既定テクスチャを作るため、
-     * SwapChain (= ウィンドウサーフェス) を待たずにカレントにする必要がある。
+     * ウィンドウが無い状態でコンテキストをカレントにするための 1x1 サーフェス
+     * デバイスの生成直後に組み込みリソースを作るため、SwapChain を待たずにカレントにする。
      */
     EGLSurface m_eglPbuffer = EGL_NO_SURFACE;
 #endif
     DeviceLimits m_limits;
-    /** readbackTexture 用の使い回し FBO。 */
+    /** readbackTexture 用の使い回し FBO */
     GLuint m_readbackFbo = 0;
 };
 

@@ -7,8 +7,8 @@ project(LuminoCore)
 # Dependencies
 #-------------------------------------------------------------------------------
 if(LN_ENABLE_VULKAN)
-    # Vulkan ローダーは volk 経由で実行時に動的ロードするため、ビルドに必要なのは
-    # ヘッダだけです。Vulkan SDK のインストールや vulkan-1.lib のリンクは不要です。
+    # Vulkan ローダーは volk 経由で実行時にロードするため、ビルドに必要なのはヘッダだけ
+    # Vulkan SDK のインストールや vulkan-1.lib のリンクは不要
     find_package(VulkanHeaders CONFIG REQUIRED)
     find_package(volk CONFIG REQUIRED)
 endif()
@@ -58,7 +58,7 @@ endif()
 
 file(GLOB LN_LOCAL_SOURCES_shaders shaders/*.slang)
 
-# Emscripten: exclude desktop-only Graphics files
+# Emscripten: デスクトップ専用の Graphics ファイルを除外
 if(EMSCRIPTEN)
     set(LN_DESKTOP_ONLY_GRAPHICS
         ${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/DebugPrint.cpp
@@ -66,7 +66,7 @@ if(EMSCRIPTEN)
     )
     list(REMOVE_ITEM LN_LOCAL_SOURCES_Graphics ${LN_DESKTOP_ONLY_GRAPHICS})
 
-    # DeviceFactory_Web.cpp lives in rhi/ (not covered by the Graphics glob)
+    # DeviceFactory_Web.cpp は rhi/ にあり、Graphics の glob に含まれない
     list(APPEND LN_LOCAL_SOURCES_Graphics
         ${CMAKE_CURRENT_SOURCE_DIR}/src/Graphics/rhi/DeviceFactory_Web.cpp
     )
@@ -121,11 +121,9 @@ target_include_directories(
 
 # Vulkan
 if(LN_ENABLE_VULKAN)
-    # volk::volk_headers はヘッダ (volk.h / volk.c) のみを提供します。
-    # 実装は VulkanLoader.cpp が VOLK_IMPLEMENTATION 付きで取り込むため、
-    # volk.c は Lumino 本体とまったく同じコンパイル定義でビルドされます。
-    # (プリビルドの volk::volk を使うと VK_USE_PLATFORM_* の差異で
-    #  関数ポインタの集合がずれる危険があります)
+    # volk::volk_headers はヘッダ (volk.h / volk.c) のみを提供する
+    # 実装は VulkanLoader.cpp が VOLK_IMPLEMENTATION 付きで取り込み、Lumino 本体と同じコンパイル定義でビルドする
+    # プリビルドの volk::volk を使うと VK_USE_PLATFORM_* の差異で関数ポインタの集合がずれる
     target_link_libraries(${PROJECT_NAME} PRIVATE Vulkan::Headers volk::volk_headers)
     target_compile_definitions(${PROJECT_NAME} PRIVATE LN_ENABLE_VULKAN=1)
 endif()
@@ -143,9 +141,8 @@ endif()
 
 # WebGL2 (OpenGL ES 3.0)
 if(LN_ENABLE_WEBGL2)
-    # Emscripten では WebGL 2 のエントリポイントを実際に有効にするのはリンク時の
-    # -sMAX_WEBGL_VERSION=2 で、これは LuminoC (実行可能ターゲット) 側で指定している。
-    # デスクトップでは ANGLE が同じ ES 3.0 のエントリポイントを提供する。
+    # Emscripten では WebGL 2 はリンク時の -sMAX_WEBGL_VERSION=2 で有効になる (LuminoC 側で指定)
+    # デスクトップでは ANGLE が同じ ES 3.0 のエントリポイントを提供する
     target_compile_definitions(${PROJECT_NAME} PRIVATE LN_ENABLE_WEBGL2=1)
     if(LN_PLATFORM_DESKTOP)
         target_link_libraries(${PROJECT_NAME} PRIVATE
@@ -182,7 +179,7 @@ if(LN_PLATFORM_DESKTOP)
     add_custom_target(LuminoCore_shaders DEPENDS ${LN_SHADER_INL_FILES})
     add_dependencies(${PROJECT_NAME} LuminoCore_shaders)
 
-    # Make generated .inl files findable by Material.cpp via #include "shaders/..."
+    # 生成した .inl を Material.cpp から #include "shaders/..." で参照できるようにする
     target_include_directories(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 endif()
 

@@ -8,7 +8,7 @@ import {
     type IParticleEffect,
 } from "../../src/ParticleEffect";
 
-// TS と C++ で共有するフィクスチャ。C++ 側 (LuminoCore/test/Test_Particle.cpp) は .lnpe を読み込んで検証する。
+// TS と C++ で共有するフィクスチャ (C++ 側の LuminoCore/test/Test_Particle.cpp は .lnpe を読み込んで検証する)
 const FIXTURE_DIR = fileURLToPath(new URL("../../../LuminoCore/test/assets/", import.meta.url));
 const SAMPLE_JSON = FIXTURE_DIR + "particle-sample.json";
 
@@ -20,7 +20,7 @@ function minimal(emitter: Record<string, unknown>): IParticleEffect {
     return upgradeParticleEffect({ schemaVersion: 1, emitters: [{ id: "e", capacity: 10, ...emitter }] });
 }
 
-// バイナリの先頭から読む (形式は ParticleEffect.ts の writeBinary の説明を参照)。
+// バイナリの先頭から読む (形式は ParticleEffect.ts の writeBinary を参照)
 function header(binary: Uint8Array) {
     const v = new DataView(binary.buffer, binary.byteOffset, binary.byteLength);
     const paramCount = v.getUint32(8, true);
@@ -50,7 +50,7 @@ describe("upgradeParticleEffect", () => {
         expect(once.schemaVersion).toBe(1);
         expect((once.emitters[0] as unknown as Record<string, unknown>).futureModule).toEqual({ x: 1 });
         expect(once.weather).toEqual({ layer: "stage" });
-        // 入力は変更しない。
+        // 入力は変更しない
         expect((src as Record<string, unknown>).schemaVersion).toBeUndefined();
     });
 
@@ -95,7 +95,7 @@ describe("compileParticleEffect", () => {
     });
 
     it("範囲の上下が逆の値を並べ直して警告する", () => {
-        // 今の雨のプリセットの scale (min 0.7 / max 0.09) のような値。
+        // 雨のプリセットの scale (min 0.7 / max 0.09) のような値
         const a = compileParticleEffect(minimal({ size: { range: [0.7, 0.09] } }));
         const b = compileParticleEffect(minimal({ size: { range: [0.09, 0.7] } }));
         expect(a.warnings.length).toBe(1);

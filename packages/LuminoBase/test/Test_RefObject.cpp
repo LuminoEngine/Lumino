@@ -3,7 +3,7 @@ using namespace ln;
 
 namespace {
 
-// 生存しているインスタンス数。デストラクタが呼ばれたかどうかの判定に使う。
+// 生存しているインスタンス数
 int g_liveCount = 0;
 
 class Node : public RefObject {
@@ -22,8 +22,8 @@ protected:
     void SetUp() override { g_liveCount = 0; }
 };
 
-// node = node->child のように、代入元が「今まさに解放される側」のメンバである場合でも安全であること。
-// 先に reset() してしまうと、o 自身が解放済みメモリになる。
+// node = node->child のように、代入元が解放される側のメンバである場合でも安全であること
+// 先に reset() すると、o 自身が解放済みメモリになる
 TEST_F(Test_RefObject, CopyAssignFromMemberOfReleasedObject) {
     {
         Ref<Node> node = Ref<Node>::adopt(new Node());
@@ -34,7 +34,7 @@ TEST_F(Test_RefObject, CopyAssignFromMemberOfReleasedObject) {
 
         node = node->child;
 
-        // 親だけが破棄され、子は node に引き継がれて生き残る。
+        // 親だけが破棄され、子は node に引き継がれる
         EXPECT_EQ(1, g_liveCount);
         EXPECT_EQ(2, node->value);
         EXPECT_EQ(1u, node->refCount());
@@ -42,7 +42,7 @@ TEST_F(Test_RefObject, CopyAssignFromMemberOfReleasedObject) {
     EXPECT_EQ(0, g_liveCount);
 }
 
-// ムーブ代入も同じ順序の問題を持つ。
+// ムーブ代入も同じ順序の問題を持つ
 TEST_F(Test_RefObject, MoveAssignFromMemberOfReleasedObject) {
     {
         Ref<Node> node = Ref<Node>::adopt(new Node());

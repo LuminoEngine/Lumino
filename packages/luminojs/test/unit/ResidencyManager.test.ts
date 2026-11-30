@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ResidencyManager, type ResidentResource } from "../../src/ResidencyManager";
 
-// ResidencyManager は WASM Runtime に依存しない (Handle は単なる number として
-// 扱われるだけで、Runtime.module や cwrap は参照しない)。そのためモックの
-// ResidentResource を実装するだけで、実際の WASM ロードなしにテストできる。
+// ResidencyManager は WASM Runtime に依存しないため、モックの ResidentResource だけでテストできる
 class MockResource implements ResidentResource {
     handle: number;
     lastUsedFrame: number;
@@ -102,7 +100,7 @@ describe("ResidencyManager.disposeAll", () => {
         expect(b.evictedCount).toBe(1);
         expect(unloaded.evictedCount).toBe(0); // 未ロードなので evict 不要
 
-        // 追跡が空になっているため、以降の gc は何もしない。
+        // 追跡が空になっているため、以降の gc は何もしない
         a.evictedCount = 0;
         rm.gc(999999);
         expect(a.evictedCount).toBe(0);
@@ -123,7 +121,7 @@ describe("ResidencyManager.invalidateAll", () => {
         expect(a.handle).toBe(0);
         expect(unloaded.evictedCount).toBe(0);
 
-        // disposeAll と異なり追跡は維持されるため、再アップロード後の gc は機能する。
+        // disposeAll と異なり追跡は維持されるため、再アップロード後の gc は機能する
         a.handle = 5; // ensure() による再アップロードを模擬
         a.lastUsedFrame = 0;
         rm.gc(rm.threshold + 1);

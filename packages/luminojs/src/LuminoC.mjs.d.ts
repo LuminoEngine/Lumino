@@ -1,4 +1,4 @@
-/** Type declaration for the Emscripten-generated LuminoC WASM module. */
+/** Emscripten が生成する LuminoC WASM モジュールの型宣言です。 */
 declare function LuminoCFactory(opts?: Record<string, unknown>): Promise<LuminoCModule>;
 
 interface LuminoCModule {

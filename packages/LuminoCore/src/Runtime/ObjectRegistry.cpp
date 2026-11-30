@@ -26,8 +26,7 @@ LNHandle ObjectRegistry::registerObject(Object* obj) {
         m_slots.push_back(Slot{});
     }
 
-    // Object のデストラクタから unregister が呼ばれるが、
-    // ここで先にスロット情報をクリアしておくことで二重解放を防ぐ
+    // 先にスロット情報をクリアして、デストラクタからの unregister による二重解放を防ぐ
     Slot& slot = m_slots[index];
     slot.object = obj;
     slot.object->m_registryIndex = index;
@@ -38,8 +37,7 @@ LNHandle ObjectRegistry::registerObject(Object* obj) {
 
 LNHandle ObjectRegistry::wrapOrRegisterObject(Object* obj) {
     if (!obj) return LN_NULL_HANDLE;
-    // registerObject も m_mutex を取るため、ロックを保持したまま呼ぶと
-    // デッドロックする。既登録チェックのスコープでロックを解放してから呼ぶ。
+    // registerObject も m_mutex を取るため、ロックを解放してから呼ぶ
     {
         std::lock_guard<std::mutex> lock(m_mutex);
         if (obj->m_registryIndex != 0) {
@@ -74,8 +72,7 @@ bool ObjectRegistry::release(LNHandle handle) {
     uint16_t index = handleIndex(handle);
     uint16_t gen = handleGeneration(handle);
 
-    // object のデストラクタから release() が再帰的に呼ばれる可能性があるため、
-    // ここではスロットのクリアと free list への追加だけ行い、実際の release() はロック外で行う。
+    // デストラクタから release() が再帰的に呼ばれる可能性があるため、release() はロック外で行う
     Object* object = nullptr;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
@@ -106,7 +103,7 @@ void ObjectRegistry::unregister(Object* obj) {
     Slot& slot = m_slots[index];
     if (slot.object != obj) return;
 
-    slot.object = nullptr; // ここで release() は呼ばない（デストラクタ中なので）
+    slot.object = nullptr; // デストラクタ中なので release() は呼ばない
     slot.generation++;
     m_freeList.push_back(index);
 }

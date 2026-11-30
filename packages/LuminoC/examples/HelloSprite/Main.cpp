@@ -1,8 +1,7 @@
 ﻿/**
  * HelloSprite サンプル
  *
- * LNCamera_SetOrthographic で正射影カメラを作成し、
- * LNRenderer_DrawSprite で画面中央に1枚のスプライトを描画する最小サンプル。
+ * 正射影カメラと LNRenderer_DrawSprite でスプライトを描画する最小サンプル。
  */
 #include "../Utils.h"
 
@@ -50,7 +49,7 @@ int main() {
         rpDesc.colorAttachments[0].clearColor[3] = 1.0f;
         LNRenderer_BeginRenderPass(renderer, graphicsContext, &rpDesc, camera);
 
-        // スプライトを 1 枚、画面中央に描画する (このカメラでは原点が画面中央)。
+        // 画面中央にスプライトを描画
         LNRenderer_DrawSprite(
             renderer, material, 0,
             NULL,

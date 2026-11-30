@@ -5,17 +5,17 @@
 namespace ln {
 namespace shader { class UnifiedShader2; }
 
-/** マテリアル定数バッファ内の単一メンバ情報 (シェーダリフレクションから取得) */
+/** マテリアル定数バッファ内のメンバ情報です。(シェーダリフレクションから取得) */
 struct MaterialMemberInfo {
     std::string name;       // 例: "u_time"
-    int16_t offset;         // CB内のバイトオフセット
+    int16_t offset;         // CB 内のバイトオフセット
     int16_t size;           // バイトサイズ
 };
 
 /**
- * ShaderPass: シェーダモジュールとPipelineLayoutをまとめて保持する。
+ * シェーダモジュールと PipelineLayout をまとめて保持します。
  *
- * セットインデックスはシェーダのリフレクション情報から動的に決定される:
+ * セットインデックスはシェーダのリフレクション情報から決まります。
  * - $Material (bare uniform) → Set N (通常 0)
  * - viewData  (ParameterBlock) → Set ?N
  * - sceneData (ParameterBlock) → Set ?N
@@ -28,10 +28,8 @@ public:
     ~ShaderPass() override;
 
     /**
-     * .lcshバイナリから指定インデックスのパス (GlobalShaderPass) のシェーダモジュールと
-     * PipelineLayoutを一括構築する。
-     * view/scene/objectのBindGroupLayoutDescは共有のものを引数で受け取り、
-     * リフレクション情報に基づくセットインデックスに配置する。
+     * .lcsh バイナリから指定インデックスのパスのシェーダモジュールと PipelineLayout を構築します。
+     * view/scene/object の BindGroupLayoutDesc は共有のものを受け取り、リフレクションに基づくセットインデックスに配置します。
      *
      * @param passIndex UnifiedShader2 内の GlobalShaderPass インデックス (デフォルト 0)
      */
@@ -43,9 +41,8 @@ public:
 
 #ifdef LUMINO_USE_SLANG
     /**
-     * コンパイル済み UnifiedShader2 から指定インデックスのパスを構築する。
-     * ShaderCompiler2 でコンパイルした結果を直接渡すことで、
-     * シリアライズ/デシリアライズを省略できる。LUMINO_USE_SLANG が有効な場合のみ使用可能。
+     * コンパイル済み UnifiedShader2 から指定インデックスのパスを構築します。
+     * シリアライズを省略できます。(LUMINO_USE_SLANG が有効な場合のみ)
      * @param passIndex UnifiedShader2 内の GlobalShaderPass インデックス (デフォルト 0)
      */
     static Result<Ref<ShaderPass>> createFromUnifiedShader(
@@ -57,18 +54,18 @@ public:
 
     // アクセサ
 
-    /** このパスの名前 (例: "Forward", "GBuffer"). */
+    /** このパスの名前 (例: "Forward", "GBuffer") を取得します。 */
     const std::string& passName() const { return m_passName; }
 
     /**
-     * このパスの元になったシェーダの識別名 (例: "Unlit.slang")。
+     * このパスの元になったシェーダの識別名 (例: "Unlit.slang") を取得します。
      *
-     * .lcsh に記録されたソースファイル名、または生成時に明示的に指定された名前。
-     * 実行時にパイプライン生成が失敗したときのエラーメッセージに使う。
+     * .lcsh に記録されたソースファイル名、または生成時に指定された名前です。
+     * パイプライン生成が失敗したときのエラーメッセージに使います。
      */
     const std::string& shaderName() const { return m_shaderName; }
 
-    /** エラーメッセージ用の識別子 ("<シェーダ名>:<パス名>")。 */
+    /** エラーメッセージ用の識別子 ("<シェーダ名>:<パス名>") を取得します。 */
     std::string debugLabel() const {
         return (m_shaderName.empty() ? std::string("(unnamed shader)") : m_shaderName) + ":" + m_passName;
     }
@@ -80,58 +77,53 @@ public:
     rhi::PipelineLayout* pipelineLayout() const { return m_pipelineLayout.get(); }
     uint64_t materialParamBufferSize() const { return m_materialParamBufferSize; }
 
-    /** マテリアル ($Material) BindGroup のディスクリプタセットインデックス。 */
+    /** $Material BindGroup のディスクリプタセットインデックスを取得します。 */
     int16_t materialSetIndex() const { return m_materialSetIndex; }
 
-    /** 名前ベースのパラメータ設定のための $Global CB メンバレイアウト。 */
+    /** $Global CB のメンバレイアウトを取得します。 */
     const std::vector<MaterialMemberInfo>& materialMembers() const { return m_materialMembers; }
 
-    /** マテリアル ($Material) セットの BindGroupLayoutDesc。 */
+    /** $Material セットの BindGroupLayoutDesc を取得します。 */
     const rhi::BindGroupLayoutDesc& materialLayoutDesc() const { return m_materialLayoutDesc; }
 
-    /** マテリアルセット内のバインディング名 (materialLayoutDesc().entries と対応)。 */
+    /** マテリアルセット内のバインディング名を取得します。(materialLayoutDesc().entries と対応) */
     const std::vector<std::string>& materialBindingNames() const { return m_materialBindingNames; }
 
     /**
-     * 各 Sampler バインディングが担当するテクスチャのバインディング名
-     * (materialLayoutDesc().entries と対応。Sampler 以外のエントリと、対応先が
-     * 特定できなかった Sampler は空文字列)。
+     * 各 Sampler バインディングに対応するテクスチャのバインディング名を取得します。
      *
-     * Material の名前付きサンプラー設定 (Material::setNamedSamplerState) は
-     * テクスチャ名をキーにしているため、Sampler バインディングからテクスチャ名を
-     * 逆引きするためにパス構築時に一度だけ解決しておく。
+     * materialLayoutDesc().entries と対応します。
+     * Sampler 以外のエントリと、対応先を特定できなかった Sampler は空文字列です。
+     * Material::setNamedSamplerState はテクスチャ名をキーにするため、パス構築時に逆引きしておきます。
      */
     const std::vector<std::string>& materialSamplerTextureNames() const { return m_materialSamplerTextureNames; }
 
-    /** ビューデータのディスクリプタセットインデックス (シェーダリフレクションから取得)。 */
+    /** ビューデータのディスクリプタセットインデックスを取得します。 */
     int16_t viewSetIndex() const { return m_viewSetIndex; }
 
-    /** シーンデータのディスクリプタセットインデックス (シェーダリフレクションから取得)。 */
+    /** シーンデータのディスクリプタセットインデックスを取得します。 */
     int16_t sceneSetIndex() const { return m_sceneSetIndex; }
 
-    /** オブジェクトデータのディスクリプタセットインデックス (シェーダリフレクションから取得)。 */
+    /** オブジェクトデータのディスクリプタセットインデックスを取得します。 */
     int16_t objectSetIndex() const { return m_objectSetIndex; }
 
-    /** ビュー/カメラデータの共有 BindGroupLayoutDesc。 */
+    /** ビューデータの共有 BindGroupLayoutDesc を取得します。 */
     const rhi::BindGroupLayoutDesc& viewLayoutDesc() const { return m_viewLayoutDesc; }
 
-    /** シーン/ライティングデータの共有 BindGroupLayoutDesc。 */
+    /** シーンデータの共有 BindGroupLayoutDesc を取得します。 */
     const rhi::BindGroupLayoutDesc& sceneLayoutDesc() const { return m_sceneLayoutDesc; }
 
-    /** オブジェクト単位データの共有 BindGroupLayoutDesc。 */
+    /** オブジェクトデータの共有 BindGroupLayoutDesc を取得します。 */
     const rhi::BindGroupLayoutDesc& objectLayoutDesc() const { return m_objectLayoutDesc; }
 
-    /** シェーダリフレクションから取得したオブジェクト単位の UBO サイズ。 */
+    /** オブジェクト単位の UBO サイズを取得します。 */
     uint64_t objectUBOSize() const { return m_objectUBOSize; }
 
     /**
-     * 現在生存している ShaderPass の数 (プロセス全体)。
+     * 生存している ShaderPass の数 (プロセス全体) を取得します。
      *
-     * 1 つの ShaderPass は GPU シェーダモジュール 2 個 (頂点/フラグメント) と
-     * パイプラインレイアウト 1 個を所有するため、この値は
-     * 「GPU 上のシェーダモジュール数 / 2」「パイプラインレイアウト数」と一致する。
-     * Shader を共有して Material を複数作ったときに、シェーダモジュールが
-     * 増えていないことを計測するために公開している。
+     * 1 つの ShaderPass は GPU シェーダモジュール 2 個とパイプラインレイアウト 1 個を所有します。
+     * Shader を共有して Material を作ったときに、シェーダモジュールが増えていないことの確認に使います。
      * @see LNGraphicsProfiler::shaderPassCount
      */
     static int32_t liveCount() { return s_liveCount; }
@@ -139,13 +131,12 @@ public:
 private:
     ShaderPass();
 
-    // Shader は 1 度デシリアライズした UnifiedShader2 から全パスを構築するため、
-    // buildFromUnifiedShader を直接呼ぶ。
+    // Shader は 1 度デシリアライズした UnifiedShader2 から全パスを構築するため、buildFromUnifiedShader を直接呼ぶ
     friend class Shader;
 
     /**
-     * 内部用: createFromCompiledShader と createFromUnifiedShader が共有する実装。
-     * @param shaderName 空の場合は UnifiedShader2::sourceName() を使う。
+     * createFromCompiledShader と createFromUnifiedShader が共有する実装です。
+     * @param shaderName 空の場合は UnifiedShader2::sourceName() を使う
      */
     static Result<Ref<ShaderPass>> buildFromUnifiedShader(
         shader::UnifiedShader2* unifiedShader, rhi::Device* device, size_t passIndex,
@@ -172,13 +163,13 @@ private:
     std::vector<std::string> m_materialBindingNames;
     std::vector<std::string> m_materialSamplerTextureNames;
 
-    // 共有 BindGroupLayoutDesc (値型、GPUオブジェクトは持たない)
+    // 共有 BindGroupLayoutDesc (値型、GPU オブジェクトは持たない)
     rhi::BindGroupLayoutDesc m_viewLayoutDesc;
     rhi::BindGroupLayoutDesc m_sceneLayoutDesc;
     rhi::BindGroupLayoutDesc m_objectLayoutDesc;
     uint64_t m_objectUBOSize = 0;
 
-    /** 生存インスタンス数。ShaderPass は生成と破棄がまれなので単純なカウンタで足りる。 */
+    /** 生存インスタンス数 */
     static int32_t s_liveCount;
 };
 

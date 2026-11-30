@@ -2,11 +2,7 @@
  * hello_triangle.cpp
  *
  * RHI API を使って色付き三角形を描画するデモ。
- * Vulkan バックエンドが正しく動作することを確認する。
- *
- * PlatformWindow でウィンドウを作成し、
- * window->graphicsContext() でデバイスとスワップチェーンを取得する。
- * 低レベル RHI (Buffer, Pipeline 等) は ctx->device() 経由で使用する。
+ * 低レベル RHI (Buffer, Pipeline など) は ctx->device() 経由で使用する。
  */
 
 #include <LuminoCore/CoreInstance.hpp>
@@ -20,7 +16,8 @@
 #include <cstdio>
 #include <cstdlib>
 
-// -- 頂点データ --
+//==============================================================================
+// 頂点データ
 struct Vertex {
     float pos[2];
     float color[3];
@@ -77,7 +74,7 @@ int main() {
 
         auto* globalPass = globalPasses[0].get();
 
-        // デバイスのバックエンドに基づいてシェーダターゲットを選択する。
+        // デバイスのバックエンドからシェーダターゲットを選択
         ln::shader::ShaderTarget shaderTarget;
         ShaderCodeFormat codeFormat;
         switch (device->backend()) {
@@ -120,11 +117,11 @@ int main() {
         fsDesc.codeSizeBytes = fragBlob->data.size();
         auto fragShader = *device->createShaderModule(fsDesc);
 
-        // 4. パイプラインレイアウト（バインドなし）
+        // 4. パイプラインレイアウト (バインドなし)
         PipelineLayoutDesc plDesc;
         auto pipelineLayout = *device->createPipelineLayout(plDesc);
 
-        // 5. レンダーパイプライン（RenderPass は beginRenderPass 時に取得）
+        // 5. レンダーパイプライン (RenderPass は beginRenderPass 時に取得)
         RenderPipelineDesc rpDesc;
         rpDesc.layout = pipelineLayout.get();
         rpDesc.vertexShader = vertShader.get();

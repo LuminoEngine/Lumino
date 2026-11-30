@@ -1,8 +1,7 @@
 /**
  * SSR (Screen Space Reflection)
  *
- * 地面の平面と回転する三角形を G-Buffer に描画し、
- * スクリーンスペース反射と合成する。
+ * 地面の平面と回転する三角形を G-Buffer に描画し、スクリーンスペース反射と合成する。
  *
  * レンダリングパイプライン:
  *   パス 1: G-Buffer (アルベド、ワールド法線 + 深度、メタリック/ラフネス/AO)
@@ -29,12 +28,12 @@ async function main() {
     const W = canvas.width;
     const H = canvas.height;
 
-    // WASM モジュールをロードし、Lumino インスタンスを初期化する (WebGPU デバイスが作成される)
+    // WASM モジュールをロードし、Lumino インスタンスを初期化する
     await Runtime.initialize({
         wasmPath: new URL("../../../luminojs/lib/LuminoC.wasm", import.meta.url).href,
     });
 
-    // canvas から GraphicsContext を作成する
+    // canvas から GraphicsContext を作成
     const context = await GraphicsContext.createFromCanvas("#my_canvas");
 
     // レンダーターゲット
@@ -142,7 +141,7 @@ async function main() {
 
         if (!frameInfo) {
 
-            // デバイスロスト復旧待ち。このフレームはスキップする
+            // デバイスロスト復旧待ちなので、このフレームはスキップする
 
             requestAnimationFrame(render);
 
@@ -152,7 +151,7 @@ async function main() {
 
         const { renderer, colorBuffer, depthBuffer } = frameInfo;
 
-        // -- G-Buffer パス --
+        // G-Buffer パス
         renderer.beginRenderPass(
             context,
             {
@@ -170,7 +169,7 @@ async function main() {
         renderer.drawMesh(triMesh, triTransform, 0);
         renderer.endRenderPass();
 
-        // -- SSR + 合成パス --
+        // SSR + 合成パス
         renderer.beginRenderPass(
             context,
             {

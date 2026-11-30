@@ -23,7 +23,7 @@ int main(void) {
     LNTexture2D_CreateRenderTarget(graphicsContext, rtWidth, rtHeight, &rt1);
     LNTexture2D_CreateRenderTarget(graphicsContext, rtWidth, rtHeight, &rt2);
 
-    // RT 描画用の共有デプスバッファ (両 RT は同じサイズ)
+    // RT 描画用の共有デプスバッファ
     LNHandle rtDepth = LN_NULL_HANDLE;
     LNTexture2D_CreateDepthStencil(graphicsContext, rtWidth, rtHeight, &rtDepth);
 
@@ -69,8 +69,9 @@ int main(void) {
         0.0f, 0.0f, 0.0f,   // 注視点
         0.0f, 1.0f, 0.0f);  // 上方向
 
-    // RT テクスチャをバックバッファに並べて表示するための画面四角形 2 つ
-    //    左の四角形: [-1, -1] から [0, 1]   右の四角形: [0, -1] から [1, 1]
+    // RT テクスチャをバックバッファに並べて表示する四角形 2 つ
+    // 左: [-1, -1] から [0, 1]
+    // 右: [0, -1] から [1, 1]
     LNVertex leftQuadVerts[4] = {
         { -1.0f,  1.0f, 0.0f,  0,0,1,  0.0f, 0.0f,  1,1,1,1,  1,0,0,0 },
         {  0.0f,  1.0f, 0.0f,  0,0,1,  1.0f, 0.0f,  1,1,1,1,  1,0,0,0 },
@@ -127,7 +128,7 @@ int main(void) {
         LNHandle renderer, colorBuffer, depthBuffer;
         LNGraphicsContext_BeginFrame(graphicsContext, WINDOW_W, WINDOW_H, &renderer, &colorBuffer, &depthBuffer);
 
-        // --- Pass 1: 赤い三角形を RT1 へ描画 ---
+        // Pass 1: 赤い三角形を RT1 へ描画
         LNRenderPassDesc rt1Desc;
         LNRenderPassDesc_Init(&rt1Desc);
         rt1Desc.colorAttachmentCount = 1;
@@ -141,8 +142,8 @@ int main(void) {
         LNRenderer_DrawMesh(renderer, triMesh1, &triTransform, 0);
         LNRenderer_EndRenderPass(renderer);
 
-        // --- Pass 2: 緑の三角形を RT2 へ描画 ---
-        // 見た目の違いを出すため逆方向に回転させる
+        // Pass 2: 緑の三角形を RT2 へ描画
+        // 逆方向に回転させる
         LNTransform triTransform2 = {
             0, 0, 0,
             0, 0, sinf(-angle * 0.5f), cosf(-angle * 0.5f),
@@ -161,7 +162,7 @@ int main(void) {
         LNRenderer_DrawMesh(renderer, triMesh2, &triTransform2, 0);
         LNRenderer_EndRenderPass(renderer);
 
-        // --- Pass 3: 両方の RT テクスチャをバックバッファに並べて描画 ---
+        // Pass 3: 両方の RT テクスチャをバックバッファに並べて描画
         LNRenderPassDesc bbDesc;
         LNRenderPassDesc_Init(&bbDesc);
         bbDesc.colorAttachments[0].clearColor[0] = 0.1f;

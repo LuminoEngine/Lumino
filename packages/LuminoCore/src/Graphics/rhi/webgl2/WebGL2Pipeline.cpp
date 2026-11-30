@@ -6,7 +6,8 @@
 
 namespace ln::rhi::webgl2 {
 
-// ------ WebGL2BindGroup -------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2BindGroup
 
 void WebGL2BindGroup::init(const BindGroupEntry* entries, size_t entryCount) {
     for (size_t i = 0; i < entryCount; ++i) {
@@ -21,7 +22,8 @@ const BindGroupEntry* WebGL2BindGroup::find(uint32_t binding) const {
     return nullptr;
 }
 
-// ------ WebGL2PipelineLayout --------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2PipelineLayout
 
 void WebGL2PipelineLayout::init(const PipelineLayoutDesc& desc) {
     m_setLayouts = desc.setLayouts;
@@ -41,7 +43,8 @@ Result<Ref<BindGroup>> WebGL2PipelineLayout::createBindGroup(
     return Ref<BindGroup>(bg);
 }
 
-// ------ WebGL2RenderPipeline --------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2RenderPipeline
 
 VoidResult WebGL2RenderPipeline::init(const RenderPipelineDesc& desc) {
     if (!desc.vertexShader || !desc.fragmentShader) {
@@ -51,7 +54,7 @@ VoidResult WebGL2RenderPipeline::init(const RenderPipelineDesc& desc) {
         return LN_MAKE_ERROR("RenderPipelineDesc requires a PipelineLayout.");
     }
     m_debugName = desc.debugName.empty() ? std::string("LuminoPipeline") : desc.debugName;
-    // プログラムの破棄はシェーダモジュールと同じコンテキスト上で行う必要がある。
+    // プログラムの破棄はシェーダモジュールと同じコンテキスト上で行う必要がある
     m_device = static_cast<WebGL2ShaderModule*>(desc.vertexShader)->device();
     auto* layout = static_cast<WebGL2PipelineLayout*>(desc.layout);
     m_combinedSamplers = layout->combinedSamplers();
@@ -62,9 +65,9 @@ VoidResult WebGL2RenderPipeline::init(const RenderPipelineDesc& desc) {
     m_blend = desc.blendStates.empty() ? BlendState{} : desc.blendStates[0];
     m_depthStencil = desc.depthStencil;
 
-    // ---- プログラムのリンク ----
-    // ESSL 300 のエントリポイントは main 固定。SPIRV-Cross がエントリポイントごとに
-    // 別ソースを出力するため、desc.vertexEntry / fragmentEntry は参照しない。
+    // プログラムのリンク
+    // ESSL 300 のエントリポイントは main 固定
+    // SPIRV-Cross がエントリポイントごとに別ソースを出力するため、desc.vertexEntry / fragmentEntry は参照しない
     auto vsResult = static_cast<WebGL2ShaderModule*>(desc.vertexShader)->getOrCompile(GL_VERTEX_SHADER);
     if (!vsResult) return LN_FORWARD_ERROR(vsResult);
     auto fsResult = static_cast<WebGL2ShaderModule*>(desc.fragmentShader)->getOrCompile(GL_FRAGMENT_SHADER);
@@ -77,7 +80,7 @@ VoidResult WebGL2RenderPipeline::init(const RenderPipelineDesc& desc) {
     glAttachShader(m_program, *vsResult);
     glAttachShader(m_program, *fsResult);
     glLinkProgram(m_program);
-    // シェーダは各 ShaderModule が所有し続けるため、ここではデタッチのみ行う。
+    // シェーダは各 ShaderModule が所有するため、デタッチのみ行う
     glDetachShader(m_program, *vsResult);
     glDetachShader(m_program, *fsResult);
 
@@ -91,25 +94,25 @@ VoidResult WebGL2RenderPipeline::init(const RenderPipelineDesc& desc) {
         return LN_MAKE_ERROR("Failed to link GLSL ES program. (%s) %s", m_debugName.c_str(), log.c_str());
     }
 
-    // ---- combined sampler にテクスチャユニット番号を割り当てる ----
-    // ESSL 300 には layout(binding = N) が無いため、名前でロケーションを引いて設定する。
-    // 対応表の添字がそのままユニット番号になる。
+    // combined sampler にテクスチャユニット番号を割り当てる
+    // ESSL 300 には layout(binding = N) が無いため、名前でロケーションを引いて設定する
+    // 対応表の添字がユニット番号
     glUseProgram(m_program);
     for (size_t i = 0; i < m_combinedSamplers.size(); ++i) {
         const GLint loc = glGetUniformLocation(m_program, m_combinedSamplers[i].name.c_str());
         if (loc < 0) {
-            // 両ステージとも参照していない組は最適化で消える。エラーにはしない。
+            // 両ステージとも参照していない組は最適化で消えるため、エラーにはしない
             continue;
         }
         glUniform1i(loc, static_cast<GLint>(i));
     }
 
-    // ---- ユニフォームブロックにバインディングポイントを割り当てる ----
+    // ユニフォームブロックにバインディングポイントを割り当てる
     uint32_t nextBindingPoint = 0;
     for (size_t set = 0; set < layout->setLayouts().size(); ++set) {
         const auto& entries = layout->setLayouts()[set].entries;
 
-        // 動的オフセットの並び順は WebGPU と同じく binding 番号の昇順とする。
+        // 動的オフセットの並び順は WebGPU と同じく binding 番号の昇順
         std::vector<uint32_t> dynamicBindings;
         for (const auto& e : entries) {
             if (e.hasDynamicOffset && e.type == BindingType::UniformBuffer) {
@@ -125,7 +128,7 @@ VoidResult WebGL2RenderPipeline::init(const RenderPipelineDesc& desc) {
                 static_cast<int32_t>(set), static_cast<int32_t>(e.binding));
             const GLuint blockIndex = glGetUniformBlockIndex(m_program, blockName.c_str());
             if (blockIndex == GL_INVALID_INDEX) {
-                // どちらのステージからも参照されていないブロックはリンク時に消える。
+                // どちらのステージからも参照されていないブロックはリンク時に消える
                 continue;
             }
             glUniformBlockBinding(m_program, blockIndex, nextBindingPoint);
@@ -148,7 +151,7 @@ VoidResult WebGL2RenderPipeline::init(const RenderPipelineDesc& desc) {
 }
 
 void WebGL2RenderPipeline::applyFixedFunctionState() const {
-    // カリング。
+    // カリング
     if (m_cullMode == CullMode::None) {
         glDisable(GL_CULL_FACE);
     } else {
@@ -156,11 +159,10 @@ void WebGL2RenderPipeline::applyFixedFunctionState() const {
         glCullFace(m_cullMode == CullMode::Front ? GL_FRONT : GL_BACK);
     }
 
-    // ワインディングは反転させる。頂点シェーダで gl_Position.y を反転している
-    // (SPIRV-Cross の flip_vert_y) ため、画面上の巻き方向が入れ替わるため。
+    // 頂点シェーダで gl_Position.y を反転している (flip_vert_y) ため、ワインディングも反転させる
     glFrontFace(m_frontFace == FrontFace::CCW ? GL_CW : GL_CCW);
 
-    // ブレンド。
+    // ブレンド
     if (m_blend.enabled) {
         glEnable(GL_BLEND);
         glBlendFuncSeparate(toGLBlendFactor(m_blend.srcColor), toGLBlendFactor(m_blend.dstColor),
@@ -172,9 +174,8 @@ void WebGL2RenderPipeline::applyFixedFunctionState() const {
     const GLboolean writeColor = m_blend.colorWriteEnabled ? GL_TRUE : GL_FALSE;
     glColorMask(writeColor, writeColor, writeColor, writeColor);
 
-    // 深度。GL は GL_DEPTH_TEST を無効にすると書き込みも行われないため、
-    // 「テストはしないが書き込む」場合は GL_ALWAYS でテストを有効にする
-    // (WebGPU の depthCompare = Always と同じ扱い)。
+    // 深度
+    // GL は GL_DEPTH_TEST を無効にすると書き込みも行われないため、テストせずに書き込む場合は GL_ALWAYS で有効にする
     if (!m_depthStencil.depthTestEnable && !m_depthStencil.depthWriteEnable) {
         glDisable(GL_DEPTH_TEST);
     } else {
@@ -185,7 +186,7 @@ void WebGL2RenderPipeline::applyFixedFunctionState() const {
     }
     glDepthMask(m_depthStencil.depthWriteEnable ? GL_TRUE : GL_FALSE);
 
-    // ステンシル。参照値は applyStencilReference で別途設定する。
+    // ステンシル (参照値は applyStencilReference で設定する)
     if (m_depthStencil.stencilTestEnable) {
         glEnable(GL_STENCIL_TEST);
         glStencilOpSeparate(GL_FRONT,

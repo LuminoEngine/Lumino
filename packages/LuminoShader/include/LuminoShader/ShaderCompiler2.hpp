@@ -27,10 +27,9 @@ public:
     void addSearchPath(const fs::path& path) { m_searchPaths.push_back(path); }
 
     /**
-     * 生成した WGSL を Dawn で検証するかどうか (既定: 検証可能なビルドでは有効)。
+     * 生成した WGSL を Dawn で検証するかどうか (既定: 検証可能なビルドでは有効)
      *
-     * Slang は WGSL 固有の制約 (textureSample を uniform control flow から呼ぶ等) を
-     * 検査しないため、これを無効にすると WebGPU 実行時まで不正に気づけなくなる。
+     * Slang は WGSL 固有の制約を検査しないため、無効にすると WebGPU 実行時まで不正に気づけない。
      * @see WgslValidator
      */
     void setWgslValidationEnabled(bool enabled) { m_validateWgsl = enabled; }
@@ -47,8 +46,7 @@ private:
     VoidResult buildEntryPoint(ShaderTarget target, int targetIndex, int entryPointIndex);
     VoidResult buildTargetShaderPass(ShaderTarget target, GlobalShaderPass2* globalShaderPass);
 
-    // Slang の GLSL 出力は Vulkan 風 GLSL で ESSL ではないため、GLSL ES 300 は Slang の
-    // ターゲットとしては扱わず、ビルド済みの SPIRV ターゲットを SPIRV-Cross に通して作る。
+    // Slang の GLSL 出力は ESSL ではないため、GLSL ES 300 は SPIRV ターゲットを SPIRV-Cross に通して作る
     VoidResult buildGlslEs300Target();
     VoidResult buildGlslEs300EntryPoint(const TargetEntryPoint2* spirvEntryPoint);
 
@@ -61,12 +59,12 @@ private:
     VoidResult mergeTargetBindingLayouts();
 
     /**
-     * 生成された WGSL を検証する。不正があればエラーを返す。
-     * 検証器が使えないビルドでは何もせず成功を返す。
+     * 生成された WGSL を検証します。(不正があればエラーを返す)
+     * 検証器が使えないビルドでは何もせず成功を返します。
      */
     VoidResult validateWgsl(const std::string& entryPointName, const char* code, size_t length);
 
-    /** 検証に失敗した WGSL をファイルへ書き出す。書き出せた場合はそのパスを返す。 */
+    /** 検証に失敗した WGSL をファイルへ書き出します。(書き出せた場合はそのパスを返す) */
     fs::path dumpFailedWgsl(const std::string& entryPointName, const char* code, size_t length);
 
     Result<VertexInputAttribute> makeVertexInputAttribute(

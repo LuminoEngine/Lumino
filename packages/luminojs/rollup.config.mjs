@@ -8,14 +8,14 @@ export default {
         format: "es",
         sourcemap: true,
     },
-    // LuminoC.mjs は Emscripten が生成するモジュールで、出力と同じ lib/ に置かれる。
-    // rollup でバンドルしてはいけない。
+    // LuminoC.mjs は Emscripten が生成するモジュールで、出力と同じ lib/ に置かれる
+    // rollup でバンドルしてはいけない
     external: ["./LuminoC.mjs"],
     plugins: [
         typescript({
             tsconfig: "./tsconfig.json",
-            // 型宣言は build:typecheck の tsc かこのプラグイン自身が出力する。
-            // 二重出力の問題を避けること。
+            // 型宣言は build:typecheck の tsc かこのプラグイン自身が出力する
+            // 二重出力にならないようにすること
             declaration: true,
             declarationDir: "lib",
         }),

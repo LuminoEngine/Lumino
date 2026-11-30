@@ -15,7 +15,7 @@ inline std::unique_ptr<ln::shader::ShaderCompiler2> compileParameterBlock1() {
     return compiler;
 }
 
-// .lcsh に保存し、そのバイト列を読み戻す。一時ファイルは削除する。
+// .lcsh に保存し、そのバイト列を読み戻す (一時ファイルは削除する)
 inline std::vector<uint8_t> saveAndRead(const ln::shader::UnifiedShader2* shader, const char* fileName) {
     auto tempPath = std::filesystem::temp_directory_path() / fileName;
     auto saveResult = ln::shader::UnifiedShaderSerializer2::saveToFile(shader, tempPath);

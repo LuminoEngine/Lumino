@@ -123,7 +123,8 @@ TEST_F(Test_Matrix4x4, ViewProjectionRH) {
     );
 }
 
-// ---- transformCoord (列ベクトル規約 out = M * (v, 1)) ----
+//==============================================================================
+// transformCoord (列ベクトル規約 out = M * (v, 1))
 
 TEST_F(Test_Matrix4x4, TransformCoord_Translation) {
     Matrix4x4 t = Matrix4x4::translate(Vector3(3, 4, 5));
@@ -145,7 +146,8 @@ TEST_F(Test_Matrix4x4, TransformCoord_TRS) {
     ASSERT_NEAR(v.z, 0.f, kEps);
 }
 
-// ---- レイアウト (列優先: 要素 (row, col) は m[col * 4 + row]) ----
+//==============================================================================
+// レイアウト (列優先: 要素 (row, col) は m[col * 4 + row])
 
 TEST_F(Test_Matrix4x4, Identity) {
     Matrix4x4 m = Matrix4x4::identity();
@@ -182,7 +184,8 @@ TEST_F(Test_Matrix4x4, ScaleLayout) {
     EXPECT_FLOAT_EQ(s.m[15], 1.0f);
 }
 
-// ---- 回転 (列優先での要素配置を検証) ----
+//==============================================================================
+// 回転 (列優先での要素配置を検証)
 
 TEST_F(Test_Matrix4x4, RotateX_90) {
     Matrix4x4 r = Matrix4x4::rotateX(kPi / 2);
@@ -238,7 +241,8 @@ TEST_F(Test_Matrix4x4, FromQuaternion_MatchesRotateZ) {
     EXPECT_TRUE(matNear(mr, mq));
 }
 
-// ---- 射影 ----
+//==============================================================================
+// 射影
 
 TEST_F(Test_Matrix4x4, PerspectiveRH_Layout) {
     const float nearZ = 0.1f, farZ = 100.0f;
@@ -265,7 +269,8 @@ TEST_F(Test_Matrix4x4, Ortho_Layout) {
     EXPECT_FLOAT_EQ(o.m[15], 1.0f);
 }
 
-// ---- 乗算 ----
+//==============================================================================
+// 乗算
 
 TEST_F(Test_Matrix4x4, MultiplyIdentity) {
     Matrix4x4 m = Matrix4x4::rotateY(0.5f);
@@ -274,7 +279,8 @@ TEST_F(Test_Matrix4x4, MultiplyIdentity) {
     EXPECT_TRUE(matNear(id * m, m));
 }
 
-// ---- 点の変換 (列ベクトル規約 out = M * v) ----
+//==============================================================================
+// 点の変換 (列ベクトル規約 out = M * v)
 
 TEST_F(Test_Matrix4x4, TransformPoint_Translation) {
     Matrix4x4 t = Matrix4x4::translate(Vector3{3, 4, 5});
@@ -316,7 +322,8 @@ TEST_F(Test_Matrix4x4, TRS_Composition) {
     EXPECT_NEAR(v.z, 0.0f, kEps);
 }
 
-// ---- 逆行列 ----
+//==============================================================================
+// 逆行列
 
 TEST_F(Test_Matrix4x4, Inverse_Identity) {
     Matrix4x4 id = Matrix4x4::identity();
@@ -350,7 +357,8 @@ TEST_F(Test_Matrix4x4, Inverse_RoundTrip_TRS) {
     EXPECT_TRUE(matNear(product, Matrix4x4::identity(), 1e-4f));
 }
 
-// ---- 転置 ----
+//==============================================================================
+// 転置
 
 TEST_F(Test_Matrix4x4, Transpose_RoundTrip) {
     Matrix4x4 m = Matrix4x4::rotateY(0.7f);
@@ -367,7 +375,8 @@ TEST_F(Test_Matrix4x4, Transpose_SwapsRowCol) {
     EXPECT_FLOAT_EQ(t.m[1], 0.0f);
 }
 
-// ---- LookAt ----
+//==============================================================================
+// LookAt
 
 TEST_F(Test_Matrix4x4, LookAtRH_TransformsEyeToOrigin) {
     Vector3 eye{0, 0, 5};

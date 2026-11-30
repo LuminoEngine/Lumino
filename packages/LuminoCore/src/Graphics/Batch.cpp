@@ -16,26 +16,18 @@ uint64_t DrawCommand::sortKey() const {
     // | 63..48 (16bit) | 47 (1bit) | 46..32 (15bit) | 31..0 (32bit) |
     // | zIndex + 32768 | type      | reserved        | sequence       |
     //
-    // タイプはビット47（下位フィールドの上位）を占めるため、特定のzレベルにあるすべてのスプライト（タイプ=0）は、
-    // 同じレベルにあるすべてのサブメッシュ（タイプ=1）よりも前にソートされます。
-    // これにより、ソートされた出力においてすべてのスプライトが連続した状態になり、
-    // flushSpriteGroup がグループ全体に対して単一の頂点バッファを構築するために必要な条件が満たされます。
+    // 同じ zIndex のスプライト (type=0) は、サブメッシュ (type=1) より前にソートされる
+    // flushSpriteGroup がグループ全体で単一の頂点バッファを構築するには、スプライトが連続している必要がある
     uint64_t z = static_cast<uint64_t>(static_cast<uint32_t>(zIndex + 32768)) & 0xFFFF;
 
-    // パーティクルはスプライトと同じ 0 にし、投入順でスプライトと前後させる。
+    // パーティクルはスプライトと同じ 0 にし、投入順でスプライトと前後させる
     uint64_t t = (type == DrawCommandType::SubMesh) ? 1ULL : 0ULL;
 
-    // 下位フィールドは Sprite / SubMesh いずれも投入順 (sequence) を使う。
+    // 下位フィールドは Sprite / SubMesh いずれも投入順 (sequence) を使う
     //
-    // 以前は Sprite のみマテリアルポインタのハッシュでソートし、同一マテリアルを隣接させて
-    // draw 数を減らす最適化をしていた。しかしこれは同一 zIndex のスプライトの前後関係を
-    // マテリアルのアドレス次第（実質ランダム）で決めてしまい、「後から描いたものが前面に来る」
-    // というペインターズアルゴリズムの期待を壊していた（半透明スプライトでは順序の入れ替え自体が
-    // 合成結果を変えてしまうため不正）。
-    //
-    // 投入順を厳密に保持することで同 z の前後関係が描画順どおりになる。連続する同一マテリアルの
-    // スプライトは flushSpriteGroup 側で 1 サブメッシュに束ねられるため、よくあるケースでは
-    // draw 数は増えない（マテリアルが交互になる時だけサブメッシュが分割される）。
+    // ADR: 以前は Sprite をマテリアルポインタのハッシュでソートし、draw 数を減らしていた
+    // しかし同一 zIndex のスプライトの前後関係がマテリアルのアドレス次第になり、描画順どおりにならなかった
+    // 連続する同一マテリアルのスプライトは flushSpriteGroup で 1 サブメッシュに束ねられるため、投入順でも draw 数は通常増えない
     uint64_t lower = static_cast<uint64_t>(sequence);
 
     return (z << 48) | (t << 47) | lower;
@@ -146,13 +138,11 @@ Result<std::unique_ptr<BatchProcessor>> BatchProcessor::create(GraphicsContext* 
 }
 
 void BatchProcessor::sortCommands(std::vector<DrawCommand>& commands, SortMode mode) {
-    // std::stable_sort ではなく std::sort を使う。stable_sort は要素数の半分の一時バッファを
-    // ヒープに確保するため、毎フレーム 1 回の malloc/free になる。下の 2 つの比較関数は
-    // どちらも最後に投入順 (sequence) で決着する全順序なので、等価な要素が存在せず、
-    // std::sort でも stable_sort と同じ並びになる。sequence をキーから外す場合は
-    // stable_sort に戻すこと。
+    // stable_sort は一時バッファをヒープに確保するため、std::sort を使う
+    // 比較関数はどちらも最後に sequence で決着する全順序なので、std::sort でも同じ並びになる
+    // sequence をキーから外す場合は stable_sort に戻すこと
     if (mode == SortMode::Stable) {
-        // zIndex 主 + type + 投入順。sortKey() に畳み込んだ単調キーで比較する。
+        // zIndex + type + 投入順を畳み込んだ sortKey() で比較する
         std::sort(commands.begin(), commands.end(),
             [](const DrawCommand& a, const DrawCommand& b) {
                 return a.sortKey() < b.sortKey();
@@ -160,9 +150,9 @@ void BatchProcessor::sortCommands(std::vector<DrawCommand>& commands, SortMode m
         return;
     }
 
-    // 深度モード: zIndex を主キーに残しつつ、同一 zIndex 内をビュー平面からの距離で並べる。
-    // type ビットは使わない (スプライトとサブメッシュを深度順に混在させる必要があるため)。
-    // 距離が等しい場合は投入順 (sequence) で安定化する。
+    // 深度モード: 同一 zIndex 内をビュー平面からの距離で並べる
+    // スプライトとサブメッシュを深度順に混在させるため、type ビットは使わない
+    // 距離が等しい場合は投入順で決める
     const bool frontToBack = (mode == SortMode::FrontToBack);
     std::sort(commands.begin(), commands.end(),
         [frontToBack](const DrawCommand& a, const DrawCommand& b) {
@@ -176,17 +166,16 @@ void BatchProcessor::sortCommands(std::vector<DrawCommand>& commands, SortMode m
 }
 
 Vector3 BatchProcessor::spriteNormal(const Matrix4x4& transform) {
-    // 左上 3x3 の列 (列優先なので m[0..2], m[4..6], m[8..10]) を c_x, c_y, c_z とすると、
-    // 逆転置で (0, 0, 1) を変換した向きは (c_x × c_y) / det(M3) になる。
-    // det(M3) = (c_x × c_y)・c_z なので、逆行列を作らずに normalize(c_x × c_y) × sign(det) で求まる。
-    // 鏡映 (det < 0) では外積の向きが反転するのを sign(det) で戻す。
+    // 左上 3x3 の列 (m[0..2], m[4..6], m[8..10]) を c_x, c_y, c_z とすると、
+    // 逆転置で (0, 0, 1) を変換した向きは (c_x × c_y) / det(M3) になる
+    // det(M3) = (c_x × c_y)・c_z なので、normalize(c_x × c_y) × sign(det) で求まる
     const float* m = transform.m;
     const Vector3 cx{m[0], m[1], m[2]};
     const Vector3 cy{m[4], m[5], m[6]};
     const Vector3 cz{m[8], m[9], m[10]};
     const Vector3 n = Vector3::cross(cx, cy);
     const float det = Vector3::dot(n, cz);
-    // 行列式が 0 (拡大率 0 など) や NaN のときは逆転置が定義できないので、従来どおり (0, 0, 1) にする。
+    // 行列式が 0 や NaN のときは逆転置が定義できないので (0, 0, 1) にする
     if (!(std::abs(det) > 0.0f)) {
         return Vector3::unitZ();
     }
@@ -198,10 +187,9 @@ Result<void> BatchProcessor::flush(Renderer* renderer, DrawCommandBuffer* comman
     auto& commands = commandBuffer->commands();
     if (commands.empty()) return {};
 
-    // 深度モードでは各コマンドのソート基準点をビュー空間へ変換し、ビュー平面からの距離を求める。
-    // 基準点: スプライトはアンカー (transform * offset)、サブメッシュは原点 (transform の平行移動)。
-    // ビュー空間 Z はカメラ前方が負になる RH 系のため、距離 = -viewZ とする
-    // (Perspective/Orthographic いずれでもビュー平面からの距離として正しい)。
+    // 深度モードでは各コマンドの基準点をビュー空間へ変換し、ビュー平面からの距離を求める
+    // 基準点はスプライトがアンカー (transform * offset)、サブメッシュが原点 (transform の平行移動)
+    // ビュー空間 Z はカメラ前方が負なので、距離 = -viewZ
     if (sortMode != SortMode::Stable) {
         for (auto& cmd : commands) {
             Vector3 worldPos;
@@ -222,7 +210,7 @@ Result<void> BatchProcessor::flush(Renderer* renderer, DrawCommandBuffer* comman
     uint32_t groupStart = 0;
     uint32_t count = static_cast<uint32_t>(commands.size());
 
-    // スプライトとパーティクルは同じ頂点バッファに詰めるので、同じグループとして扱う。
+    // スプライトとパーティクルは同じ頂点バッファに詰めるので、同じグループとして扱う
     auto groupOf = [](DrawCommandType t) {
         return t == DrawCommandType::SubMesh ? DrawCommandType::SubMesh : DrawCommandType::Sprite;
     };
@@ -231,11 +219,9 @@ Result<void> BatchProcessor::flush(Renderer* renderer, DrawCommandBuffer* comman
         DrawCommandType groupType = groupOf(commands[groupStart].type);
         uint32_t groupEnd = groupStart + 1;
 
-        // 同じ type の連続したグループを見つける。
-        // マテリアルが異なるスプライトも 1 回の flushSpriteGroup 呼び出しにまとめられ、
-        // そこで単一の頂点バッファ内にマテリアルごとの別々のサブメッシュが構築される。
-        // ここでマテリアルごとに分割すると、各グループが同じ m_spriteMesh バッファを
-        // オフセット 0 から上書きし、先行するドローコールの頂点データを壊してしまう。
+        // 同じ type の連続したグループを見つける
+        // マテリアルが異なるスプライトも 1 回の flushSpriteGroup にまとめ、マテリアルごとのサブメッシュにする
+        // マテリアルごとに分割すると、各グループが同じバッファを上書きしてしまう
         while (groupEnd < count &&
                groupOf(commands[groupEnd].type) == groupType) {
             ++groupEnd;
@@ -260,7 +246,7 @@ Result<void> BatchProcessor::flush(Renderer* renderer, DrawCommandBuffer* comman
 Result<void> BatchProcessor::flushSpriteGroup(
     Renderer* renderer, const DrawCommand* begin, uint32_t count) {
 
-    // 四角形の数を数える。スプライトは 1 つ、パーティクルは粒の数。
+    // 四角形の数を数える (スプライトは 1 つ、パーティクルは粒の数)
     uint32_t quadCapacity = 0;
     for (uint32_t i = 0; i < count; ++i) {
         const auto& cmd = begin[i];
@@ -270,9 +256,8 @@ Result<void> BatchProcessor::flushSpriteGroup(
     }
     if (quadCapacity == 0) return {};
 
-    // このフラッシュ用に別々のプールスロットを取得する。フレーム内の各フラッシュは
-    // 自身のバッファを使わなければならない: 描画は今記録されるが実行は submit 時なので、
-    // バッファを共有すると後のフラッシュが先のフラッシュの頂点を上書きしてしまう。
+    // このフラッシュ用のプールスロットを取得する
+    // 実行は submit 時なので、バッファを共有すると後のフラッシュが先の頂点を上書きしてしまう
     uint32_t slotIndex = m_spritePool.acquireSlot();
     auto& slot = m_spritePool.slotAt(slotIndex);
     if (quadCapacity > slot.capacity) {
@@ -285,9 +270,9 @@ Result<void> BatchProcessor::flushSpriteGroup(
     }
     Mesh* spriteMesh = slot.mesh.get();
 
-    // 2D カメラの場合、頂点 cy の符号を反転して左上原点 (Y+ 下) のレイアウトに切り替える。
-    // Y 反転プロジェクションとの二重反転により NDC ワインディングは CCW のまま保たれる。
-    // パーティクルは粒の空間 (Y-Up) で四角形を作り、向きは transform で決めるので、この切り替えは受けない。
+    // 2D カメラの場合、頂点 cy の符号を反転して左上原点 (Y+ 下) にする
+    // Y 反転プロジェクションとの二重反転により、NDC ワインディングは CCW のまま
+    // パーティクルは粒の空間 (Y-Up) で四角形を作るので、この切り替えは受けない
     const bool layout2D = renderer->isCurrentCamera2D();
 
     m_vertexStaging.resize(quadCapacity * 4);
@@ -295,7 +280,7 @@ Result<void> BatchProcessor::flushSpriteGroup(
     m_submeshStaging.clear();
     m_materialStaging.clear();
 
-    // マテリアルが変わるところでサブメッシュを分ける。空の範囲 (粒が 0 のパーティクル) は作らない。
+    // マテリアルが変わるところでサブメッシュを分ける (空の範囲は作らない)
     uint32_t quads = 0;
     uint32_t batchStart = 0;
     Material* currentMaterial = nullptr;
@@ -321,8 +306,8 @@ Result<void> BatchProcessor::flushSpriteGroup(
         if (cmd.type == DrawCommandType::Particles) {
             written = cmd.particles.world->writeQuads(
                 cmd.particles.instance, cmd.particles.rendererIndex, cmd.particles.transform,
-                // 先行コマンドで容量を使い切った後に粒 0 のパーティクルが来ると quads == quadCapacity になる。
-                // operator[] は末尾の次を指せないので、data() からのオフセットで渡す (書き込みは maxQuads=0 で行われない)。
+                // 容量を使い切った後に粒 0 のパーティクルが来ると quads == quadCapacity になる
+                // operator[] は末尾の次を指せないので、data() からのオフセットで渡す
                 m_vertexStaging.data() + quads * 4, quadCapacity - quads);
         } else {
             writeSpriteQuad(cmd.sprite, layout2D, &m_vertexStaging[quads * 4]);
@@ -345,7 +330,7 @@ Result<void> BatchProcessor::flushSpriteGroup(
     closeBatch();
     if (quads == 0) return {};
 
-    // GPU へアップロードする
+    // GPU へアップロード
     auto vr = spriteMesh->updateVertices(0, m_vertexStaging.data(), quads * 4);
     if (!vr) {
         return vr;
@@ -357,14 +342,14 @@ Result<void> BatchProcessor::flushSpriteGroup(
 
     spriteMesh->setSubmeshes(m_submeshStaging.data(), static_cast<uint32_t>(m_submeshStaging.size()));
 
-    // メッシュのスロットにマテリアルを割り当てる
+    // メッシュのスロットにマテリアルを割り当て
     auto& meshMaterials = spriteMesh->materials();
     meshMaterials.resize(m_materialStaging.size());
     for (size_t i = 0; i < m_materialStaging.size(); ++i) {
         meshMaterials[i] = Ref<Material>::retain(m_materialStaging[i]);
     }
 
-    // 単位トランスフォームで描画する (位置はすでにワールド空間)
+    // 単位トランスフォームで描画 (位置はワールド空間)
     return renderer->drawMeshImmediate(spriteMesh, Transform::identity());
 }
 
@@ -372,8 +357,8 @@ void BatchProcessor::writeSpriteQuad(const DrawCommand::SpriteData& s, bool layo
     float w = s.size.x;
     float h = s.size.y;
 
-    // pivot は矩形上の基準点 (0,0)=視覚的な左上, (0.5,0.5)=中央, (1,1)=右下。
-    // pos がこの pivot 位置に一致し、下の rotation もこの点を軸に回転する。
+    // pivot は矩形上の基準点 ((0,0)=左上, (0.5,0.5)=中央, (1,1)=右下)
+    // pos がこの pivot 位置に一致し、回転もこの点を軸にする
     float left  = -s.pivot.x * w;
     float right = (1.0f - s.pivot.x) * w;
 
@@ -381,7 +366,7 @@ void BatchProcessor::writeSpriteQuad(const DrawCommand::SpriteData& s, bool layo
     //   v0=TL(left,top) v1=TR(right,top) v2=BL(left,bottom) v3=BR(right,bottom)
     //   3D (Y+ up):   top は +、bottom は - (pivot.y=0 が視覚的な上端)
     //   2D (Y+ down): top/bottom の符号が反転
-    // UV / index winding は両モード共通。2D は ortho Y 反転と組み合わさり NDC で CCW のまま。
+    // UV と index winding は両モード共通 (2D は ortho の Y 反転と組み合わさり NDC で CCW のまま)
     float cx[4] = { left, right, left, right };
     float cy[4];
     if (layout2D) {
@@ -401,19 +386,17 @@ void BatchProcessor::writeSpriteQuad(const DrawCommand::SpriteData& s, bool layo
     const float uu[4] = { u0, u1, u0, u1 };
     const float vv[4] = { v0, v0, v1, v1 };
 
-    // 頂点の法線は、transform の逆転置で (0, 0, 1) を変換したワールド座標の法線。
-    // 頂点はワールド座標で詰めて単位行列の Transform で描くため、シェーダの
-    // ln_WorldIT は単位行列になり、メッシュと同じ式でそのまま扱える。
-    // 2D カメラの cy 反転 (layout2D) は位置だけの話で、法線には影響させない。
-    // tangent は今のところ固定値のまま (transform を掛けていない)。
+    // 頂点の法線は、(0, 0, 1) を transform の逆転置で変換したワールド座標の法線
+    // シェーダの ln_WorldIT は単位行列になるため、メッシュと同じ式で扱える
+    // 2D カメラの cy 反転は位置だけで、法線には影響させない
+    // TODO: tangent は固定値のまま (transform を掛けていない)
     Vertex v{};
     v.normal = spriteNormal(s.transform);
     v.tangent = {1, 0, 0, 1};
     v.color = s.color;
 
-    // ローカル矩形の4隅を offset だけずらし、transform でワールド空間へ変換する。
-    // world = transform * (localCorner + offset)。
-    // position / rotation / scale は transform に畳み込まれている。
+    // ローカル矩形の 4 隅を offset だけずらし、transform でワールド空間へ変換する
+    // world = transform * (localCorner + offset)
     for (int j = 0; j < 4; ++j) {
         v.position = s.transform.transformCoord(
             Vector3{cx[j] + s.offset.x, cy[j] + s.offset.y, 0.0f});
@@ -427,7 +410,7 @@ Result<void> BatchProcessor::flushSubMeshGroup(
     const DrawCommand* begin,
     uint32_t count) {
 
-    // 各サブメッシュを個別に描画する
+    // 各サブメッシュを個別に描画
     for (uint32_t i = 0; i < count; ++i) {
         const auto& cmd = begin[i];
         auto result = renderer->drawSingleSubMesh(

@@ -12,7 +12,8 @@
 
 namespace ln::rhi::vulkan {
 
-// ------ VulkanSampler --------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanSampler
 
 static VkFilter toVkFilter(FilterMode f) {
     return f == FilterMode::Nearest ? VK_FILTER_NEAREST : VK_FILTER_LINEAR;
@@ -57,7 +58,8 @@ void VulkanSampler::finalize() {
     Sampler::finalize();
 }
 
-// ------ VulkanShaderModule ----------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanShaderModule
 
 VulkanShaderModule::VulkanShaderModule() = default;
 
@@ -86,7 +88,8 @@ void VulkanShaderModule::finalize() {
     ShaderModule::finalize();
 }
 
-// ------ VulkanBindGroupLayout ----------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanBindGroupLayout
 
 static VkDescriptorType toVkDescriptorType(BindingType t) {
     switch (t) {
@@ -121,7 +124,7 @@ VoidResult VulkanBindGroupLayout::init(VulkanDevice* device, const BindGroupLayo
         b.descriptorCount = 1;
         b.stageFlags = toVkShaderStage(e.visibility);
 
-        // hasDynamicOffset が設定されていれば dynamic なディスクリプタタイプを使う。
+        // hasDynamicOffset が設定されていれば dynamic なディスクリプタタイプを使う
         bool isDynamic = e.hasDynamicOffset &&
             (e.type == BindingType::UniformBuffer || e.type == BindingType::StorageBuffer);
         if (isDynamic) {
@@ -151,7 +154,8 @@ void VulkanBindGroupLayout::finalize() {
     BindGroupLayout::finalize();
 }
 
-// ------ VulkanBindGroup ----------------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanBindGroup
 
 VulkanBindGroup::VulkanBindGroup() = default;
 
@@ -160,8 +164,7 @@ VoidResult VulkanBindGroup::init(VulkanDevice* device, DescriptorPoolManager& po
                                   const BindGroupEntry* entries, size_t entryCount) {
     m_device = device;
 
-    // 下の bufInfos/imgInfos は固定長のスタック配列なので、ここで弾かないと
-    // リリースビルドで範囲外書き込みになる。
+    // bufInfos/imgInfos は固定長のスタック配列なので、ここで弾かないと範囲外書き込みになる
     if (entryCount > kMaxBindGroupEntries) {
         return LN_MAKE_ERROR("BindGroup entry count exceeds kMaxBindGroupEntries.");
     }
@@ -190,7 +193,7 @@ VoidResult VulkanBindGroup::init(VulkanDevice* device, DescriptorPoolManager& po
             bufInfos[i].offset = e.offset;
             bufInfos[i].range = e.size > 0 ? e.size : VK_WHOLE_SIZE;
 
-            // レイアウトのバインディングに hasDynamicOffset があれば dynamic なディスクリプタタイプを使う。
+            // hasDynamicOffset があれば dynamic なディスクリプタタイプを使う
             bool isDynamic = (e.binding < dynFlags.size()) && dynFlags[e.binding];
             if (isDynamic) {
                 w.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
@@ -230,14 +233,15 @@ void VulkanBindGroup::finalize() {
     BindGroup::finalize();
 }
 
-// ------ VulkanPipelineLayout ------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanPipelineLayout
 
 VulkanPipelineLayout::VulkanPipelineLayout() = default;
 
 VoidResult VulkanPipelineLayout::init(VulkanDevice* vulkanDevice, const PipelineLayoutDesc& desc) {
     m_device = vulkanDevice;
 
-    // desc から内部の BindGroupLayout を作成する
+    // 内部の BindGroupLayout 作成
     m_bindGroupLayouts.reserve(desc.setLayouts.size());
     std::vector<VkDescriptorSetLayout> vkLayouts;
     vkLayouts.reserve(desc.setLayouts.size());
@@ -279,10 +283,11 @@ void VulkanPipelineLayout::finalize() {
     PipelineLayout::finalize();
 }
 
-// ------ VulkanRenderPipeline ------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanRenderPipeline
 
-// 最小限の SPIR-V リフレクション: シェーダが消費する頂点入力ロケーションの集合を返す。
-// OpVariable (storage class が Input) と OpDecorate (Location デコレーション) の命令を解析する。
+// シェーダが消費する頂点入力ロケーションの集合を返す (最小限の SPIR-V リフレクション)
+// OpVariable (storage class が Input) と OpDecorate (Location) を解析する
 static std::unordered_set<uint32_t> reflectVertexInputLocations(const uint32_t* spirv, size_t sizeBytes) {
     const size_t wordCount = sizeBytes / 4;
     if (wordCount < 5) return {};
@@ -356,9 +361,8 @@ VoidResult VulkanRenderPipeline::init(VulkanDevice* device, VkRenderPass renderP
         }
     }
 
-    // 頂点属性を、頂点シェーダが実際に消費するものだけに絞り込む。
-    // 標準レイアウトがシェーダの使わない属性 (normal, tangent など) を宣言している場合の
-    // Vulkan Validation WARNING-Shader-OutputNotConsumed を避けるため。
+    // 頂点属性を、頂点シェーダが実際に消費するものだけに絞り込む
+    // 使わない属性 (normal, tangent など) による WARNING-Shader-OutputNotConsumed を避けるため
     if (desc.vertexShader) {
         auto* vsModule = static_cast<VulkanShaderModule*>(desc.vertexShader);
         auto usedLocations = reflectVertexInputLocations(vsModule->spirvData(), vsModule->spirvSizeBytes());
@@ -420,13 +424,13 @@ VoidResult VulkanRenderPipeline::init(VulkanDevice* device, VkRenderPass renderP
     multisampling.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
 
     // カラーブレンド
-    // NOTE: independentBlend は必須機能ではないため、全アタッチメントを同一にする必要がある。
-    // マテリアルが指定した数を超えるアタッチメントは blendStates[0] にフォールバックする。
+    // independentBlend は必須機能ではないため、全アタッチメントを同一にする必要がある
+    // 指定した数を超えるアタッチメントは blendStates[0] を使う
     std::vector<VkPipelineColorBlendAttachmentState> blendAttachments;
     const auto& colorFormats = desc.renderPassLayout.colorFormats;
     const bool hasBs = !desc.blendStates.empty();
     for (size_t i = 0; i < colorFormats.size(); ++i) {
-        // アタッチメントごとのステートがあればそれを使い、なければ先頭のエントリを複製する。
+        // アタッチメントごとのステートが無ければ先頭のエントリを複製する
         const size_t bsIdx = (i < desc.blendStates.size()) ? i : 0;
         VkPipelineColorBlendAttachmentState att{};
         bool colorWrite = hasBs ? desc.blendStates[bsIdx].colorWriteEnabled : true;
@@ -512,7 +516,8 @@ void VulkanRenderPipeline::finalize() {
     RenderPipeline::finalize();
 }
 
-// ------ VulkanRenderPass encoding methods ---------------------------------------------------------------------------------
+//==============================================================================
+// VulkanRenderPass のエンコード
 
 void VulkanRenderPass::beginEncoding(
     VkCommandBuffer cmd, VkFramebuffer framebuffer,
@@ -542,10 +547,8 @@ void VulkanRenderPass::beginEncoding(
 
     vkCmdBeginRenderPass(m_cmd, &rpBegin, VK_SUBPASS_CONTENTS_INLINE);
 
-    // デフォルトのビューポートとシザーを設定する。
-    // 負の高さ (y = height, h = -height) で Vulkan の Y 軸を反転し、+Y が上向きになるようにする。
-    // 一般的な数学や OpenGL の NDC の慣習に合わせるため。
-    // (VK_KHR_maintenance1)
+    // デフォルトのビューポートとシザーを設定する
+    // 負の高さ (y = height, h = -height) で Y 軸を反転し、OpenGL の NDC と同じく +Y を上向きにする (VK_KHR_maintenance1)
     VkViewport vp{0, static_cast<float>(extent.height), static_cast<float>(extent.width), -static_cast<float>(extent.height), 0, 1};
     vkCmdSetViewport(m_cmd, 0, 1, &vp);
     VkRect2D scissor{{0, 0}, extent};
@@ -612,7 +615,8 @@ void VulkanRenderPass::end() {
     m_cmd = VK_NULL_HANDLE;
 }
 
-// ------ RenderPass Cache helpers ----------------------------------------------------------------------------------------
+//==============================================================================
+// RenderPass キャッシュのヘルパー
 
 bool RenderPassKey::ColorAttachment::operator==(const ColorAttachment& other) const {
     return format == other.format && loadOp == other.loadOp

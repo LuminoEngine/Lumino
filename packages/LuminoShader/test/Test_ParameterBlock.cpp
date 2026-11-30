@@ -82,7 +82,7 @@ TEST(Test_ParameterBlock2, VertexAttributes) {
     auto compiler = compileParameterBlock1();
     UnifiedShader2* shader = compiler->shader();
 
-    // SPIRV の頂点エントリポイントを取得する
+    // SPIRV の頂点エントリポイントを取得
     auto epResult = shader->getTargetEntryPoint(ShaderTarget_SPIRV, "vsMain");
     ASSERT_TRUE(epResult.has_value()) << epResult.error().message;
     TargetEntryPoint2* ep = epResult.value();
@@ -90,7 +90,7 @@ TEST(Test_ParameterBlock2, VertexAttributes) {
     // 頂点入力属性は POSITION, NORMAL, TEXCOORD, COLOR, TANGENT の 5 つのはず
     ASSERT_EQ(ep->inputAttributes.size(), 5);
 
-    // 期待する usage がすべて含まれることを確認する
+    // 期待する usage がすべて含まれること
     bool hasPosition = false, hasNormal = false, hasTexCoord = false, hasColor = false, hasTangent = false;
     for (const auto& attr : ep->inputAttributes) {
         if (attr.usage == AttributeUsage_Position) hasPosition = true;
@@ -115,7 +115,7 @@ TEST(Test_ParameterBlock2, SerializeRoundTrip) {
     ASSERT_TRUE(loadResult.has_value()) << loadResult.error().message;
     UnifiedShader2* loaded = loadResult.value().get();
 
-    // パラメータブロックを検証する
+    // パラメータブロックの検証
     const auto& origBlocks = shader->parameterBlocks();
     const auto& loadBlocks = loaded->parameterBlocks();
     ASSERT_EQ(origBlocks.size(), loadBlocks.size());
@@ -131,7 +131,7 @@ TEST(Test_ParameterBlock2, SerializeRoundTrip) {
         }
     }
 
-    // グローバルシェーダパスを検証する
+    // グローバルシェーダパスの検証
     const auto& origPasses = shader->globalShaderPasses();
     const auto& loadPasses = loaded->globalShaderPasses();
     ASSERT_EQ(origPasses.size(), loadPasses.size());
@@ -142,14 +142,14 @@ TEST(Test_ParameterBlock2, SerializeRoundTrip) {
         EXPECT_EQ(origPasses[i]->computeEntryPoint, loadPasses[i]->computeEntryPoint);
     }
 
-    // ターゲットエントリポイントの数を検証する
+    // ターゲットエントリポイントの数の検証
     EXPECT_EQ(shader->targetEntryPoints().size(), loaded->targetEntryPoints().size());
 
-    // ターゲットシェーダパスの数を検証する
+    // ターゲットシェーダパスの数の検証
     EXPECT_EQ(shader->targetShaderPasses().size(), loaded->targetShaderPasses().size());
 }
 
-// 指定ターゲット以外のコード blob を読み飛ばすことを確認する。
+// 指定ターゲット以外のコード blob を読み飛ばすこと
 TEST(Test_ParameterBlock2, LoadWithTargetFilter) {
     auto compiler = compileParameterBlock1();
     auto fileData = saveAndRead(compiler->shader(), "test_target_filter.lcsh");
@@ -159,8 +159,8 @@ TEST(Test_ParameterBlock2, LoadWithTargetFilter) {
     ASSERT_TRUE(loadResult.has_value()) << loadResult.error().message;
     UnifiedShader2* spirvOnly = loadResult.value().get();
 
-    // SPIRV のエントリポイントの blob だけが実体化され、他は空のまま。
-    // メタ情報は全ターゲット分あるため、skippedCount は 0 にならない。
+    // SPIRV のエントリポイントの blob だけが実体化され、他は空のまま
+    // メタ情報は全ターゲット分あるため、skippedCount は 0 にならない
     size_t loadedCount = 0;
     size_t skippedCount = 0;
     for (const auto& ep : spirvOnly->targetEntryPoints()) {
@@ -177,7 +177,7 @@ TEST(Test_ParameterBlock2, LoadWithTargetFilter) {
     EXPECT_GT(loadedCount, 0u);
     EXPECT_GT(skippedCount, 0u);
 
-    // 未知のターゲットを引いても範囲外アクセスにならない。
+    // 未知のターゲットを引いても範囲外アクセスにならない
     auto* pass = spirvOnly->globalShaderPasses()[0].get();
     EXPECT_EQ(pass->getTargetShaderPassId(static_cast<ShaderTarget>(ShaderTarget_Last + 1)), -1);
     EXPECT_EQ(pass->getTargetShaderPassId(ShaderTarget_UNKNOWN), -1);

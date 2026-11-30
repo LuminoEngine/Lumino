@@ -34,11 +34,11 @@ void VulkanCommandBuffer::finalize() {
 
 void VulkanCommandBuffer::dispose() {
     if (m_inFlightFences) {
-        // 実行中の可能性があるため、完了を待つ。
+        // 実行中の可能性があるため、完了を待つ
         vkWaitForFences(m_device->vkDevice(), 1, &m_inFlightFences, VK_TRUE, UINT64_MAX);
     }
 
-    // CommandBuffer は vkResetDescriptorPool より先に解放しなければならない。
+    // CommandBuffer は vkResetDescriptorPool より先に解放しなければならない
     if (m_cmd) {
         VkCommandPool pool = m_device->commandPool();
         vkFreeCommandBuffers(m_device->vkDevice(), pool, 1, &m_cmd);
@@ -54,10 +54,9 @@ void VulkanCommandBuffer::dispose() {
 VoidResult VulkanCommandBuffer::begin() {
     VkDevice vkDevice = m_device->vkDevice();
 
-    // もし前回 vkQueueSubmit したコマンドバッファが完了していなければ待つ。
-    // デバイスロスト時はフェンスが永遠にシグナルされない環境があるため、
-    // 無限待ちではなく有限タイムアウトで待ちながらロスト状態を確認する。
-    constexpr uint64_t kFenceTimeoutNs = 2'000'000'000ull; // 2秒
+    // 前回 vkQueueSubmit したコマンドバッファが完了していなければ待つ
+    // デバイスロスト時はフェンスがシグナルされない環境があるため、タイムアウト付きで待ちながらロスト状態を確認する
+    constexpr uint64_t kFenceTimeoutNs = 2'000'000'000ull; // 2 秒
     for (;;) {
         VkResult r = m_device->checkDeviceLost(
             vkWaitForFences(vkDevice, 1, &m_inFlightFences, VK_TRUE, kFenceTimeoutNs),
@@ -122,10 +121,10 @@ RenderPass* VulkanCommandBuffer::beginRenderPass(const RenderPassDesc& desc) {
 
     VkRenderPass vkRenderPass = m_device->getOrCreateRenderPass(rpKey);
 
-    // キャッシュ済みの VulkanRenderPass を取得、なければ作成
+    // キャッシュ済みの VulkanRenderPass を取得 (無ければ作成)
     auto it = m_renderPassCache.find(rpKey);
     if (it == m_renderPassCache.end()) {
-        // 実際のアタッチメントから RenderPassLayoutDesc を構築
+        // アタッチメントから RenderPassLayoutDesc を構築
         RenderPassLayoutDesc layoutDesc;
         for (auto& ca : desc.colorAttachments) {
             auto* view = static_cast<VulkanTextureView*>(ca.view);

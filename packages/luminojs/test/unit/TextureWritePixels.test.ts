@@ -5,8 +5,8 @@ import { Material } from "../../src/Material";
 import { API, Runtime } from "../../src/Runtime";
 import { Result } from "../../src/types";
 
-// Texture.writePixels の JS 層の責務 (保持データへの反映、書き込み範囲の合成、ensure 時の一括アップロード) を、
-// WASM モジュールをモックしてテストする。GPU への書き込みそのものは gtest (Test_Graphics.cpp) で検証する。
+// Texture.writePixels の JS 層の処理 (保持データへの反映、書き込み範囲の合成、ensure 時の一括アップロード) を、WASM モジュールをモックしてテストする
+// GPU への書き込みは C-API のテストで検証する
 
 //------------------------------------------------------------------------------
 // フェイク WASM モジュール
@@ -88,14 +88,14 @@ describe("Texture.writePixels", () => {
         ctx._setHandle(0x00050001, false);
     });
 
-    /** 1 ピクセル 4 バイトの w x h テクスチャ。各ピクセルの R にインデックスを入れておく。 */
+    /** 1 ピクセル 4 バイトの w x h テクスチャを作成します。(各ピクセルの R にインデックスを入れておく) */
     function createTexture(w: number, h: number): { texture: Texture; data: Uint8Array } {
         const data = new Uint8Array(w * h * 4);
         for (let i = 0; i < w * h; i++) data[i * 4] = i;
         return { texture: Texture.createFromPixels(data, w, h), data };
     }
 
-    /** 全チャンネルを value で埋めた w x h のピクセル列。 */
+    /** 全チャンネルを value で埋めた w x h のピクセル列を作成します。 */
     function fill(w: number, h: number, value: number): Uint8Array {
         return new Uint8Array(w * h * 4).fill(value);
     }
@@ -132,7 +132,7 @@ describe("Texture.writePixels", () => {
         expect(writeCalls).toHaveLength(1);
         const call = writeCalls[0];
         expect([call.tex, call.x, call.y, call.width, call.height]).toEqual([handle, 1, 1, 2, 2]);
-        // 2 つの書き込みを囲む矩形を、行を詰めて送っている。
+        // 2 つの書き込みを囲む矩形を、行を詰めて送っている
         const red = [0, 1, 2, 3].map((i) => call.pixels[i * 4]);
         expect(red).toEqual([10, 6, 9, 20]);
 

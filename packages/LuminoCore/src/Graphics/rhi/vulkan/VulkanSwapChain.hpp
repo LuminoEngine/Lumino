@@ -35,14 +35,14 @@ public:
 
     int m_maxFrames;
     std::vector<VkImage> m_images;
-    // 各スワップチェーンイメージが一度でも acquire 後にレイアウト確定済みかどうか。
-    // 初回 acquire 時のみ UNDEFINED -> PRESENT_SRC_KHR の遷移を描画用コマンドバッファへ積む。
+    // 各スワップチェーンイメージのレイアウトが確定済みかどうか
+    // 初回 acquire 時のみ UNDEFINED -> PRESENT_SRC_KHR の遷移を積む
     std::vector<bool> m_imageLayoutInitialized;
     std::vector<Ref<VulkanTextureView>> m_views;
     std::vector<Ref<VulkanCommandBuffer>> m_commandBuffers;
-    // NOTE: なぜ SwapChain に CommandBuffer を持たせるのか？
+    // ADR: なぜ SwapChain に CommandBuffer を持たせるのか？
     //   https://webgpufundamentals.org/webgpu/lessons/ja/webgpu-multiple-canvases.html
-    //   コチラを見ると、 WebGPU ではひとつの CommandEncoder を複数の SwapChain で共有できるるように見える。
+    //   これを見ると、WebGPU ではひとつの CommandEncoder を複数の SwapChain で共有できるように見える。
     //   ただしこれをやろうとすると、 CommandBuffer に RenderTarget として使われた Context を、
     //   次の present 対象として覚えておく必要があるなど、管理が複雑になる。
 

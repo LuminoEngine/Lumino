@@ -10,12 +10,12 @@ Result<Ref<ForwardRenderer>> ForwardRenderer::create(GraphicsContext* ctx) {
     fw->m_ctx      = ctx;
     fw->m_renderer = ctx->renderer();
 
-    // シーンアロケータの参照用として BasicLit の PipelineLayout を使う
+    // シーンアロケータには BasicLit の PipelineLayout を使う
     const auto& refShaderPass = ctx->module()->builtinShader(BuiltinShader::BasicLit);
     auto* refPipelineLayout = refShaderPass->pipelineLayout();
     int16_t sceneSetIndex = refShaderPass->sceneSetIndex();
 
-    // ---- フレームごとのシーンデータ (ライティング) 用の動的 UBO アロケータ ----
+    // シーンデータ (ライティング) 用の動的 UBO アロケータ
     {
         auto r = DynamicUniformAllocator::create(
             ctx->device(), refPipelineLayout,
@@ -38,12 +38,12 @@ Result<void> ForwardRenderer::renderFrame(
     size_t objectCount,
     const Color& clearColor) {
 
-    // ---- コアの Renderer で描画する ----
-    // beginFrame はアロケータをリセットする。シーンアロケータも同じフレームカウンタでリセットすること。
+    // コアの Renderer で描画する
+    // シーンアロケータも beginFrame と同じフレームカウンタでリセットする
     m_renderer->beginFrame();
     m_sceneAllocator->beginFrame(m_renderer->currentFrameSlot());
 
-    // ---- フレームごとのアロケータから Scene UBO (ライティング) を確保してアップロードする ----
+    // Scene UBO (ライティング) を確保してアップロード
     auto sceneAlloc = m_sceneAllocator->allocate();
     {
         SceneParamsUBO sceneParams{};

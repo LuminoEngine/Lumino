@@ -2,7 +2,7 @@
 
 namespace {
 
-// setCallback は関数ポインタしか受け取れないため、捕捉結果はファイルスコープに置く。
+// setCallback は関数ポインタしか受け取れないため、捕捉結果はファイルスコープに置く
 std::vector<LNLogLevel> g_captured;
 
 void captureLog(LNLogLevel level, const char* /*file*/, int /*line*/,
@@ -10,8 +10,8 @@ void captureLog(LNLogLevel level, const char* /*file*/, int /*line*/,
     g_captured.push_back(level);
 }
 
-// プロセス起動直後の (どのテストも setLevel() を呼んでいない時点の) レベル。
-// Logger.cpp の g_level は定数初期化されるため、この動的初期化の時点では既定値のままである。
+// プロセス起動直後 (どのテストも setLevel() を呼んでいない時点) のレベル
+// g_level は定数初期化されるため、この動的初期化の時点では既定値のまま
 const LNLogLevel g_initialLevel = ln::Logger::level();
 
 } // anonymous namespace
@@ -29,7 +29,7 @@ protected:
     }
 };
 
-// 設定レベル未満のログは破棄され、以上のログは出力されること。
+// 設定レベル未満のログは破棄され、以上のログは出力されること
 TEST_F(Test_Logger, LevelFiltersLowerSeverity) {
     ln::Logger::setLevel(LN_LOG_LEVEL_WARNING);
 
@@ -43,7 +43,7 @@ TEST_F(Test_Logger, LevelFiltersLowerSeverity) {
     ASSERT_EQ(LN_LOG_LEVEL_ERROR, g_captured[1]);
 }
 
-// LN_LOG_LEVEL_DISABLE はすべてのログを破棄すること。
+// LN_LOG_LEVEL_DISABLE はすべてのログを破棄すること
 TEST_F(Test_Logger, DisableDiscardsEverything) {
     ln::Logger::setLevel(LN_LOG_LEVEL_DISABLE);
 
@@ -54,8 +54,8 @@ TEST_F(Test_Logger, DisableDiscardsEverything) {
     ASSERT_TRUE(g_captured.empty());
 }
 
-// 既定レベルは LN_LOG_LEVEL_INFO であること (WASM も含め全プラットフォーム共通)。
-// setLevel() すると検証対象そのものを上書きするため、起動時に記録した値を見る。
+// 既定レベルは全プラットフォームで LN_LOG_LEVEL_INFO であること
+// setLevel() で上書きされるため、起動時に記録した値を見る
 TEST_F(Test_Logger, DefaultLevelIsInfo) {
     ASSERT_EQ(LN_LOG_LEVEL_INFO, g_initialLevel);
 }

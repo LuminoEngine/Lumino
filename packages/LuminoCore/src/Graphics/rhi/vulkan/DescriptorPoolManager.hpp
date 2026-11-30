@@ -2,15 +2,10 @@
 
 /**
  * @file DescriptorPoolManager.hpp
- * 拡張可能な Vulkan ディスクリプタプールの集合。
+ * 拡張可能な Vulkan ディスクリプタプールの集合です。
  *
- * 固定サイズの VkDescriptorPool が 1 つだけだと、BindGroup を多数作成した場合
- * (ドローコールごと、マテリアルごとなど) に溢れてしまう。このマネージャは
- * VK_ERROR_OUT_OF_POOL_MEMORY が返されるたびに新しいプールを透過的に追加するため、
- * 呼び出し側がプールの枯渇を手動で処理する必要はない。
- *
- * BindGroup の破棄時に個々のディスクリプタセットを解放できるよう、プールは
- * VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT を付けて作成する。
+ * VK_ERROR_OUT_OF_POOL_MEMORY が返されるたびに新しいプールを追加します。
+ * プールは個々のディスクリプタセットを解放できるよう、VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT を付けて作成します。
  */
 
 #include <LuminoCore/Common.hpp>
@@ -23,9 +18,8 @@ namespace ln::rhi::vulkan {
 class DescriptorPoolManager {
 public:
     /**
-     * プールページあたりのディスクリプタセット数。典型的な使用量
-     * (セットあたり 1-4 個) をまかなうため、各ページは各タイプにつき
-     * SETS_PER_POOL * 4 個のディスクリプタも確保する。
+     * プールページあたりのディスクリプタセット数
+     * 各ページは各タイプにつき SETS_PER_POOL * 4 個のディスクリプタを確保する。(セットあたり 1-4 個を想定)
      */
     static constexpr uint32_t SETS_PER_POOL = 64;
 
@@ -42,8 +36,8 @@ public:
     }
 
     /**
-     * `layout` からディスクリプタセットを 1 つ確保する。
-     * {pool, set} を返す。失敗時は両方のハンドルが VK_NULL_HANDLE になる。
+     * layout からディスクリプタセットを 1 つ確保し、{pool, set} を返します。
+     * 失敗時は両方のハンドルが VK_NULL_HANDLE になります。
      */
     std::pair<VkDescriptorPool, VkDescriptorSet> allocate(VkDescriptorSetLayout layout) {
         for (;;) {
@@ -63,7 +57,7 @@ public:
                 allocateNewPool();
                 continue;
             }
-            // 想定外のエラー - null ハンドルを返す。
+            // 想定外のエラー
             return {VK_NULL_HANDLE, VK_NULL_HANDLE};
         }
     }
@@ -83,7 +77,7 @@ private:
 
         VkDescriptorPoolCreateInfo dpInfo{};
         dpInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
-        // FREE_DESCRIPTOR_SET_BIT により個々のセットを解放できる。
+        // FREE_DESCRIPTOR_SET_BIT により個々のセットを解放できる
         dpInfo.flags = VK_DESCRIPTOR_POOL_CREATE_FREE_DESCRIPTOR_SET_BIT;
         dpInfo.maxSets = SETS_PER_POOL;
         dpInfo.poolSizeCount = static_cast<uint32_t>(std::size(poolSizes));

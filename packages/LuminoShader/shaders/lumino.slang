@@ -1,6 +1,6 @@
 // lumino.slang - Lumino 標準シェーダライブラリ
 //
-// Lumino のシェーダ間で共有する共通の構造体。
+// Lumino のシェーダ間で共有する共通の構造体
 // 使い方: import lumino;
 
 struct ViewParams {
@@ -19,9 +19,8 @@ struct SceneParams {
     float4 ambientColor;   // xyz = 環境光の色
 };
 
-// drawSprite の頂点はワールド座標でまとめて描くため world / worldIT は単位行列で、
-// 頂点の法線は transform の逆転置で変換済みのワールド座標の法線として届く。
-// そのためメッシュと同じく normalize(mul(ln_WorldIT, float4(input.normal, 0)).xyz) で扱える。
+// drawSprite の頂点はワールド座標でまとめて描くため、world / worldIT は単位行列
+// 頂点の法線は変換済みのワールド座標の法線として届くため、メッシュと同じ式で扱える
 struct ObjectParams {
     float4x4 world;
     float4x4 worldIT; // ln_World の逆転置 (法線の変換用)
@@ -45,7 +44,7 @@ ParameterBlock<ObjectParams>   objectData;
 //------------------------------------------------------------------------------
 // ln_ ビルトイン変数 (旧版互換の ln_ プレフィックス)
 //
-// #define は import 先のモジュールへ公開されないため、グローバル property で定義する。
+// #define は import 先のモジュールへ公開されないため、グローバル property で定義する
 //------------------------------------------------------------------------------
 
 // View
@@ -88,7 +87,7 @@ property float4x4 ln_WorldIT         { get { return objectData.worldIT; } }
 //            ViewDepth = -viewPos.z (カメラ前方 +, 線形距離)
 // GBufferC : [Metallic, Roughness, AO, _]       (RGBA8_UNORM, glTF Metal-Roughness)
 //
-// ※ Depth を線形にしている理由については examples/assets/GBuffer.slang のコメントを参照。
+// ※ Depth を線形にしている理由は LuminoC/examples/assets/GBuffer.slang を参照
 struct LNGBufferOutput {
     float4 gbufferA : SV_TARGET0;
     float4 gbufferB : SV_TARGET1;

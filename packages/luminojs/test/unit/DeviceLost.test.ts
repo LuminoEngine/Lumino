@@ -6,10 +6,9 @@ import { Result, TextureFormat } from "../../src/types";
 import type { ResidentResource } from "../../src/ResidencyManager";
 import { createFakeModule, type FakeModule } from "./fakeModule";
 
-// GraphicsContext.beginFrame のデバイスロスト復旧フローを、WASM モジュールを
-// モックしてテストする。C++ 側の自動復旧そのものは gtest (Test_DeviceLost.cpp)
-// で検証されるため、ここでは JS 層の責務 (null 返却、invalidateAll、RT 再作成、
-// onDeviceRestored フック) のみを対象とする。
+// GraphicsContext.beginFrame のデバイスロスト復旧フローを、WASM モジュールをモックしてテストする
+// 対象は JS 層の処理 (null 返却、invalidateAll、RT 再作成、onDeviceRestored フック) のみ
+// C++ 側の自動復旧は C-API のテストで検証する
 
 //------------------------------------------------------------------------------
 // テスト本体
@@ -26,7 +25,7 @@ describe("GraphicsContext device lost recovery", () => {
 
     beforeEach(() => {
         fake = createFakeModule();
-        // Runtime.module を直接差し替える (initialize は呼ばない)
+        // Runtime.module を差し替える (initialize は呼ばない)
         (Runtime as unknown as { module: unknown }).module = fake;
 
         beginFrameResults = [];
@@ -98,7 +97,7 @@ describe("GraphicsContext device lost recovery", () => {
         };
         ctx.residencyManager.register(resource);
 
-        // ロスト → 復旧のシーケンス
+        // ロストから復旧までのシーケンス
         beginFrameResults = [Result.ERROR_DEVICE_LOST];
         expect(ctx.beginFrame()).toBeNull();
 

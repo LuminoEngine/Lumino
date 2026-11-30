@@ -1,11 +1,11 @@
 // TestGlobal.slang - $Global と ParameterBlock の共存を確認するテスト用シェーダ
 //
-// 目的: ParameterBlock とベアな uniform ($Global) を混在させたときの
-// Slang の set/binding 割り当てを検証する。
+// ParameterBlock とベアな uniform ($Global) を混在させたときの Slang の set/binding 割り当てを検証する
 
 import lumino;
 
-// --- マテリアルパラメータ (ベアな uniform -> $Global) ---
+//==============================================================================
+// マテリアルパラメータ (ベアな uniform -> $Global)
 struct MaterialParams {
     float4 color;
     float4 specular;

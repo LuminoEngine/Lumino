@@ -10,17 +10,16 @@ class WebGPUTextureView final : public TextureView {
 public:
     WebGPUTextureView();
 
-    /** デバイスが作成したテクスチャに対するビューを作成する。 */
+    /** デバイスが作成したテクスチャに対するビューを作成します。 */
     VoidResult init(WebGPUDevice* device, WGPUTexture texture, WGPUTextureFormat format,
                     WGPUTextureAspect aspect, uint32_t width, uint32_t height);
 
-    /** 外部が所有する WGPUTextureView (スワップチェーンのバックバッファ) をラップする。 */
+    /** 外部が所有する WGPUTextureView (スワップチェーンのバックバッファ) をラップします。 */
     void initFromExternal(WGPUTextureView view, WGPUTextureFormat format, uint32_t width, uint32_t height);
 
     /**
-     * ラップしているビューを差し替える (スワップチェーンのテクスチャでは毎フレーム呼ばれる)。
-     * sourceTexture は readbackTexture でのテクスチャ→バッファコピー元として使う
-     * (非所有。SwapChain 等が所有権を持つ)。不要なら nullptr。
+     * ラップしているビューを差し替えます。(スワップチェーンのテクスチャでは毎フレーム呼ばれる)
+     * sourceTexture は readbackTexture のコピー元です。(非所有, 不要なら nullptr)
      */
     void rewrap(WGPUTextureView view, WGPUTexture sourceTexture = nullptr);
 
@@ -29,7 +28,7 @@ public:
     uint32_t width() const override { return m_width; }
     uint32_t height() const override { return m_height; }
 
-    /** readbackTexture 用。コピー元となる WGPUTexture (非所有)。無い場合 nullptr。 */
+    /** readbackTexture のコピー元となる WGPUTexture を取得します。(非所有, 無い場合 nullptr) */
     WGPUTexture sourceTexture() const { return m_sourceTexture; }
 
 protected:

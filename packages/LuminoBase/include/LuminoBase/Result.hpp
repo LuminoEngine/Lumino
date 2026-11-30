@@ -3,7 +3,7 @@
 
 namespace ln {
 
-/** Lumino の操作に使用するエラーコード。 */
+/** Lumino の操作に使用するエラーコードです。 */
 enum class ErrorCode {
     OK = 0,
     Unknown,
@@ -18,7 +18,7 @@ enum class ErrorCode {
     RuntimeError,
 };
 
-/** エラーコードと、任意のメッセージを持つ軽量なエラー型。 */
+/** エラーコードと任意のメッセージを持つエラー型です。 */
 struct Error {
     ErrorCode code = ErrorCode::Unknown;
     std::string message;
@@ -28,11 +28,11 @@ struct Error {
     Error(ErrorCode c, std::string msg) : code(c), message(std::move(msg)) {}
 };
 
-/** 結果型。値 T またはエラー Error のいずれかを持つ。 */
+/** 値 T またはエラー Error のいずれかを持つ結果型です。 */
 template <typename T>
 using Result = tl::expected<T, Error>;
 
-/** void を返す操作用の結果型。 */
+/** void を返す操作用の結果型です。 */
 using VoidResult = tl::expected<void, Error>;
 
 // clang-format off

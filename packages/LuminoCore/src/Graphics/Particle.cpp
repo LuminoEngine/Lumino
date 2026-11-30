@@ -15,7 +15,7 @@ constexpr float kDegToRad = kPi / 180.0f;
 constexpr uint32_t kMaxStepsPerUpdate = 4;
 constexpr float kPrewarmHz = 10.0f;
 constexpr uint32_t kMaxBurstsPerStep = 64;
-/** 1 エミッタの capacity の上限。不正なバイナリで巨大な確保をしないための歯止め。 */
+/** 1 エミッタの capacity の上限 (不正なバイナリで巨大な確保をしないため) */
 constexpr uint32_t kMaxEmitterCapacity = 1u << 20;
 
 //------------------------------------------------------------------------------
@@ -37,8 +37,8 @@ float toUnit(uint32_t h) {
 }
 
 /**
- * 属性ごとの乱数の系列。値を足すと、既存の属性の乱数が変わってしまうので、
- * 新しい属性は末尾に足すこと。
+ * 属性ごとの乱数の系列
+ * 途中に値を足すと既存の属性の乱数が変わるため、新しい属性は末尾に足すこと。
  */
 enum Stream : uint32_t {
     kStreamBase = 1,
@@ -69,7 +69,7 @@ enum Stream : uint32_t {
     kStreamBurstInterval = 0x300,
 };
 
-/** 1 つの粒の乱数。 */
+/** 1 つの粒の乱数 */
 struct ParticleRandom {
     uint32_t seed;
     uint32_t emitter;
@@ -77,7 +77,7 @@ struct ParticleRandom {
 
     float operator()(uint32_t stream) const { return toUnit(hash4(seed, emitter, pid, stream)); }
 
-    /** source に従って、Range の位置 (0 - 1) を返す。 */
+    /** source に従って、Range の位置 (0 - 1) を返します。 */
     float pick(ParticleRandomSource source, uint32_t stream) const {
         switch (source) {
             case ParticleRandomSource::Base: return (*this)(kStreamBase);
@@ -87,7 +87,7 @@ struct ParticleRandom {
     }
 };
 
-/** カーブの横軸の値。 */
+/** カーブの横軸の値を返します。 */
 struct CurveTimes {
     float life = 0.0f;
     float age = 0.0f;
@@ -147,7 +147,7 @@ Color evalColor(const ParticleEffectDesc& desc, const ParticleColorValue& c, flo
     }
 }
 
-/** 速度の値から、age が a0 から a1 に進む間の変位を求める (velocityOverLife 用)。 */
+/** 速度の値から、age が a0 から a1 に進む間の変位を求めます。(velocityOverLife 用) */
 float displacement(const ParticleEffectDesc& desc, const ParticleScalar& s, float a0, float a1, float life,
                    float emitterTime, float r) {
     const float dt = a1 - a0;
@@ -170,7 +170,7 @@ float displacement(const ParticleEffectDesc& desc, const ParticleScalar& s, floa
     }
 }
 
-/** -1 - 1 の波形。x は周期 1。 */
+/** -1 - 1 の波形を返します。(x は周期 1) */
 float wave(ParticleWave w, float x) {
     if (w == ParticleWave::Triangle) {
         float f = x + 0.25f;
@@ -231,7 +231,7 @@ public:
         return {r, g, b, a};
     }
 
-    /** max 未満の列挙値を読む。範囲外なら失敗にする。 */
+    /** max 未満の列挙値を読みます。(範囲外なら失敗) */
     template <typename E>
     E enumValue(uint32_t max) {
         uint32_t v = u32();
@@ -239,7 +239,7 @@ public:
         return static_cast<E>(v < max ? v : 0);
     }
 
-    /** count 以下の個数を読む。 */
+    /** count 以下の個数を読みます。 */
     uint32_t count(uint32_t max) {
         uint32_t v = u32();
         if (v > max) {
@@ -343,7 +343,7 @@ float ParticleCurve::integrate(float t) const {
     const float step = (t1 - t0) / (kParticleCurveSamples - 1);
     float x = (t - t0) / step;
     int i = std::min(static_cast<int>(x), kParticleCurveSamples - 2);
-    // 区間内は折れ線なので、台形で厳密に積分できる。
+    // 区間内は折れ線なので、台形で厳密に積分できる
     float u = (t - t0) - static_cast<float>(i) * step;
     float vu = lerp(values[i], values[i + 1], u / step);
     return integral[i] + (values[i] + vu) * 0.5f * u;
@@ -371,8 +371,8 @@ int32_t ParticleEffectDesc::addCurve(const ParticleCurve& curve) {
 }
 
 /*
- * バイナリの形式 (luminojs の ParticleEffect.ts の writeBinary と対応させること)。
- * すべてリトルエンディアンの 4 バイトの値 (u32 / i32 / f32) の並び。
+ * バイナリの形式 (luminojs の ParticleEffect.ts の writeBinary と対応させること)
+ * すべてリトルエンディアンの 4 バイトの値 (u32 / i32 / f32) の並び
  *
  *   u32 magic ("LNPE"), u32 version (1)
  *   u32 paramCount, f32[4] × paramCount                     公開パラメータの既定値
@@ -536,7 +536,7 @@ Result<Ref<ParticleEffectDesc>> ParticleEffectDesc::createFromBinary(const void*
 // ParticleWorld の内部状態
 //------------------------------------------------------------------------------
 
-/** エミッタごとの粒 (SoA)。消えた粒は末尾と入れ替えて詰める。 */
+/** エミッタごとの粒 (SoA, 消えた粒は末尾と入れ替えて詰める) */
 struct ParticleWorld::EmitterState {
     uint32_t count = 0;
     std::vector<float> px, py, pz; // 位置
@@ -600,7 +600,7 @@ struct ParticleWorld::Instance {
         return n;
     }
 
-    /** 放出を終えたか。mode: none で、すべてのバーストが有限回で撃ち終わったときだけ true。 */
+    /** 放出を終えたかどうか (mode: none で、すべてのバーストが有限回で撃ち終わったときだけ true) */
     bool emissionFinished() const {
         for (size_t e = 0; e < emitters.size(); ++e) {
             const auto& d = desc->emitters[e];
@@ -741,7 +741,7 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
 
         Instance* inst = findInstance(handle);
         if (!inst) {
-            // 破棄済みのインスタンスへのコマンドは無視する (クライアントは 1 フレーム遅れで破棄を知るため)。
+            // 破棄済みのインスタンスへのコマンドは無視する (クライアントは 1 フレーム遅れで破棄を知る)
             continue;
         }
 
@@ -798,7 +798,7 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
                 break;
             }
             default:
-                // 未知のコマンドは読み飛ばす (新しいクライアントと古いランタイムの組み合わせ)。
+                // 未知のコマンドは読み飛ばす (新しいクライアントと古いランタイムの組み合わせ)
                 break;
         }
         if (!r.ok()) {
@@ -822,10 +822,10 @@ void ParticleWorld::update(float elapsedSeconds) {
         if (!slot || slot->paused) continue;
         Instance& inst = *slot;
         inst.accumulator += elapsedSeconds * inst.timeScale;
-        // 経過秒数がちょうどステップの倍数のとき、浮動小数の誤差で 1 ステップ減らないよう少しだけ切り上げる。
+        // 経過秒数がちょうどステップの倍数のとき、誤差で 1 ステップ減らないよう少しだけ切り上げる
         uint32_t steps = static_cast<uint32_t>(inst.accumulator / m_stepDt + 1e-3f);
         if (steps > kMaxStepsPerUpdate) {
-            // 処理落ちで遅れた分は捨てる (追いつこうとしてさらに重くなるのを防ぐ)。
+            // 処理落ちで遅れた分は捨てる
             inst.accumulator -= static_cast<float>(steps - kMaxStepsPerUpdate) * m_stepDt;
             steps = kMaxStepsPerUpdate;
         }
@@ -863,7 +863,7 @@ void ParticleWorld::refreshSharedState() {
 
 void ParticleWorld::prewarm(Instance& inst, float seconds) {
     if (!(seconds > 0.0f)) return;
-    // 描画しないので、粗いステップでまとめて進める。
+    // 描画しないので、粗いステップでまとめて進める
     const uint32_t steps = std::max(1u, static_cast<uint32_t>(std::ceil(seconds * kPrewarmHz)));
     const float dt = seconds / static_cast<float>(steps);
     const Vector3 pos = inst.transform.position;
@@ -894,7 +894,7 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
         std::min(d.capacity, static_cast<uint32_t>(std::floor(static_cast<float>(d.capacity) * inst.capacityScale)));
     const ParticleRandom stepRandom{inst.seed ^ pcg(inst.stepIndex), e, 0};
 
-    // 1. 放出数を決める
+    // 1. 放出数
     uint32_t spawnCount = es.pendingEmit;
     es.pendingEmit = 0;
     if (es.emitting) {
@@ -942,7 +942,7 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
     const float focal = d.shapeType == ParticleShapeType::CameraRect ? perspectiveFocal(desc, e) : 0.0f;
     const Matrix4x4 rotation = Matrix4x4::fromQuaternion(inst.transform.rotation);
     for (uint32_t k = 0; k < spawnCount; ++k) {
-        // 生まれた時刻をステップの中で均等にずらす。同じ位置に固まって帯になるのを防ぐ。
+        // 同じ位置に固まらないよう、生まれた時刻をステップの中で均等にずらす
         const float birth = dt * (static_cast<float>(k) + 0.5f) / static_cast<float>(spawnCount);
         const Vector3 emitterPos = lerp(emitterFrom, emitterTo, birth / dt);
         const uint32_t i = es.count++;
@@ -957,7 +957,8 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
             evalScalar(desc, d.velocity[2], times, rnd.pick(d.velocity[2].source, kStreamVelZ), 0.0f),
         };
         if (d.shapeType == ParticleShapeType::CameraRect) {
-            // カメラ矩形はワールド座標。perspective なら、その z で画面に見える範囲に出す。
+            // カメラ矩形はワールド座標
+            // perspective なら、その z で画面に見える範囲に出す
             const float z = lerp(d.zRange.x, d.zRange.y, rnd(kStreamShape2));
             const float k = focal > 0.0f ? std::max(0.0f, (focal - z) / focal) : 1.0f;
             const float m = d.shapeMargin;
@@ -980,7 +981,7 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
                    cy + (lerp(bottom, top, rnd(kStreamShape1)) - cy) * k,
                    z};
             if (d.simulationSpace == ParticleSimulationSpace::Local) {
-                // ponytail: ローカル空間への変換は平行移動だけ。回転・拡大したエミッタでカメラ矩形を使うなら逆行列にする。
+                // ponytail: ローカル空間への変換は平行移動だけ (回転、拡大したエミッタでカメラ矩形を使うなら逆行列にする)
                 pos = pos - emitterPos;
             }
         } else {
@@ -1020,13 +1021,13 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
         es.vx[i] = vel.x;
         es.vy[i] = vel.y;
         es.vz[i] = vel.z;
-        // 生まれた時刻からステップの終わりまでの時間だけ進めるため、ステップの開始時点の年齢を負にしておく。
+        // 生まれた時刻からステップの終わりまで進めるため、ステップの開始時点の年齢を負にしておく
         es.age[i] = -birth;
         es.life[i] = life;
         es.pid[i] = pid;
     }
 
-    // 3 - 5. 力・速さの上限・積分・寿命
+    // 3 - 5. 力、速さの上限、積分、寿命
     const bool worldSpace = d.simulationSpace == ParticleSimulationSpace::World;
     const float killFocal = d.killOutsideCamera ? perspectiveFocal(desc, e) : 0.0f;
     const float camCx = m_camera[0] + m_camera[2] * 0.5f;
@@ -1064,7 +1065,8 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
             }
         }
 
-        // semi-implicit Euler。velocityOverLife と sway は速度に積まず、このステップの変位にだけ足す。
+        // semi-implicit Euler
+        // velocityOverLife と sway は速度に積まず、このステップの変位にだけ足す
         Vector3 disp = v * pdt;
         const float life = es.life[i];
         for (int c = 0; c < 3; ++c) {
@@ -1177,7 +1179,7 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
         center = center - Vector2{inst->transform.position.x, inst->transform.position.y};
     }
 
-    // 奥 (z が小さい) から手前の順に描く。
+    // 奥 (z が小さい) から手前の順に描く
     std::vector<uint32_t> order(es.count);
     std::iota(order.begin(), order.end(), 0u);
     if (focal > 0.0f && rd.sortByDepth) {
@@ -1212,7 +1214,7 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
         float w = frameW * size;
         float h = frameH * size;
         if (rd.align == ParticleAlign::Velocity) {
-            // 画像の下向きを進行方向に合わせる (まっすぐ落ちる粒は回さずに済む)。
+            // 画像の下向きを進行方向に合わせる
             Vector3 dir = es.position(i) - es.previous(i);
             float speed = dir.length() / m_stepDt;
             if (!(dir.length() > 1e-6f)) {
@@ -1243,7 +1245,7 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
                 f = static_cast<uint32_t>(std::max(0.0f, age * rd.fps));
             } else {
                 f = static_cast<uint32_t>(std::max(0.0f, times.life * rd.cycles * static_cast<float>(frameCount)));
-                // 寿命の最後の瞬間に 1 周目の先頭へ戻らないようにする。
+                // 寿命の最後の瞬間に 1 周目の先頭へ戻らないようにする
                 if (rd.cycles <= 1.0f) f = std::min(f, frameCount - 1);
             }
             if (rd.randomStart) f += static_cast<uint32_t>(rnd(kStreamFlipbook) * static_cast<float>(frameCount));
@@ -1254,7 +1256,7 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
             v0 = static_cast<float>(index / rd.cols) * vs;
         }
 
-        // 四隅 (Y-Up)。pivot (0, 0) が見た目の左上。
+        // 四隅 (Y-Up, pivot (0, 0) が見た目の左上)
         const float left = -rd.pivot.x * w;
         const float right = (1.0f - rd.pivot.x) * w;
         const float top = rd.pivot.y * h;

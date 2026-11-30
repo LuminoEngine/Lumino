@@ -109,8 +109,8 @@ VoidResult WebGPUCommandBuffer::begin() {
 }
 
 RenderPass* WebGPUCommandBuffer::beginRenderPass(const RenderPassDesc& desc) {
-    // WGPURenderPassColorAttachment の配列を構築する。
-    // 毎フレーム呼ばれるためヒープ確保を避け、上限固定のスタック配列で組み立てる。
+    // WGPURenderPassColorAttachment の配列を構築する
+    // 毎フレーム呼ばれるため、ヒープ確保を避けてスタック配列で組み立てる
     WGPURenderPassColorAttachment colorAttachments[kMaxMultiRenderTargets];
     const size_t colorAttachmentCount = desc.colorAttachments.size();
     RenderPassLayoutDesc layoutDesc;
@@ -130,11 +130,11 @@ RenderPass* WebGPUCommandBuffer::beginRenderPass(const RenderPassDesc& desc) {
             static_cast<double>(src.clearColor.a)
         };
 
-        // パイプライン互換性の検索用にカラーフォーマットを記録する。
+        // パイプライン互換性の検索用にカラーフォーマットを記録
         layoutDesc.colorFormats.push_back(fromWGPUTextureFormat(view->format()));
     }
 
-    // デプスステンシルアタッチメントがあれば構築する。
+    // デプスステンシルアタッチメントがあれば構築
     WGPURenderPassDepthStencilAttachment depthStencilAttachment = WGPU_RENDER_PASS_DEPTH_STENCIL_ATTACHMENT_INIT;
     bool hasDepthStencil = false;
     if (desc.depthStencilAttachment && desc.depthStencilAttachment->view) {
@@ -164,7 +164,7 @@ RenderPass* WebGPUCommandBuffer::beginRenderPass(const RenderPassDesc& desc) {
     }
 
     // ラッパーは 1 つを使い回し、パスごとに一時的なエンコーダを結び直す
-    // (パイプラインはレイアウトを値で受け取るため、RenderPass の同一性を保つ必要はない)。
+    // パイプラインはレイアウトを値で受け取るため、RenderPass の同一性を保つ必要はない
     if (!m_currentRenderPass) {
         m_currentRenderPass = Ref<WebGPURenderPass>::adopt(new WebGPURenderPass());
     }

@@ -10,10 +10,10 @@ type TextureSource =
     | { kind: "ds" }                         // DepthStencil: 生成情報のみ保持 (内容は揮発)
     | { kind: "external" };                  // その他 (Residency / 復旧の対象外)
 
-/** writePixels で書き込まれ、まだ GPU へ反映していない範囲 (右端・下端は含まない)。 */
+/** writePixels で書き込まれ、まだ GPU へ反映していない範囲 (右端と下端は含まない) */
 type PendingRegion = { left: number; top: number; right: number; bottom: number };
 
-/** 1 ピクセルあたりのバイト数。 */
+/** 1 ピクセルあたりのバイト数を返します。 */
 function bytesPerPixel(format: TextureFormat): number {
     switch (format) {
         case TextureFormat.R8_UNORM:     return 1;
@@ -32,7 +32,7 @@ export class Texture extends LuminoObject implements ResidentResource {
     private _pendingRegion: PendingRegion | null = null;
     private _lastUsedFrame = 0;
     private _isResidencyTarget = false;
-    // RT / DS の場合のみ: デバイスロスト復旧時の再作成用 (non-owning)
+    // RT / DS の場合のみ: デバイスロスト復旧時の再作成用 (非所有)
     private _externalCtx: GraphicsContext | null = null;
 
     get lastUsedFrame(): number { return this._lastUsedFrame; }
@@ -40,8 +40,7 @@ export class Texture extends LuminoObject implements ResidentResource {
     get height(): number { return this._height; }
 
     /**
-     * 指定フォーマットのレンダーターゲットテクスチャを作成します。
-     * Sampled かつ RenderTarget として使用できます。(Residency 対象外、ctx 必須)
+     * 指定フォーマットのレンダーターゲットテクスチャを作成します。(Sampled | RenderTarget, Residency 対象外)
      * @param ctx    GraphicsContext
      * @param width  幅 (ピクセル)
      * @param height 高さ (ピクセル)
@@ -63,8 +62,8 @@ export class Texture extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * 深度ステンシルテクスチャを作成します。
-     * 作成されたテクスチャは `DepthStencilAttachmentDesc.depthBuffer` に指定して使用します。(Residency 対象外、ctx 必須)
+     * 深度ステンシルテクスチャを作成します。(Residency 対象外)
+     * 作成されたテクスチャは `DepthStencilAttachmentDesc.depthBuffer` に指定して使用します。
      * @param ctx    GraphicsContext
      * @param width  幅 (ピクセル)
      * @param height 高さ (ピクセル)
@@ -85,9 +84,9 @@ export class Texture extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * 画像ファイルのバイト列 (PNG, JPG, BMP, TGA 等) からテクスチャを定義する。
-     * 呼び出し時点で画像をデコードし、幅と高さが即座に参照可能になる。
-     * GPU アップロードは最初の描画時に遅延実行される。
+     * 画像ファイルのバイト列 (PNG, JPG, BMP, TGA など) からテクスチャを定義します。
+     * 呼び出し時点で画像をデコードするため、幅と高さはすぐに参照できます。
+     * GPU へのアップロードは最初の描画時に行われます。
      * @param data 画像ファイルのバイト列
      */
     static loadFromMemory(data: Uint8Array): Texture {
@@ -110,7 +109,7 @@ export class Texture extends LuminoObject implements ResidentResource {
             const pixelsPtr = view[2];
             const pixelsSize = view[3];
 
-            // デコード済みピクセルを JS 側にコピー (WASM メモリ節約)
+            // デコード済みピクセルを JS 側にコピー (WASM メモリ節約のため)
             const pixels = new Uint8Array(pixelsSize);
             pixels.set(m.HEAPU8.subarray(pixelsPtr, pixelsPtr + pixelsSize));
 
@@ -127,8 +126,9 @@ export class Texture extends LuminoObject implements ResidentResource {
     /**
      * デコード済みの生ピクセルデータ (createImageBitmap の結果など) からテクスチャを定義します。
      *
-     * data はコピーせずにテクスチャが所有します。GPU へのアップロードやデバイスロストからの復旧に使うためです。
-     * 呼び出し後は data の内容を書き換えないでください。また writePixels はこの配列へ書き込みます。
+     * data はコピーせずにテクスチャが所有します。(GPU へのアップロードやデバイスロストからの復旧に使う)
+     * 呼び出し後は data の内容を書き換えないでください。
+     * writePixels はこの配列へ書き込みます。
      * @param data   生ピクセルデータ (format で指定されたフォーマットに従う)
      * @param width  幅 (ピクセル)
      * @param height 高さ (ピクセル)
@@ -150,9 +150,10 @@ export class Texture extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * テクスチャの矩形領域へピクセルデータを書き込みます。引数の並びは WebGPU の queue.writeTexture に合わせています。
-     * createFromPixels / loadFromMemory / loadFromURL で作成したテクスチャが対象です。
+     * テクスチャの矩形領域へピクセルデータを書き込みます。
      *
+     * 引数の並びは WebGPU の queue.writeTexture に合わせています。
+     * createFromPixels / loadFromMemory / loadFromURL で作成したテクスチャが対象です。
      * 書き込みは保持しているピクセルデータへ反映し、GPU へは次に描画で使われたときにまとめてアップロードします。
      * 1 フレームに何度書き込んでも、アップロードは書き込んだ範囲を囲む矩形の 1 回だけです。
      * data はコピーされるため、呼び出し後に再利用して構いません。
@@ -160,7 +161,7 @@ export class Texture extends LuminoObject implements ResidentResource {
      * @param y      書き込み先矩形の上端 (ピクセル)
      * @param width  書き込み先矩形の幅 (ピクセル)
      * @param height 書き込み先矩形の高さ (ピクセル)
-     * @param data   ピクセルデータ (テクスチャのフォーマットに従い、行は上から下へ詰めて並べる)
+     * @param data   ピクセルデータ (行は上から下へ詰めて並べる)
      */
     writePixels(x: number, y: number, width: number, height: number, data: Uint8Array): void {
         const src = this._source;
@@ -177,7 +178,7 @@ export class Texture extends LuminoObject implements ResidentResource {
             throw new Error(`Pixel data size mismatch. (expected: ${rowBytes * height}, actual: ${data.byteLength})`);
         }
 
-        // 保持しているピクセルデータへ行ごとに反映する。
+        // 保持しているピクセルデータへ行ごとに反映
         const stride = src.width * bpp;
         if (x === 0 && width === src.width) {
             src.data.set(data, y * stride);
@@ -187,7 +188,7 @@ export class Texture extends LuminoObject implements ResidentResource {
             }
         }
 
-        // まだ GPU 側が無い場合は、次の ensure で保持データから作られるので範囲を記録しなくてよい。
+        // まだ GPU 側が無い場合は、次の ensure で保持データから作られるので範囲を記録しなくてよい
         if (this._handle === 0) return;
         const r = this._pendingRegion;
         this._pendingRegion = r
@@ -209,8 +210,8 @@ export class Texture extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * @internal 描画時に Renderer / Material から呼ばれ、GPU リソースの存在を保証する。
-     * 繰り返し呼んでも安全で、必要なときだけアップロードする。
+     * @internal GPU リソースを用意します。(描画時に Renderer / Material から呼ばれる)
+     * 必要なときだけアップロードします。
      */
     ensure(ctx: GraphicsContext): void {
         if (!this._isResidencyTarget) return;
@@ -221,7 +222,7 @@ export class Texture extends LuminoObject implements ResidentResource {
         }
 
         if (this._handle !== 0) {
-            // dirty による再アップロード: 先に古いハンドルを解放する。
+            // dirty による再アップロード (先に古いハンドルを解放する)
             (API.LNObject_Release as (h: number) => number)(this._handle);
             this._handle = 0;
         }
@@ -250,7 +251,7 @@ export class Texture extends LuminoObject implements ResidentResource {
         ctx.residencyManager.register(this);
     }
 
-    /** writePixels で書き込まれた範囲を、既存の GPU テクスチャへ書き込む。 */
+    /** writePixels で書き込まれた範囲を、既存の GPU テクスチャへ書き込みます。 */
     private _uploadPendingRegion(ctx: GraphicsContext): void {
         const src = this._source;
         const r = this._pendingRegion!;
@@ -286,8 +287,8 @@ export class Texture extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * @internal ソースデータは保持したまま GPU リソースを解放する。
-     * ResidencyManager の GC と dispose() から呼ばれる。
+     * @internal ソースデータは保持したまま GPU リソースを解放します。
+     * ResidencyManager の GC と dispose() から呼ばれます。
      */
     evict(): void {
         if (this._handle === 0) return;
@@ -296,9 +297,8 @@ export class Texture extends LuminoObject implements ResidentResource {
     }
 
     /**
-     * @internal デバイスロスト復旧後に GraphicsContext から呼ばれる。
-     * RenderTarget / DepthStencil を生成情報から作り直す。内容はリセットされるため、
-     * 必要であればアプリが GraphicsContext.onDeviceRestored で再レンダリングする。
+     * @internal RenderTarget / DepthStencil を生成情報から作り直します。(デバイスロスト復旧後に呼ばれる)
+     * 内容はリセットされます。
      */
     _recreateExternal(ctx: GraphicsContext): void {
         if (this._source.kind !== "rt" && this._source.kind !== "ds") return;

@@ -7,18 +7,16 @@ class VulkanBuffer final : public Buffer {
 public:
     VulkanBuffer();
     /**
-     * @param deviceLocal  true なら DEVICE_LOCAL メモリ (CPU からマップ不可) を確保する。
-     *                     Vertex と Index のバッファはこの経路を使い、初期データは後で
-     *                     StagingBufferPool::uploadImmediate() 経由でアップロードする。
+     * @param deviceLocal  true なら DEVICE_LOCAL メモリ (CPU からマップ不可) を確保する
+     *                     初期データは StagingBufferPool::uploadImmediate() 経由でアップロードします。
      */
     VoidResult init(VulkanDevice* device, VkPhysicalDevice physicalDevice, const BufferDesc& desc,
                     bool deviceLocal = false);
 
     uint64_t size() const override { return m_size; }
     /**
-     * 書き込み用のホストポインタを返す。device-local バッファでは nullptr。
-     * 初回呼び出しでマップし、以後はバッファの寿命が尽きるまでマップを保持し続ける
-     * (アンマップに相当する操作は無い。VulkanBuffer.cpp の実装コメントを参照)。
+     * 書き込み用のホストポインタを返します。(device-local バッファでは nullptr)
+     * 初回呼び出しでマップし、以後はバッファの寿命が尽きるまでマップを保持します。
      */
     void* mappedMemory();
 

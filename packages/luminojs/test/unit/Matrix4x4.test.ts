@@ -6,14 +6,13 @@ import { Matrix4x4 } from "../../src/Matrix4x4";
 //   | m[1] m[5] m[9]  m[13] |
 //   | m[2] m[6] m[10] m[14] |
 //   | m[3] m[7] m[11] m[15] |
-// 平行移動成分は最終「列」(m[12], m[13], m[14]) に入る (最終行の m[3], m[7], m[11] ではない)。
+// 平行移動成分は最終列 (m[12], m[13], m[14]) に入る (最終行の m[3], m[7], m[11] ではない)
 
 function toArray(m: Matrix4x4): number[] {
     return Array.from(m.m);
 }
 
-// toEqual は -0 と +0 を区別してしまう (例: -Math.sin(0) === -0) ため、
-// 数値行列の比較には toBeCloseTo ベースの比較を用いる。
+// toEqual は -0 と +0 を区別するため、数値行列の比較には toBeCloseTo を使う
 function expectMatrixCloseTo(actual: Matrix4x4, expected: number[]): void {
     const a = toArray(actual);
     expect(a.length).toBe(expected.length);
@@ -28,7 +27,7 @@ describe("Matrix4x4.makeTranslation", () => {
         expect(m.m[12]).toBe(10);
         expect(m.m[13]).toBe(20);
         expect(m.m[14]).toBe(30);
-        // 行優先であれば平行移動は m[3], m[7], m[11] に入るはずだが、そこは 0 のまま。
+        // 行優先なら平行移動が入る m[3], m[7], m[11] は 0 のまま
         expect(m.m[3]).toBe(0);
         expect(m.m[7]).toBe(0);
         expect(m.m[11]).toBe(0);
@@ -70,7 +69,7 @@ describe("Matrix4x4.makeRotationZ", () => {
 
     it("angle=PI/2 で X 軸が Y 軸へ回転する (反時計回り)", () => {
         const m = Matrix4x4.makeRotationZ(Math.PI / 2);
-        // 列優先: 列0 (m[0..3]) = X 軸の回転後の向き。
+        // 列優先: 列 0 (m[0..3]) は X 軸の回転後の向き
         expect(m.m[0]).toBeCloseTo(0, 6);
         expect(m.m[1]).toBeCloseTo(1, 6);
         expect(m.m[4]).toBeCloseTo(-1, 6);
@@ -82,8 +81,7 @@ describe("Matrix4x4.makeRotationZ", () => {
 
 describe("Matrix4x4.multiply", () => {
     it("this = this * rhs (列ベクトル規約: 先に rhs、その後 this を適用)", () => {
-        // T * S: 点にはまず S (スケール) が適用され、その後 T (平行移動) が適用される
-        // ( (T*S)*v == T*(S*v) )。
+        // T * S: 点にはまず S、その後 T が適用される ((T*S)*v == T*(S*v))
         const t = Matrix4x4.makeTranslation(1, 2, 3);
         const s = Matrix4x4.makeScale(2, 2, 2);
         t.multiply(s);
@@ -116,7 +114,7 @@ describe("Matrix4x4.multiply", () => {
     });
 
     it("static multiply は result が b と同じインスタンスでも正しい", () => {
-        // world = parent * local を local へ書き戻す使い方。途中で b を上書きすると結果が壊れる。
+        // world = parent * local を local へ書き戻す使い方 (途中で b を上書きすると結果が壊れる)
         const t = Matrix4x4.makeTranslation(1, 2, 3);
         const s = Matrix4x4.makeScale(2, 2, 2);
         Matrix4x4.multiply(t, s, s);
@@ -155,13 +153,12 @@ describe("Matrix4x4.makeOrthographic", () => {
     });
 
     it("Z=nearZ が NDC の 0、Z=farZ が NDC の 1 に写像される (深度範囲 [0,1])", () => {
-        // 右手座標系でカメラは既定で -Z 方向を見る (docs/graphics-conventions.md)。
-        // そのためカメラ前方 (nearZ-farZ の視錐台内) にある点のビュー空間 Z は負になる。
-        // perspectiveRH_ZO と同様、ortho も -nearZ -> NDC 0, -farZ -> NDC 1 に写像する。
+        // 右手座標系でカメラは -Z 方向を見るため、カメラ前方の点のビュー空間 Z は負になる (docs/graphics-conventions.md)
+        // perspectiveRH_ZO と同様、ortho も -nearZ -> NDC 0, -farZ -> NDC 1 に写像する
         const nearZ = 1;
         const farZ = 10;
         const m = Matrix4x4.makeOrthographic(2, 2, nearZ, farZ);
-        // z' = z * m[10] + m[14] (列優先の第3行を参照)
+        // z' = z * m[10] + m[14] (列優先の第 3 行を参照)
         const zAtNear = -nearZ * m.m[10] + m.m[14];
         const zAtFar = -farZ * m.m[10] + m.m[14];
         expect(zAtNear).toBeCloseTo(0, 6);

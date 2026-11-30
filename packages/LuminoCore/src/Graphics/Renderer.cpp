@@ -82,7 +82,8 @@ rhi::BlendState resolveBlendState(BlendMode mode) {
 
 } // namespace
 
-// ------ Renderer::create ------------------------------------------------------------------------------------------
+//==============================================================================
+// Renderer::create
 
 Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
     auto* device      = ctx->device();
@@ -97,9 +98,8 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
     uint32_t framesInFlight = ctx->maxFramesInFlight();
     renderer->m_framesInFlight = framesInFlight;
 
-    // 動的 UBO アロケータの参照用として BasicLit ShaderPass の PipelineLayout を使う。
-    // Web ビルドでは GraphicsModule / 組み込みシェーダがまだ利用できない場合がある。
-    // その場合は UBO アロケータの作成をスキップする - 基本的なパスの begin/end だけが動作する。
+    // 動的 UBO アロケータには BasicLit ShaderPass の PipelineLayout を使う
+    // 組み込みシェーダが利用できない場合は作成をスキップする (パスの begin/end だけが動作する)
     if (module) {
         const auto& refShaderPass = module->builtinShader(BuiltinShader::BasicLit);
         renderer->m_referencePipelineLayout = refShaderPass->pipelineLayout();
@@ -108,7 +108,7 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
         renderer->m_objectSetIndex = refShaderPass->objectSetIndex();
         renderer->m_objectUBOSize = refShaderPass->objectUBOSize();
 
-        // ---- フレームごとのビューデータ (カメラ) 用の動的 UBO アロケータ ----
+        // ビューデータ (カメラ) 用の動的 UBO アロケータ
         {
             auto r = DynamicUniformAllocator::create(
                 device, renderer->m_referencePipelineLayout,
@@ -119,7 +119,7 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
             renderer->m_viewAllocator = std::move(*r);
         }
 
-        // ---- シーン単位のデータ (ライティング等) 用の動的 UBO アロケータ ----
+        // シーンデータ (ライティングなど) 用の動的 UBO アロケータ
         {
             auto r = DynamicUniformAllocator::create(
                 device, renderer->m_referencePipelineLayout,
@@ -130,7 +130,7 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
             renderer->m_sceneAllocator = std::move(*r);
         }
 
-        // ---- オブジェクト単位のデータ用の動的 UBO アロケータ ----
+        // オブジェクトデータ用の動的 UBO アロケータ
         {
             auto r = DynamicUniformAllocator::create(
                 device, renderer->m_referencePipelineLayout,
@@ -146,7 +146,8 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
     return renderer;
 }
 
-// ------ フレームのライフサイクル -------------------------------------------------------------------------------------------
+//==============================================================================
+// フレームのライフサイクル
 
 void Renderer::beginFrame() {
     uint32_t frame = m_frameCounter++;
@@ -157,7 +158,7 @@ void Renderer::beginFrame() {
     m_currentCmd = m_ctx->currentCommandBuffer();
     m_drawCallCount = 0;
 
-    // バッチプロセッサは初回使用時に遅延初期化する。
+    // バッチプロセッサは初回使用時に初期化
     if (!m_batchProcessor) {
         auto result = BatchProcessor::create(m_ctx);
         if (result) {
@@ -165,14 +166,14 @@ void Renderer::beginFrame() {
         }
     }
 
-    // このフレームのフラッシュごとのバッファを再利用できるよう、スプライトメッシュプールを巻き戻す。
+    // スプライトメッシュプールを巻き戻す
     if (m_batchProcessor) {
         m_batchProcessor->resetFrame();
     }
 }
 
 void Renderer::endFrame() {
-    // 送信前に動的ユニフォームバッファを GPU へフラッシュする。
+    // 送信前に動的ユニフォームバッファを GPU へフラッシュ
     if (m_viewAllocator)   (void)m_viewAllocator->flushFrame();
     if (m_sceneAllocator)  (void)m_sceneAllocator->flushFrame();
     if (m_objectAllocator) (void)m_objectAllocator->flushFrame();
@@ -181,7 +182,8 @@ void Renderer::endFrame() {
     m_currentCmd = nullptr;
 }
 
-// ------ パスのライフサイクル --------------------------------------------------------------------------------------------
+//==============================================================================
+// パスのライフサイクル
 
 void Renderer::beginRenderPass(
     rhi::TextureView* colorTarget,
@@ -190,7 +192,7 @@ void Renderer::beginRenderPass(
     const Color& clearColor,
     SortMode sortMode) {
 
-    // フレームごとのアロケータからビュー UBO を確保し、カメラデータをアップロードする。
+    // ビュー UBO を確保し、カメラデータをアップロード
     auto viewAlloc = m_viewAllocator->allocate();
     {
         ViewParamsUBO viewParams{};
@@ -249,10 +251,10 @@ void Renderer::beginRenderPass(
 
     m_currentPass = m_currentCmd->beginRenderPass(rpDesc);
 
-    // endRenderPassWithTransition のために現在のカラーターゲットを記録する。
+    // endRenderPassWithTransition のために現在のカラーターゲットを記録
     m_currentColorTarget = colorTarget;
 
-    // 前のパスのパススコープの BindGroup 状態をクリアする。
+    // 前のパスの BindGroup 状態をクリア
     for (uint32_t i = 0; i < kMaxBindGroupSets; ++i) {
         m_passBindGroups[i]                  = nullptr;
         m_passBindGroupDynamicOffsets[i]     = 0;
@@ -260,14 +262,14 @@ void Renderer::beginRenderPass(
         m_passBindGroupDirty[i]              = false;
     }
 
-    // このレンダーパス用に内部コマンドバッファをクリアする。
+    // 内部コマンドバッファをクリア
     m_commandBuffer.clear();
 }
 
 void Renderer::beginRenderPass(const rhi::RenderPassDesc& rpDesc, const Camera& camera,
                                 const std::string& shaderPassName, SortMode sortMode) {
     m_currentShaderPassName = shaderPassName.empty() ? std::string("Forward") : shaderPassName;
-    // フレームごとのアロケータからビュー UBO を確保し、カメラデータをアップロードする。
+    // ビュー UBO を確保し、カメラデータをアップロード
     auto viewAlloc = m_viewAllocator->allocate();
     {
         ViewParamsUBO viewParams{};
@@ -310,10 +312,10 @@ void Renderer::beginRenderPass(const rhi::RenderPassDesc& rpDesc,
     m_currentCamera2D = false;
     m_currentPass = m_currentCmd->beginRenderPass(rpDesc);
 
-    // endRenderPassWithTransition のために現在のカラーターゲットを記録する。
+    // endRenderPassWithTransition のために現在のカラーターゲットを記録
     m_currentColorTarget = rpDesc.colorAttachments.empty() ? nullptr : rpDesc.colorAttachments[0].view;
 
-    // 前のパスのパススコープの BindGroup 状態をクリアする。
+    // 前のパスの BindGroup 状態をクリア
     for (uint32_t i = 0; i < kMaxBindGroupSets; ++i) {
         m_passBindGroups[i]                  = nullptr;
         m_passBindGroupDynamicOffsets[i]     = 0;
@@ -321,20 +323,19 @@ void Renderer::beginRenderPass(const rhi::RenderPassDesc& rpDesc,
         m_passBindGroupDirty[i]              = false;
     }
 
-    // このレンダーパス用に内部コマンドバッファをクリアする。
+    // 内部コマンドバッファをクリア
     m_commandBuffer.clear();
 }
 
 void Renderer::endRenderPass() {
-    // レンダーパスを終了する前に、蓄積した描画コマンドをフラッシュする。
+    // 蓄積した描画コマンドをフラッシュ
     (void)flushBatch();
 
     m_currentPass->end();
     m_currentPass = nullptr;
     m_currentColorTarget = nullptr;
     m_currentCamera2D = false;
-    // 次のパスへソート状態が漏れないようリセットする。カメラ付き beginRenderPass が
-    // begin 時に再設定する。カメラ無しパスは Stable のまま。
+    // 次のパスへソート状態が漏れないようリセットする (カメラ無しパスは Stable のまま)
     m_currentSortMode = SortMode::Stable;
     m_currentViewMatrix = Matrix4x4::identity();
 }
@@ -360,14 +361,14 @@ void Renderer::beginOverlayRenderPass(rhi::TextureView* colorTarget) {
         m_passBindGroupDirty[i]               = false;
     }
 
-    // オーバーレイの頂点はすでに NDC。
+    // オーバーレイの頂点は NDC
     bindIdentityView();
 }
 
 void Renderer::bindIdentityView() {
     auto viewAlloc = m_viewAllocator->allocate();
     ViewParamsUBO viewParams{};
-    // viewProj, view, proj, invViewProj に列優先の単位行列を設定する。
+    // viewProj, view, proj, invViewProj に単位行列を設定
     viewParams.viewProj[0]  = 1.0f;
     viewParams.viewProj[5]  = 1.0f;
     viewParams.viewProj[10] = 1.0f;
@@ -415,7 +416,8 @@ void Renderer::flushPassBindGroups() {
     }
 }
 
-// ------ 描画 (バッチ) -----------------------------------------------------------------------------------------
+//==============================================================================
+// 描画 (バッチ)
 
 void Renderer::drawMesh(Mesh* mesh, const Transform& transform, int32_t zIndex) {
     m_commandBuffer.drawMesh(mesh, transform, zIndex);
@@ -444,7 +446,8 @@ Result<void> Renderer::flushBatch() {
     return {};
 }
 
-// ------ 描画 (即時) ---------------------------------------------------------------------------------------
+//==============================================================================
+// 描画 (即時)
 
 Result<void> Renderer::drawMeshImmediate(Mesh* mesh, const Transform& transform) {
     m_currentPass->setVertexBuffer(0, mesh->vertexBuffer());
@@ -480,8 +483,8 @@ Result<void> Renderer::drawMeshImmediate(Mesh* mesh, const Transform& transform,
 Result<void> Renderer::drawSubmesh(
     Mesh* mesh, Material* mat, const Transform& transform, const SubMesh& sub) {
 
-    // 現在アクティブなレンダーパス名に基づいて、使用する ShaderPass を解決する。
-    // マテリアルに一致するパスが無ければこの描画をスキップする (Unity URP の ShaderTagId と同じ挙動)。
+    // 現在のレンダーパス名から ShaderPass を解決する
+    // 一致するパスが無ければこの描画をスキップする (Unity URP の ShaderTagId と同じ)
     ShaderPass* activePass = mat->findPass(m_currentShaderPassName);
     if (!activePass) {
         return {};
@@ -489,7 +492,7 @@ Result<void> Renderer::drawSubmesh(
 
     auto* pipelineCache = m_ctx->pipelineCache();
 
-    // オブジェクト単位の UBO スロットを確保し、トランスフォームを書き込む。
+    // オブジェクト UBO を確保し、トランスフォームを書き込む
     auto alloc = m_objectAllocator->allocate();
     {
         Matrix4x4 worldMatrix  = transform.matrix();
@@ -500,16 +503,16 @@ Result<void> Renderer::drawSubmesh(
         std::memcpy(alloc.cpuPtr, &objParams, sizeof(objParams));
     }
 
-    // パイプラインを解決する。
+    // パイプライン解決
     PipelineCacheKey key;
     key.shaderPass          = activePass;
     key.cullMode            = mat->cullMode();
     key.blendState          = resolveBlendState(mat->blendMode());
     key.depthTestEnabled    = mat->depthTestEnabled();
     key.depthCompare        = mat->depthCompareFunction();
-    // ブレンド時の既定は深度を書かない。明示した場合はそれが勝つ (Material::depthWriteEnabled() を参照)。
+    // ブレンド時の既定は深度を書かない (Material::depthWriteEnabled() を参照)
     key.depthWriteEnabled   = mat->depthWriteEnabled();
-    // ステンシルマスクが有効なときは、描画をマスク領域内に制限するためステンシルテストを有効にする。
+    // ステンシルマスクが有効なときはステンシルテストを有効にする
     if (m_stencilRef > 0) {
         key.stencilTestEnabled = true;
         key.stencilFront.compare   = rhi::CompareFunction::Equal;
@@ -528,18 +531,16 @@ Result<void> Renderer::drawSubmesh(
 
     m_currentPass->setPipeline(*pipelineResult);
 
-    // ステンシルマスクが有効なときは、動的なステンシル参照値を設定する。
+    // ステンシルマスクが有効なときはステンシル参照値を設定する
     if (m_stencilRef > 0) {
         m_currentPass->setStencilReference(m_stencilRef);
     }
 
-    // setPipeline の後、保留中のパススコープの BindGroup をフラッシュする。
+    // 保留中のパス BindGroup をフラッシュ
     flushPassBindGroups();
 
-    // WebGPU では、drawIndexed の前にパイプラインレイアウトで宣言された全スロットに
-    // BindGroup がバインドされている必要がある。シェーダが sceneData を ParameterBlock として
-    // 宣言しているのにユーザーが setPassBindGroup でシーンの BindGroup を設定していない場合、
-    // ゼロ初期化した SceneParamsUBO を確保してバインドし、バリデーションを通す。
+    // WebGPU では drawIndexed の前に全スロットに BindGroup がバインドされている必要がある
+    // シーンの BindGroup が未設定なら、ゼロ初期化した SceneParamsUBO をバインドする
     if (m_sceneSetIndex >= 0 && !m_passBindGroups[m_sceneSetIndex]) {
         auto sceneAlloc = m_sceneAllocator->allocate();
         SceneParamsUBO defaultScene{};
@@ -549,7 +550,7 @@ Result<void> Renderer::drawSubmesh(
         flushPassBindGroups();
     }
 
-    // Renderer 側のキャッシュからマテリアルの BindGroup を取得 (無ければ作成) する。
+    // マテリアルの BindGroup を取得 (無ければ作成)
     auto matBGResult = getOrCreateMaterialBindGroup(mat, activePass);
     if (!matBGResult) return LN_FORWARD_ERROR(matBGResult);
 
@@ -581,7 +582,8 @@ Result<void> Renderer::drawScreenRect(Material* material) {
     return drawMeshImmediate(*meshResult, identity, material);
 }
 
-// ------ ステンシルマスク --------------------------------------------------------------------------------------------
+//==============================================================================
+// ステンシルマスク
 
 Result<void> Renderer::drawStencilMaskMesh(
     Mesh* mesh, const Transform& transform, Material* material,
@@ -602,13 +604,12 @@ Result<void> Renderer::drawStencilMaskMesh(
         }
         if (!mat) continue;
 
-        // ステンシルマスクの描画は専用のステンシルシェーダパスを使う - まずアクティブな
-        // レンダーパス名を試し、無ければマテリアルの既定パスにフォールバックする。
+        // 現在のレンダーパス名のパスを試し、無ければマテリアルの既定パスを使う
         ShaderPass* activePass = mat->findPass(m_currentShaderPassName);
         if (!activePass) activePass = mat->shaderPass();
         if (!activePass) continue;
 
-        // オブジェクト単位の UBO を確保する
+        // オブジェクト UBO 確保
         auto alloc = m_objectAllocator->allocate();
         {
             Matrix4x4 worldMatrix  = transform.matrix();
@@ -619,7 +620,7 @@ Result<void> Renderer::drawStencilMaskMesh(
             std::memcpy(alloc.cpuPtr, &objParams, sizeof(objParams));
         }
 
-        // ステンシル書き込み用のパイプラインキーを構築する
+        // ステンシル書き込み用のパイプラインキー
         PipelineCacheKey key;
         key.shaderPass         = activePass;
         key.cullMode           = rhi::CullMode::None;
@@ -645,7 +646,7 @@ Result<void> Renderer::drawStencilMaskMesh(
         m_currentPass->setStencilReference(stencilRef);
         flushPassBindGroups();
 
-        // drawSubmesh と同様: シーンの BindGroup が未設定なら既定のものを自動でバインドする。
+        // drawSubmesh と同様に、シーンの BindGroup が未設定なら既定のものをバインドする
         if (m_sceneSetIndex >= 0 && !m_passBindGroups[m_sceneSetIndex]) {
             auto sceneAlloc = m_sceneAllocator->allocate();
             SceneParamsUBO defaultScene{};
@@ -668,18 +669,18 @@ Result<void> Renderer::drawStencilMaskMesh(
 }
 
 Result<void> Renderer::pushStencilMask(Mesh* mesh, const Transform& transform, Material* material) {
-    // ステンシル状態を変更する前に、保留中のバッチコマンドをフラッシュする。
+    // ステンシル状態を変更する前に、保留中のバッチコマンドをフラッシュ
     auto flushResult = flushBatch();
     if (!flushResult) return flushResult;
 
-    // 後の pop のためにマスク情報を保存する。
+    // pop のためにマスク情報を保存
     m_stencilMaskStack.push_back({mesh, transform, material});
 
-    // マスクメッシュをステンシルバッファへ描画する: stencil == m_stencilRef の場所をインクリメントする。
-    // この後、マスク領域は stencil == m_stencilRef + 1 になる。
+    // stencil == m_stencilRef の場所をインクリメントする
+    // この後、マスク領域は stencil == m_stencilRef + 1 になる
     auto result = drawStencilMaskMesh(
         mesh, transform, material,
-        rhi::CompareFunction::Equal,  // compare: stencil == 現在の参照値 の場所で合格
+        rhi::CompareFunction::Equal,  // stencil == 現在の参照値の場所で合格
         m_stencilRef,                 // 動的な参照値
         rhi::StencilOp::IncrementClamp);
     if (!result) return result;
@@ -689,7 +690,7 @@ Result<void> Renderer::pushStencilMask(Mesh* mesh, const Transform& transform, M
 }
 
 Result<void> Renderer::popStencilMask() {
-    // ステンシル状態を変更する前に、保留中のバッチコマンドをフラッシュする。
+    // ステンシル状態を変更する前に、保留中のバッチコマンドをフラッシュ
     auto flushResult = flushBatch();
     if (!flushResult) return flushResult;
 
@@ -700,7 +701,7 @@ Result<void> Renderer::popStencilMask() {
     auto entry = m_stencilMaskStack.back();
     m_stencilMaskStack.pop_back();
 
-    // マスクメッシュを再描画してステンシル値をデクリメントして戻す。
+    // マスクメッシュを再描画してステンシル値をデクリメントする
     auto result = drawStencilMaskMesh(
         entry.mesh, entry.transform, entry.material,
         rhi::CompareFunction::Equal,
@@ -712,19 +713,20 @@ Result<void> Renderer::popStencilMask() {
     return {};
 }
 
-// ------ シザー矩形 --------------------------------------------------------------------------------------------
+//==============================================================================
+// シザー矩形
 
 Result<void> Renderer::setScissorRect(int32_t x, int32_t y, int32_t width, int32_t height) {
     if (!m_currentColorTarget) {
         return LN_MAKE_ERROR("setScissorRect must be called inside a render pass with a color target.");
     }
 
-    // シザーを変更する前に、保留中のバッチコマンドを変更前のシザーで描画する。
+    // 保留中のバッチコマンドを変更前のシザーで描画する
     auto flushResult = flushBatch();
     if (!flushResult) return flushResult;
 
-    // WebGPU はターゲットの範囲外のシザーをバリデーションエラーにするため、ここで切り詰める。
-    // x + width が int32_t を溢れないよう 64bit で計算する。
+    // WebGPU はターゲットの範囲外のシザーをエラーにするため、ここで切り詰める
+    // x + width が溢れないよう 64bit で計算する
     const int64_t tw = m_currentColorTarget->width();
     const int64_t th = m_currentColorTarget->height();
     const int64_t x0 = std::clamp<int64_t>(x, 0, tw);
@@ -738,7 +740,7 @@ Result<void> Renderer::setScissorRect(int32_t x, int32_t y, int32_t width, int32
 }
 
 Result<rhi::Sampler*> Renderer::getOrCreateSampler(const SamplerState& state) {
-    // SamplerState は取りうる値が少ないので、そのままビットパックしてキーにする。
+    // SamplerState は取りうる値が少ないので、ビットパックしてキーにする
     uint32_t key = static_cast<uint32_t>(state.filter) |
                    (static_cast<uint32_t>(state.address) << 8);
 
@@ -757,7 +759,7 @@ Renderer::~Renderer() {
 }
 
 void Renderer::evictMaterialCache(Material* mat) {
-    // フレームの途中で捨てても GPU 使用中の破棄にはならない (後述の bg.reset() と同じ理由)。
+    // フレームの途中で捨てても GPU 使用中の破棄にはならない (後述の bg.reset() と同じ)
     for (auto it = m_materialCache.begin(); it != m_materialCache.end(); ) {
         if (it->first.mat == mat) {
             it = m_materialCache.erase(it);
@@ -774,13 +776,13 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
 
     auto& cache = m_materialCache[MaterialBindKey{mat, pass}];
 
-    // 初回アクセス時に vector を初期化する。
+    // 初回アクセス時に初期化
     if (cache.writtenParamVersion.empty()) {
         cache.paramBuffers.resize(m_framesInFlight);
         cache.bindGroups.resize(m_framesInFlight);
         cache.writtenParamVersion.assign(m_framesInFlight, 0);
 
-        // Material が破棄されたらこのエントリを捨てられるようにしておく。
+        // Material が破棄されたらこのエントリを捨てる
         if (m_trackedMaterials.insert(mat).second) {
             auto alive = m_alive;
             mat->addDestroyCallback([this, alive](Material* m) {
@@ -795,17 +797,16 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
     if (mat->bindingVersion() != cache.bindingVersion) {
         cache.bindingVersion = mat->bindingVersion();
 
-        // 使用中のフレームスロットの BindGroup も一緒に捨てるが、Vulkan は
-        // VulkanBindGroup::finalize() が FrameResourceManager 経由で遅延解放し、
-        // WebGPU は参照カウントで保持されるため、GPU 使用中の破棄にはならない。
+        // 使用中のフレームスロットの BindGroup も捨てるが、GPU 使用中の破棄にはならない
+        // Vulkan は FrameResourceManager 経由で遅延解放し、WebGPU は参照カウントで保持される
         for (auto&& bg : cache.bindGroups) bg.reset();
 
-        // SampledTexture バインディングごとにテクスチャを解決し、ビューを作成/更新する
+        // SampledTexture バインディングごとにテクスチャを解決し、ビューを作成する
         for (size_t i = 0; i < layoutDesc.entries.size(); ++i) {
             const auto& layoutEntry = layoutDesc.entries[i];
             if (layoutEntry.type != rhi::BindingType::SampledTexture) continue;
 
-            // 名前付きテクスチャを検索し、無ければ baseTexture にフォールバックする
+            // 名前付きテクスチャを検索し、無ければ baseTexture を使う
             rhi::Texture* tex = mat->baseTexture(); // 既定値
             if (i < bindingNames.size()) {
                 auto it = mat->namedTextures().find(bindingNames[i]);
@@ -823,8 +824,7 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
             }
         }
 
-        // Sampler バインディングごとにサンプラーを解決する。
-        // 名前付きの上書きが無ければマテリアル単位の設定が使われる。
+        // Sampler バインディングごとにサンプラーを解決する
         static const std::string kNoTextureName;
         const auto& samplerTextureNames = pass->materialSamplerTextureNames();
         for (size_t i = 0; i < layoutDesc.entries.size(); ++i) {
@@ -836,22 +836,18 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
             auto sampResult = getOrCreateSampler(mat->resolveSamplerState(texName));
             if (!sampResult) return LN_FORWARD_ERROR(sampResult);
 
-            // Sampler は m_samplerPool で共有されるため、毎回代入しても再生成は起きない。
+            // Sampler は m_samplerPool で共有されるため、毎回代入しても再生成は起きない
             cache.samplers[layoutEntry.binding] = Ref<rhi::Sampler>::retain(*sampResult);
         }
     }
 
-    // このスロットの UBO も BindGroup も最新なら、そのまま使い回す。
+    // UBO も BindGroup も最新なら、そのまま使う
     if (cache.writtenParamVersion[frameSlot] == mat->paramVersion() && cache.bindGroups[frameSlot]) {
         return cache.bindGroups[frameSlot].get();
     }
 
-    // フレームごとのバッファが無ければ作成する。
-    // マテリアル定数バッファを持たないシェーダ (例: フルスクリーン blit) では
-    // materialParamBufferSize() == 0 になる。0 バイトの UBO 作成はバックエンドの
-    // バリデーションエラーになり得るため、CB がある場合のみ作成して書き込む。
-    // この場合 materialLayoutDesc に UniformBuffer エントリは存在しないため、
-    // 後段の BindGroup 構築で paramBuffer が参照されることもない。
+    // フレームごとのバッファが無ければ作成する
+    // 0 バイトの UBO 作成はエラーになり得るため、CB がある場合のみ作成する (フルスクリーン blit などは CB を持たない)
     if (mat->materialParamBufferSize() > 0 && !cache.paramBuffers[frameSlot]) {
         rhi::BufferDesc bufDesc;
         bufDesc.size = mat->materialParamBufferSize();
@@ -861,7 +857,7 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
         cache.paramBuffers[frameSlot] = std::move(*bufResult);
     }
 
-    // writeBuffer で UBO データを書き込む (全バックエンドで使える)。
+    // UBO データ書き込み
     if (mat->materialParamBufferSize() > 0 && cache.writtenParamVersion[frameSlot] != mat->paramVersion()) {
         auto uboSize = mat->materialParamBufferSize();
         uint8_t uboStaging[512];
@@ -877,8 +873,7 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
         (void)device->writeBuffer(cache.paramBuffers[frameSlot].get(), 0, stagingPtr, uboSize);
     }
 
-    // パスの PipelineLayout を使い、マテリアルセットのインデックスで BindGroup を作成する。
-    // エントリはリフレクションを使って動的に構築する。
+    // マテリアルセットの BindGroup を作成 (エントリはリフレクションから構築する)
     if (!cache.bindGroups[frameSlot]) {
         int16_t matSet = pass->materialSetIndex();
         if (layoutDesc.entries.size() > rhi::kMaxBindGroupEntries) {
@@ -922,8 +917,8 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
 Result<Mesh*> Renderer::getScreenRectMesh() {
     if (m_screenRectMesh) return m_screenRectMesh.get();
 
-    // NDC での全画面クアッド: [-1,1]x[-1,1] を覆う。
-    // UV: (0,0) = 左上, (1,1) = 右下。
+    // NDC [-1,1]x[-1,1] を覆う全画面クアッド
+    // UV は (0,0) が左上、(1,1) が右下
     std::vector<Vertex> vertices = {
         {{-1.0f, -1.0f, 0.0f}, {0, 0, 1}, {0, 1}, Color::white(), {1, 0, 0, 1}},
         {{ 1.0f, -1.0f, 0.0f}, {0, 0, 1}, {1, 1}, Color::white(), {1, 0, 0, 1}},

@@ -7,14 +7,14 @@ namespace ln {
 class ShaderPass;
 
 /**
- * RenderPipelineの検索または作成に使用するキー。
- * マテリアル由来のフィールドとレンダリングコンテキストのフィールドが組み合わされます。
+ * RenderPipeline の検索または作成に使用するキーです。
+ * マテリアル由来のフィールドと描画コンテキスト由来のフィールドを組み合わせます。
  */
 struct PipelineCacheKey {
     // Material 由来
     ShaderPass* shaderPass = nullptr;
     rhi::CullMode cullMode = rhi::CullMode::Back;
-    rhi::BlendState blendState;     // blendState.enabled==false の場合、他のフィールドは無視
+    rhi::BlendState blendState;     // enabled==false の場合、他のフィールドは無視
     bool depthTestEnabled = true;
     rhi::CompareFunction depthCompare = rhi::CompareFunction::Less; // depthTestEnabled==false の場合は無視
     bool depthWriteEnabled = true;
@@ -36,21 +36,20 @@ struct PipelineCacheKeyHash {
 };
 
 /**
- * ハッシュベースのRenderPipelineキャッシュ。
- * いわゆる POC (Pipeline Object Cache)
+ * ハッシュベースの RenderPipeline キャッシュ (POC: Pipeline Object Cache) です。
  */
 class PipelineCache {
 public:
     explicit PipelineCache(rhi::Device* device);
     ~PipelineCache();
 
-    /** 指定したキーに一致する RenderPipeline を検索します (無ければ作成します)。 */
+    /** 指定したキーに一致する RenderPipeline を取得します。(無ければ作成) */
     Result<rhi::RenderPipeline*> getOrCreate(const PipelineCacheKey& key);
 
     /** キャッシュ済みのパイプラインをすべて破棄します。 */
     void clear();
 
-    /** キャッシュ済みのパイプライン数。 */
+    /** キャッシュ済みのパイプライン数を取得します。 */
     size_t size() const { return m_cache.size(); }
 
 private:
@@ -65,9 +64,8 @@ private:
     std::unordered_set<rhi::RHIObject*> m_trackedObjects;
 
     /**
-     * PipelineCache の生存フラグ。
-     * PipelineCache が先に破棄されたときに、RHIObject 側のコールバックが
-     * ダングリングポインタを触らないようにするために使います。
+     * PipelineCache の生存フラグ
+     * PipelineCache が先に破棄されたとき、RHIObject 側のコールバックがダングリングポインタを触らないようにする。
      */
     std::shared_ptr<bool> m_alive;
 };

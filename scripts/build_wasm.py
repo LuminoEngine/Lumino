@@ -26,32 +26,32 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# フラグなし(Release)は従来と同じディレクトリ名を使う。--debug は専用ディレクトリに分離する。
+# --debug は専用ディレクトリに分離する
 BUILD_DIR_RELEASE = REPO_ROOT / "build" / "lumino-wasm32-emscripten"
 BUILD_DIR_DEBUG = REPO_ROOT / "build" / "lumino-wasm32-emscripten-debug"
 OUTPUT_DIR = REPO_ROOT / "packages" / "luminojs" / "lib"
 
-# Emscripten SDK は README.md の手順どおり、常に <repo>/build/emsdk にクローンします。
+# Emscripten SDK は README.md の手順どおり <repo>/build/emsdk にクローンする
 EMSDK_ROOT = REPO_ROOT / "build" / "emsdk"
 
-# WebGPU-distribution は README.md の記載に従い、このコミットに固定します。
-# Dawn のバージョンを更新するときは両方を更新してください。
+# WebGPU-distribution は README.md の記載に従い、このコミットに固定する
+# Dawn のバージョンを更新するときは両方を更新すること
 WEBGPU_ROOT = REPO_ROOT / "build" / "webgpu"
 WEBGPU_EXPECTED_COMMIT = "17dcd42a7683355e7a40ac4e97e77f36dff5b5ab"
 NINJA = REPO_ROOT / "build" / "vcpkg" / "downloads" / "tools" / "ninja-1.13.2-windows" / "ninja.exe"
 VCPKG_TOOLCHAIN = REPO_ROOT / "build" / "vcpkg" / "scripts" / "buildsystems" / "vcpkg.cmake"
 
-# Emscripten のリンク工程で生成され、TypeScript パッケージへ配布するファイル。
+# Emscripten のリンク工程で生成され、TypeScript パッケージへ配布するファイル
 ARTIFACT_NAMES = ("LuminoC.mjs", "LuminoC.wasm", "LuminoC.wasm.map")
 
-# x64-Windows 向けにビルドしたネイティブバイナリ (luminosc)。
-# ローカルの CLI ツールとして使えるよう TypeScript パッケージに同梱します。
+# x64-Windows 向けにビルドしたネイティブバイナリ (luminosc)
+# ローカルの CLI ツールとして使えるよう TypeScript パッケージに同梱する
 NATIVE_BIN_SRC = REPO_ROOT / "build" / "lumino-x64-windows" / "packages" / "luminosc" / "Release"
 NATIVE_BIN_DEST = REPO_ROOT / "packages" / "luminojs" / "bin" / "x64-windows"
 NATIVE_BIN_GLOBS = ("*.exe", "*.dll")
 
-# C++ サンプルのアセット (シェーダ、テクスチャ)。
-# Vite の開発サーバーや本番ビルドを通じて TypeScript のサンプルから使えるようにします。
+# C++ サンプルのアセット (シェーダ、テクスチャ)
+# TypeScript のサンプルから Vite を通じて使えるようにする
 EXAMPLE_ASSETS_SRC = REPO_ROOT / "packages" / "LuminoC" / "examples" / "assets"
 EXAMPLE_ASSETS_DEST = REPO_ROOT / "packages" / "luminojs-examples" / "public"
 EXAMPLE_ASSET_GLOBS = ("*.lcsh", "*.png")
@@ -265,9 +265,8 @@ def _copy_native_binaries() -> None:
             print(f"[build_wasm] copied {src_file.name} -> {dst_file}")
 
 
-# C++のサンプルアセット（シェーダー、テクスチャ）を luminojs-examples 内にコピーします。
-# public/に配置されたファイルは、ViteによってルートURLパスで処理されずに配信されるため、
-# TypeScriptのサンプルでは「/foo.lcsh」のように参照できます。
+# C++ のサンプルアセットを luminojs-examples/public にコピーする
+# public/ のファイルは Vite がルート URL でそのまま配信するため、"/foo.lcsh" のように参照できる
 def _copy_example_assets() -> None:
     if not EXAMPLE_ASSETS_SRC.is_dir():
         print(f"[build_wasm] warning: example assets directory not found: {EXAMPLE_ASSETS_SRC}")

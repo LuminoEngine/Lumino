@@ -11,16 +11,13 @@ import {
 //------------------------------------------------------------------------------
 // WASM 非依存の純シリアライズ関数
 //------------------------------------------------------------------------------
-// Renderer.ts の _serializeDesc / _serializeTransform から、DataView への書き込み
-// ロジックだけを切り出したもの。WASM ヒープへのポインタ確保 (malloc) や
-// shaderPassName 文字列の書き込みは Renderer.ts 側の責務のまま残し、ここでは
-// 「構造体レイアウト通りに DataView へ値を書く」ことだけを行う。
-// これにより単体テストではプレーンな ArrayBuffer を渡すだけで検証できる
-// (WASM モジュールのロードや Runtime のモックが不要)。
+// 構造体レイアウト通りに DataView へ値を書くだけの関数
+// WASM ヒープの確保と shaderPassName 文字列の書き込みは Renderer.ts 側で行う
+// 単体テストではプレーンな ArrayBuffer を渡すだけで検証できる
 //------------------------------------------------------------------------------
 
 /**
- * `RenderPassDesc` を DataView に書き込む。
+ * `RenderPassDesc` を DataView に書き込みます。
  *
  * C レイアウト (wasm32, 4 バイトアライン、合計 128 バイト):
  * ```
@@ -40,18 +37,17 @@ import {
  * offset 124: LNSortMode sortMode         (uint32_t, 4 バイト)
  * ```
  *
- * @param view              書き込み先 (少なくとも `SIZEOF_RENDER_PASS_DESC` バイト)。
- * @param desc              書き込む内容。
- * @param shaderPassNamePtr `desc.shaderPassName` を WASM ヒープへ書き込んだ後のポインタ
- *                          (未指定時は 0)。文字列自体の確保は呼び出し側の責務。
+ * @param view              書き込み先 (少なくとも `SIZEOF_RENDER_PASS_DESC` バイト)
+ * @param desc              書き込む内容
+ * @param shaderPassNamePtr `desc.shaderPassName` を WASM ヒープへ書き込んだ後のポインタ (未指定時は 0)
+ *                          文字列自体の確保は呼び出し側で行います。
  */
 export function writeRenderPassDesc(view: DataView, desc: RenderPassDesc, shaderPassNamePtr: number): void {
-    // 構造体全体をゼロクリアする (安全なデフォルト値: 全ゼロ = CLEAR、
-    // renderTarget=NULL_HANDLE、clearDepth は後で設定する)。
+    // 構造体全体をゼロクリア (全ゼロで CLEAR、renderTarget=NULL_HANDLE になる。clearDepth は後で設定する)
     const bytes = new Uint8Array(view.buffer, view.byteOffset, SIZEOF_RENDER_PASS_DESC);
     bytes.fill(0);
 
-    // --- カラーアタッチメント ---
+    // カラーアタッチメント
     const attachments = desc.colorAttachments ?? [];
     const count = Math.min(attachments.length, LN_MAX_COLOR_ATTACHMENTS);
     view.setUint32(0, count, true);
@@ -68,7 +64,7 @@ export function writeRenderPassDesc(view: DataView, desc: RenderPassDesc, shader
         view.setUint32(base + 20, a.loadOp ?? LoadOp.Clear, true);
     }
 
-    // --- デプス/ステンシル ---
+    // デプス/ステンシル
     const dsBase = 4 + LN_MAX_COLOR_ATTACHMENTS * SIZEOF_COLOR_ATTACHMENT_DESC;
     const ds = desc.depthStencil;
     view.setUint32(dsBase + 0,  ds?.depthBuffer   ?? LN_NULL_HANDLE, true);
@@ -77,16 +73,16 @@ export function writeRenderPassDesc(view: DataView, desc: RenderPassDesc, shader
     view.setUint32(dsBase + 12, ds?.depthLoadOp    ?? LoadOp.Clear, true);
     view.setUint32(dsBase + 16, ds?.stencilLoadOp  ?? LoadOp.Clear, true);
 
-    // --- shaderPassName (const char*) ---
+    // shaderPassName (const char*)
     const nameBase = dsBase + SIZEOF_DEPTH_STENCIL_ATTACHMENT_DESC;
     view.setUint32(nameBase, shaderPassNamePtr, true);
 
-    // --- sortMode ---
+    // sortMode
     view.setUint32(nameBase + 4, desc.sortMode ?? 0, true);
 }
 
 /**
- * `Transform` を DataView に書き込む。
+ * `Transform` を DataView に書き込みます。
  *
  * C レイアウト (wasm32, 40 バイト):
  * ```
@@ -109,7 +105,7 @@ export function writeTransform(view: DataView, t: Transform): void {
 }
 
 /**
- * `LNGraphicsProfiler` を DataView から読み出す。
+ * `LNGraphicsProfiler` を DataView から読み出します。
  *
  * C レイアウト (wasm32, 4 バイトアライン、合計 24 バイト):
  * ```
@@ -121,11 +117,11 @@ export function writeTransform(view: DataView, t: Transform): void {
  * offset 20: uint32_t frameCount
  * ```
  *
- * @param view 読み出し元 (少なくとも `SIZEOF_GRAPHICS_PROFILER` バイト)。
+ * @param view 読み出し元 (少なくとも `SIZEOF_GRAPHICS_PROFILER` バイト)
  */
 export function readGraphicsProfiler(view: DataView): GraphicsProfiler {
     return {
-        // drawCallCount は C 側で int32_t なので符号付きで読む。
+        // drawCallCount は C 側で int32_t なので符号付きで読む
         drawCallCount:   view.getInt32(0, true),
         fps:             view.getFloat32(4, true),
         lastFrameTimeMs: view.getFloat32(8, true),

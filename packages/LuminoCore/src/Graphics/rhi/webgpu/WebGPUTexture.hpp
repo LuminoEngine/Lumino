@@ -10,7 +10,7 @@ class WebGPUTexture final : public Texture {
 public:
     WebGPUTexture();
 
-    /** このオブジェクトが所有するテクスチャを作成する。 */
+    /** このオブジェクトが所有するテクスチャを作成します。 */
     VoidResult init(WebGPUDevice* device, const TextureDesc& desc);
 
     uint32_t width() const override { return m_width; }

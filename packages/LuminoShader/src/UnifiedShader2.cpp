@@ -24,10 +24,9 @@ const std::vector<std::unique_ptr<TargetEntryPoint2>>& UnifiedShader2::targetEnt
     return m_targetEntryPoints;
 }
 
-// Id は「該当なし」を表す -1 を取りうる (例: 古い .lcsh に現在のターゲットが
-// 入っていない場合の getTargetShaderPassId)。また、ターゲットで絞り込んで
-// デシリアライズすると添字が疎になる。呼び出し側は nullptr で判定するため、
-// 範囲外は例外にせず nullptr を返す。
+// Id は該当なしを表す -1 を取りうる
+// ターゲットで絞り込んでデシリアライズすると添字が疎になる
+// 呼び出し側は nullptr で判定するため、範囲外は nullptr を返す
 TargetShaderPass2* UnifiedShader2::targetShaderPass(TargetShaderPassId2 id) const {
     if (id < 0 || static_cast<size_t>(id) >= m_targetShaderPasses.size()) return nullptr;
     return m_targetShaderPasses[id].get();
@@ -124,8 +123,7 @@ VoidResult UnifiedShader2::mergeTargetBindingLayout(
         }
     }
 
-    // GL のテクスチャユニットはプログラム単位で共有されるため、名前で重複を除いた
-    // ここでの添字がそのままユニット番号になる。
+    // GL のテクスチャユニットはプログラム単位で共有されるため、名前で重複を除いた添字がユニット番号になる
     for (const CombinedSamplerBinding2& otherCombined : other.combinedSamplers) {
         auto itr = std::find_if(
             target.combinedSamplers.begin(),

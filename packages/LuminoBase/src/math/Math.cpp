@@ -13,7 +13,7 @@ Quaternion Quaternion::fromAxisAngle(const Vector3& axis, float angle) {
     return {n.x * s, n.y * s, n.z * s, std::cos(half)};
 }
 
-// DirectXMath の XMQuaternionRotationRollPitchYaw と同じ結果になる。
+// DirectXMath の XMQuaternionRotationRollPitchYaw と同じ結果になる
 Quaternion Quaternion::fromEuler(float pitch, float yaw, float roll) {
     float cp = std::cos(pitch * 0.5f), sp = std::sin(pitch * 0.5f);
     float cy = std::cos(yaw * 0.5f),   sy = std::sin(yaw * 0.5f);
@@ -31,7 +31,7 @@ Quaternion Quaternion::slerp(const Quaternion& a, const Quaternion& b, float t) 
     Quaternion b2 = b;
     if (d < 0) { b2 = {-b.x, -b.y, -b.z, -b.w}; d = -d; }
     if (d > 0.9995f) {
-        // 2 つのクォータニオンがほぼ一致している場合は線形補間で代用する。
+        // ほぼ一致している場合は線形補間で代用する
         return Quaternion{
             a.x + (b2.x - a.x) * t,
             a.y + (b2.y - a.y) * t,

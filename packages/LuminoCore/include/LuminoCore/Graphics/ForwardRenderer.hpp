@@ -10,13 +10,13 @@ namespace ln {
 
 class GraphicsContext;
 
-/** 描画対象のオブジェクト。 */
+/** 描画対象のオブジェクトです。 */
 struct RenderObject {
     Ref<Mesh> mesh;
     Transform transform;
 };
 
-/** フォワードレンダラーのライティングパラメータ。 */
+/** フォワードレンダラーのライティングパラメータです。 */
 struct DirectionalLight {
     Vector3 direction = Vector3{0.0f, -1.0f, 0.5f};
     Color color       = Color::white();
@@ -25,25 +25,22 @@ struct DirectionalLight {
 
 
 /**
- * Renderer をベースに構築されたシングルパスフォワードレンダラー。
+ * Renderer をベースにしたシングルパスのフォワードレンダラーです。
  *
- * ライティングデータ（Scene UBO、set=1 BindGroup）を管理し、
- * フレーム全体をレンダリングするためのシンプルなワンコールAPIを提供します。また、
- * マルチパス Renderer API を委譲することで、呼び出し元は余分なホップなしでアクセスできます。
- * カメラデータ（set=0）は Renderer が管理し、beginRenderPass(camera) で自動アップロードされます。
- *
- * カスタムのマルチパスレンダリングには、renderer() を直接使用してください。
+ * ライティングデータ (Scene UBO, set=1 BindGroup) を管理し、フレーム全体を 1 回の呼び出しで描画します。
+ * カメラデータ (set=0) は Renderer が管理します。
+ * カスタムのマルチパスレンダリングには renderer() を使用してください。
  */
 class ForwardRenderer : public RefObject {
 public:
     static Result<Ref<ForwardRenderer>> create(GraphicsContext* ctx);
 
-    // ---- 下層の Renderer へのアクセス ----
+    // 下層の Renderer へのアクセス
 
-    /** コアの Renderer。カスタムのマルチパスレンダリングを実装するときに使用します。 */
+    /** Renderer を取得します。 */
     Renderer* renderer() const { return m_renderer; }
 
-    // ---- Renderer API の転送 (簡易版) ----
+    // Renderer API の転送
 
     rhi::TextureFormat      colorFormat()           const { return m_renderer->colorFormat(); }
     rhi::TextureFormat      depthFormat()           const { return m_renderer->depthFormat(); }
@@ -60,17 +57,15 @@ public:
     Result<void> drawMesh(Mesh* mesh, const Transform& t)                                              { return m_renderer->drawMeshImmediate(mesh, t); }
     Result<void> drawScreenRect(Material* mat)                                                         { return m_renderer->drawScreenRect(mat); }
 
-    // ---- ForwardRenderer 固有の API ----
+    // ForwardRenderer 固有の API
 
     /** renderFrame() が使用する平行光源を設定します。 */
     void setLight(const DirectionalLight& light) { m_light = light; }
 
     /**
-     * シングルパスのフレームを描画します (簡易ラッパー)。
-     * カメラとライティングのデータを View UBO にアップロードし、
-     * beginFrame / beginRenderPass / drawMesh x N / endRenderPass / endFrame を呼び出します。
+     * シングルパスのフレームを描画します。
      *
-     * 次のコードと等価です:
+     * 次のコードと等価です。
      * @code
      *   updateViewUBO(camera);
      *   renderer()->beginFrame();
@@ -81,8 +76,7 @@ public:
      *   renderer()->endFrame();
      * @endcode
      */
-    /// @param objects  描画対象の配列。呼び出し側が毎フレーム vector を組み立てずに済むよう
-    ///                 ポインタと個数で受け取る。
+    /// @param objects  描画対象の配列
     Result<void> renderFrame(
         rhi::TextureView* colorTarget,
         rhi::TextureView* depthTarget,
@@ -95,9 +89,9 @@ public:
 private:
     ForwardRenderer() = default;
 
-    Renderer* m_renderer = nullptr;  // 非所有。GraphicsContext が所有する
+    Renderer* m_renderer = nullptr;  // 非所有 (GraphicsContext が所有する)
 
-    // フレームごとのシーンデータ (ライティング) アロケータ - DynamicUniformAllocator でダブルバッファリング
+    // フレームごとのシーンデータ (ライティング) アロケータ
     std::unique_ptr<DynamicUniformAllocator> m_sceneAllocator;
 
     // リフレクションから得たシーンセットのインデックス

@@ -9,12 +9,13 @@ class WebGL2BindGroup;
 class WebGL2CommandBuffer;
 class WebGL2RenderPipeline;
 
-/** 同時にバインドできるディスクリプタセットの数。リフレクション由来のセットは 0..3 程度。 */
+/** 同時にバインドできるディスクリプタセットの数 */
 static const uint32_t kMaxBindGroupSets = 8;
-/** 同時にバインドできる頂点バッファのスロット数。 */
+/** 同時にバインドできる頂点バッファのスロット数 */
 static const uint32_t kMaxVertexBufferSlots = 4;
 
-// ------ 記録するコマンド ------------------------------------------------------------------------------------------------------
+//==============================================================================
+// 記録するコマンド
 
 enum class GLCmdType : uint8_t {
     BeginRenderPass,
@@ -47,10 +48,8 @@ struct GLCommand {
 };
 
 /**
- * beginRenderPass に渡されたアタッチメントの控え。
- *
- * RenderPassDesc::depthStencilAttachment は呼び出し側のスタック上にあることがあるため、
- * ポインタではなく値でコピーしておく。
+ * beginRenderPass に渡されたアタッチメントの控えです。
+ * RenderPassDesc::depthStencilAttachment は呼び出し側のスタック上にあることがあるため、値でコピーします。
  */
 struct RecordedRenderPass {
     SmallVector<ColorAttachment, kMaxMultiRenderTargets> colorAttachments;
@@ -59,14 +58,12 @@ struct RecordedRenderPass {
     RenderPassLayoutDesc layoutDesc;
 };
 
-// ------ WebGL2RenderPass ------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2RenderPass
 
 /**
- * コマンドを記録するだけのレンダーパス。
- *
- * GL は即時実行の API だが、Rhi.hpp の writeBuffer の順序契約
- * (「同一フレーム内の draw はそのフレームの最後の書き込み内容を読む」)を満たすため、
- * ここでは発行せず CommandBuffer::submit() でまとめて再生する。
+ * コマンドを記録するだけのレンダーパスです。
+ * writeBuffer の順序の扱い (Rhi.hpp) に合わせるため、コマンドは CommandBuffer::submit() でまとめて再生します。
  */
 class WebGL2RenderPass final : public RenderPass {
 public:
@@ -92,7 +89,8 @@ private:
     RenderPassLayoutDesc m_layoutDesc;
 };
 
-// ------ WebGL2CommandBuffer ---------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGL2CommandBuffer
 
 class WebGL2CommandBuffer final : public CommandBuffer {
 public:
@@ -101,16 +99,16 @@ public:
     RenderPass* beginRenderPass(const RenderPassDesc& desc) override;
     void submit() override;
 
-    /** WebGL2RenderPass から呼ばれる記録用のヘルパー。 */
+    /** コマンドを記録します。(WebGL2RenderPass から呼ばれる) */
     void record(const GLCommand& cmd) { m_commands.push_back(cmd); }
-    /** 動的オフセットの列を控え、先頭位置を返す。 */
+    /** 動的オフセットの列を控え、先頭位置を返します。 */
     uint32_t recordDynamicOffsets(const uint32_t* offsets, uint32_t count);
 
 protected:
     void finalize() override;
 
 private:
-    /** 再生中に持ち回すバインド状態。 */
+    /** 再生中に持ち回すバインド状態 */
     struct ReplayState {
         const WebGL2RenderPipeline* pipeline;
         WebGL2BindGroup* groups[kMaxBindGroupSets];
@@ -122,7 +120,7 @@ private:
         IndexFormat indexFormat;
         uint64_t indexOffset;
         uint32_t stencilReference;
-        /** 現在 glEnableVertexAttribArray してあるロケーションのビットマスク。 */
+        /** glEnableVertexAttribArray してあるロケーションのビットマスク */
         uint32_t enabledAttribs;
     };
 
@@ -137,11 +135,11 @@ private:
     std::vector<uint32_t> m_dynamicOffsets;
     Ref<WebGL2RenderPass> m_currentRenderPass;
 
-    /** レンダーパスで使い回す FBO。アタッチメントはパスごとに張り替える。 */
+    /** レンダーパスで使い回す FBO (アタッチメントはパスごとに張り替える) */
     GLuint m_framebuffer = 0;
-    /** 直前に FBO へ張ったアタッチメントの GL 名。変化したときだけ完全性を検査する。 */
+    /** 直前に FBO へ張ったアタッチメントの GL 名 (変化したときだけ完全性を検査する) */
     std::vector<GLuint> m_lastAttachments;
-    /** 直前のパスのカラーアタッチメント数。減ったぶんを FBO から外すために使う。 */
+    /** 直前のパスのカラーアタッチメント数 (減ったぶんを FBO から外すために使う) */
     size_t m_lastColorCount = 0;
 };
 

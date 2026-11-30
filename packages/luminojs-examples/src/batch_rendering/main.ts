@@ -1,9 +1,8 @@
 /**
  * BatchRendering サンプル
  *
- * Renderer.drawSprite と Renderer.drawMesh による透過的なバッチ描画のデモ。
- * 2 種類のマテリアルを交互に使う 1024 枚のスプライトが自動的にバッチ化され、
- * 最小限のドローコールで描画される。
+ * Renderer.drawSprite と Renderer.drawMesh によるバッチ描画のデモ。
+ * 2 種類のマテリアルを交互に使う 1024 枚のスプライトが自動的にバッチ化される。
  * 同じ Renderer でメッシュも描画する。
  */
 import {
@@ -39,7 +38,7 @@ async function main() {
     const texture1 = await Texture.loadFromURL(
         new URL("../../public/picture1.png", import.meta.url).href);
 
-    // マテリアル - Unlit マテリアルを 2 つ
+    // Unlit マテリアルを 2 つ
     const material0 = Material.createUnlit();
     material0.setMainTexture(texture0);
     material0.setColor(1.0, 0.8, 0.8, 1.0);
@@ -58,7 +57,7 @@ async function main() {
     const projMatrix = Matrix4x4.makeOrthographic(WINDOW_W, WINDOW_H, -1000, 1000);
     camera.setMatrices(viewMatrix, projMatrix);
 
-    // スプライトとメッシュの混在描画を示すための簡単な四角形メッシュ
+    // スプライトと混在させる四角形メッシュ
     const mesh = Mesh.create(
         [
             { position: [-50, 50, 0], normal: [0, 0, 1], uv: [0, 0], color: [1, 1, 1, 1], tangent: [1, 0, 0, 0] },
@@ -89,7 +88,7 @@ async function main() {
 
         if (!frameInfo) {
 
-            // デバイスロスト復旧待ち。このフレームはスキップする
+            // デバイスロスト復旧待ちなので、このフレームはスキップする
 
             requestAnimationFrame(render);
 
@@ -111,14 +110,13 @@ async function main() {
             camera,
         );
 
-        // スプライトを追加する
+        // スプライトを追加
         const cols = 32;
         const spacing = 18.0;
         const offsetX = -(cols * spacing) * 0.5;
         const offsetY = -((SPRITE_COUNT / cols) * spacing) * 0.5;
 
-        // ノード全体で 1 つの行列を共有し、スプライトごとには offset (x, y) だけ渡す。
-        // 行列インスタンスはこの 1 個だけで済む (タイルマップ等の典型パターン)。
+        // ノード全体で 1 つの行列を共有し、スプライトごとには offset だけ渡す
         const nodeXf = new Matrix4x4(); // 単位行列
         for (let i = 0; i < SPRITE_COUNT; i++) {
             const col = i % cols;
@@ -139,7 +137,7 @@ async function main() {
             );
         }
 
-        // メッシュを追加する
+        // メッシュを追加
         const meshTransform: Transform = {
             position: [200, 200, 0],
             rotation: [0, 0, 0, 1],
@@ -150,7 +148,7 @@ async function main() {
         renderer.endRenderPass();
         context.endFrame();
 
-        // 描画時間と FPS を計測する
+        // 描画時間と FPS を計測
         const t1 = performance.now();
         renderMs = t1 - t0;
         frameCount++;

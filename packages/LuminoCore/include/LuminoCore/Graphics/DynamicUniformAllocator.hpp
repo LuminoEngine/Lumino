@@ -5,38 +5,33 @@
 
 namespace ln {
 
-/** 動的ユニフォームバッファのサブアロケーションの結果。 */
+/** 動的ユニフォームバッファのサブアロケーションの結果です。 */
 struct DynamicUniformAllocation {
-    void* cpuPtr;                ///< シャドウバッファ内の CPU から書き込めるポインタ。
-    rhi::BindGroup* bindGroup;   ///< バインドする BindGroup (ページごとに 1 つ)。
-    uint32_t dynamicOffset;           ///< setBindGroup に渡す動的オフセット。
+    void* cpuPtr;                ///< シャドウバッファ内の書き込み先
+    rhi::BindGroup* bindGroup;   ///< バインドする BindGroup (ページごとに 1 つ)
+    uint32_t dynamicOffset;           ///< setBindGroup に渡す動的オフセット
 };
 
 /**
- * 動的ユニフォームバッファ用の、フレームごとのリニアアロケータ。
+ * 動的ユニフォームバッファ用の、フレームごとのリニアアロケータです。
  *
- * 大きなユニフォームバッファのページを管理する。毎フレーム、オブジェクトの UBO データは
- * リニアアロケータからサブアロケートされる。ページごとに 1 つの BindGroup を、
- * 異なる動的オフセットで繰り返しバインドする。
- *
- * 書き込みは CPU 側のシャドウバッファに集め、送信前に Device::writeBuffer() で
- * GPU へフラッシュする。
- *
- * ダブルバッファリング: フレームインデックスごとに独立したページ群を持つため、
- * フレーム N-1 がまだ GPU 上で実行中でもフレーム N が書き込める。
+ * 大きなユニフォームバッファのページからサブアロケートします。
+ * ページごとに 1 つの BindGroup を、異なる動的オフセットで繰り返しバインドします。
+ * 書き込みは CPU 側のシャドウバッファに集め、送信前に Device::writeBuffer() で GPU へフラッシュします。
+ * フレームインデックスごとに独立したページ群を持つため、前のフレームが GPU 上で実行中でも書き込めます。
  */
 class DynamicUniformAllocator {
 public:
     ~DynamicUniformAllocator() = default;
 
     /**
-     * 新しいアロケータを作成する。
-     * @param device          RHI デバイス。
-     * @param pipelineLayout  対象セットの BindGroupLayout を所有する PipelineLayout。
-     * @param setIndex        PipelineLayout 内のディスクリプタセットのインデックス。
-     * @param binding         レイアウト内の UBO のバインディングインデックス。
-     * @param elementSize     要素 1 つのバイト数 (例: sizeof(ObjectParamsUBO))。
-     * @param framesInFlight  インフライトフレーム数 (ダブルバッファリングなら 2)。
+     * アロケータを作成します。
+     * @param device          RHI デバイス
+     * @param pipelineLayout  対象セットの BindGroupLayout を所有する PipelineLayout
+     * @param setIndex        PipelineLayout 内のディスクリプタセットのインデックス
+     * @param binding         レイアウト内の UBO のバインディングインデックス
+     * @param elementSize     要素 1 つのバイト数 (例: sizeof(ObjectParamsUBO))
+     * @param framesInFlight  インフライトフレーム数
      */
     static Result<std::unique_ptr<DynamicUniformAllocator>> create(
         rhi::Device* device,
@@ -46,13 +41,13 @@ public:
         uint32_t elementSize,
         uint32_t framesInFlight);
 
-    /** 各フレームの開始時に呼び出し、アロケータを再利用のためにリセットする。 */
+    /** アロケータをリセットします。(各フレームの開始時に呼び出す) */
     void beginFrame(uint32_t frameIndex);
 
-    /** 要素を 1 つサブアロケートする。CPU ポインタとバインド情報を返す。 */
+    /** 要素を 1 つサブアロケートします。 */
     DynamicUniformAllocation allocate();
 
-    /** 現在のフレームで書き込んだデータをすべて GPU へフラッシュする。submit の前に呼び出すこと。 */
+    /** 現在のフレームで書き込んだデータを GPU へフラッシュします。(submit の前に呼び出す) */
     VoidResult flushFrame();
 
 private:

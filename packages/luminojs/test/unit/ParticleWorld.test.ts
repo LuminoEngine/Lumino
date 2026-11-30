@@ -11,7 +11,7 @@ import {
     ParticleWorld,
 } from "../../src/ParticleWorld";
 
-/** コマンドバッファを [op, ...u32 の中身] の列に読み戻す。 */
+/** コマンドバッファを [op, ...u32 の中身] の列に読み戻します。 */
 function decode(bytes: Uint8Array): number[][] {
     const v = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     const out: number[][] = [];
@@ -108,7 +108,7 @@ describe("ParticleWorld", () => {
         }));
     }
 
-    /** C++ が書く共有状態を真似る。 */
+    /** C++ が書く共有状態を真似ます。 */
     function writeState(index: number, handle: number, count: number, flags: number) {
         const base = (instancesPtr >> 2) + index * 3;
         fake.HEAPU32[base] = handle;
@@ -136,7 +136,7 @@ describe("ParticleWorld", () => {
             [ParticleCommand.SetCameraRect, 0, 0, f32(100), f32(50)],
         ]);
 
-        // コマンドが無いフレームは Update だけ。
+        // コマンドが無いフレームは Update だけ
         world.update(1 / 60);
         expect(calls).toEqual(["submit", "update", "update"]);
     });
@@ -153,12 +153,12 @@ describe("ParticleWorld", () => {
         writeState(fx.handle & 0xffff, fx.handle, 0, ParticleInstanceFlags.Destroyed);
         world.update(1 / 60);
         expect(fx.destroyed).toBe(true);
-        // 片付けたインスタンスへの操作は送らない。
+        // 片付けたインスタンスへの操作は送らない
         fx.capacityScale = 0.1;
         world.flush();
         expect(submits.at(-1)).toEqual([[ParticleCommand.Stop, fx.handle, 0]]);
 
-        // インデックスは次の世代で使い回される。
+        // インデックスは次の世代で使い回される
         const next = world.spawn(makeDesc());
         expect(next.handle & 0xffff).toBe(fx.handle & 0xffff);
         expect(next.handle).not.toBe(fx.handle);

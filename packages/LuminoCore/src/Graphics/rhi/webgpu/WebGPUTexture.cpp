@@ -13,7 +13,7 @@ VoidResult WebGPUTexture::init(WebGPUDevice* device, const TextureDesc& desc) {
 
     WGPUTextureDescriptor texDesc = WGPU_TEXTURE_DESCRIPTOR_INIT;
     texDesc.usage = toWGPUTextureUsage(desc.usage);
-    // wgpuQueueWriteTexture でアップロードできるよう、常に CopyDst を許可する。
+    // wgpuQueueWriteTexture でアップロードできるよう、常に CopyDst を許可する
     texDesc.usage |= WGPUTextureUsage_CopyDst;
     texDesc.dimension = WGPUTextureDimension_2D;
     texDesc.size = {desc.width, desc.height, desc.depthOrArrayLayers};
@@ -26,7 +26,7 @@ VoidResult WebGPUTexture::init(WebGPUDevice* device, const TextureDesc& desc) {
         return LN_MAKE_ERROR("wgpuDeviceCreateTexture failed.");
     }
 
-    // 初期ピクセルデータがあればキュー経由でアップロードする。
+    // 初期ピクセルデータがあればキュー経由でアップロード
     if (desc.initialData) {
         const uint32_t bpp = bytesPerPixel(desc.format);
 

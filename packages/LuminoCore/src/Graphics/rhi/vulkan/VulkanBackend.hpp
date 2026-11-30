@@ -5,7 +5,8 @@
 
 namespace ln::rhi::vulkan {
 
-// ------ VulkanSampler --------------------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanSampler
 
 class VulkanSampler final : public Sampler {
 public:
@@ -21,7 +22,8 @@ private:
     VkSampler m_sampler = VK_NULL_HANDLE;
 };
 
-// ------ VulkanShaderModule ----------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanShaderModule
 
 class VulkanShaderModule final : public ShaderModule {
 public:
@@ -40,7 +42,8 @@ private:
     std::vector<uint32_t> m_spirv;
 };
 
-// ------ VulkanBindGroupLayout ----------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanBindGroupLayout
 
 class VulkanBindGroupLayout final : public BindGroupLayout {
 public:
@@ -48,7 +51,7 @@ public:
     VoidResult init(VulkanDevice* device, const BindGroupLayoutDesc& desc);
     VkDescriptorSetLayout handle() const { return m_layout; }
 
-    /** バインディングごとの動的オフセットフラグ (desc.entries と同じ並び)。 */
+    /** バインディングごとの動的オフセットフラグ (desc.entries と同じ並び) */
     const std::vector<bool>& dynamicFlags() const { return m_dynamicFlags; }
 
 protected:
@@ -60,7 +63,8 @@ private:
     std::vector<bool> m_dynamicFlags;
 };
 
-// ------ VulkanBindGroup ----------------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanBindGroup
 
 class VulkanBindGroup final : public BindGroup {
 public:
@@ -75,11 +79,12 @@ protected:
 
 private:
     VulkanDevice* m_device = nullptr;
-    VkDescriptorPool m_pool = VK_NULL_HANDLE; ///< m_set を所有するプール。vkFreeDescriptorSets に使う。
+    VkDescriptorPool m_pool = VK_NULL_HANDLE; ///< m_set を所有するプール (vkFreeDescriptorSets に使う)
     VkDescriptorSet m_set = VK_NULL_HANDLE;
 };
 
-// ------ VulkanPipelineLayout ------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanPipelineLayout
 
 class VulkanPipelineLayout final : public PipelineLayout {
 public:
@@ -99,7 +104,8 @@ private:
     std::vector<Ref<VulkanBindGroupLayout>> m_bindGroupLayouts;
 };
 
-// ------ VulkanRenderPass ----------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanRenderPass
 
 class VulkanRenderPass final : public RenderPass {
 public:
@@ -136,7 +142,8 @@ private:
     VkPipelineLayout m_currentPipelineLayout = VK_NULL_HANDLE;
 };
 
-// ------ VulkanRenderPipeline ------------------------------------------------------------------------------------------------
+//==============================================================================
+// VulkanRenderPipeline
 
 class VulkanRenderPipeline final : public RenderPipeline {
 public:

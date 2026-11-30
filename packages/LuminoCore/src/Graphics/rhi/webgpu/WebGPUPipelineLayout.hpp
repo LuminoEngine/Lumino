@@ -6,7 +6,8 @@ namespace ln::rhi::webgpu {
 
 class WebGPUDevice;
 
-// ------ WebGPUBindGroupLayout -------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGPUBindGroupLayout
 
 class WebGPUBindGroupLayout final : public BindGroupLayout {
 public:
@@ -22,7 +23,8 @@ private:
     WGPUBindGroupLayout m_layout = nullptr;
 };
 
-// ------ WebGPUBindGroup -------------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGPUBindGroup
 
 class WebGPUBindGroup final : public BindGroup {
 public:
@@ -39,7 +41,8 @@ private:
     WGPUBindGroup m_bindGroup = nullptr;
 };
 
-// ------ WebGPUPipelineLayout --------------------------------------------------------------------------------------------------
+//==============================================================================
+// WebGPUPipelineLayout
 
 class WebGPUPipelineLayout final : public PipelineLayout {
 public:

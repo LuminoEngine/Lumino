@@ -1,15 +1,15 @@
 ﻿#pragma once
 #include <LuminoCore/Graphics/rhi/Rhi.hpp>
 
-// Emscripten では WebGL 2.0 が、デスクトップでは ANGLE の libGLESv2 が
-// 同じ OpenGL ES 3.0 のエントリポイントを提供する。GL 関数ローダは不要。
+// Emscripten では WebGL 2.0 が、デスクトップでは ANGLE の libGLESv2 が OpenGL ES 3.0 のエントリポイントを提供する
+// GL 関数ローダは不要
 #include <GLES3/gl3.h>
 
 namespace ln::rhi::webgl2 {
 
 /**
- * GL のテクスチャフォーマット。
- * internalFormat は glTexStorage2D に、format/type は glTexSubImage2D と glReadPixels に使う。
+ * GL のテクスチャフォーマットです。
+ * internalFormat は glTexStorage2D に、format/type は glTexSubImage2D と glReadPixels に使います。
  */
 struct GLFormatInfo {
     GLenum internalFormat;
@@ -29,8 +29,8 @@ inline GLFormatInfo toGLFormat(TextureFormat fmt) {
         case TextureFormat::RG8Unorm:        return {GL_RG8,                 GL_RG,              GL_UNSIGNED_BYTE,        2, true};
         case TextureFormat::RGBA16Float:     return {GL_RGBA16F,             GL_RGBA,            GL_HALF_FLOAT,           8, true};
         case TextureFormat::RGBA32Float:     return {GL_RGBA32F,             GL_RGBA,            GL_FLOAT,               16, true};
-        // BGRA8 は WebGL2 に内部フォーマットが無く、テクスチャスウィズルも使えないため
-        // エミュレートできない。lumino.h で deprecated としており RGBA8 に寄せる方針。
+        // BGRA8 は WebGL2 に内部フォーマットが無く、テクスチャスウィズルも使えないためエミュレートできない
+        // lumino.h で deprecated としている
         default:                             return {0, 0, 0, 0, false};
     }
 }
@@ -120,7 +120,7 @@ inline uint32_t indexStride(IndexFormat v) {
     return (v == IndexFormat::Uint16) ? 2 : 4;
 }
 
-/** 頂点属性 1 つ分の glVertexAttribPointer 引数。 */
+/** 頂点属性 1 つ分の glVertexAttribPointer 引数 */
 struct GLVertexFormatInfo {
     GLint size;
     GLenum type;

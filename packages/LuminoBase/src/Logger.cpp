@@ -7,13 +7,13 @@ namespace ln {
 
 namespace {
 
-// ログメッセージの固定バッファサイズ（超過分は切り捨て）
+// ログメッセージのバッファサイズ (超過分は切り捨て)
 static constexpr int kLogBufferSize = 1024;
 
-// ログレベルの 1 文字省略形。LNLogLevel の値をそのまま添字にする。
+// ログレベルの 1 文字省略形 (LNLogLevel の値を添字にする)
 static constexpr char kLevelChars[] = "TDVIWEF";
 
-// ファイルスコープのグローバル変数
+// グローバル状態
 static std::atomic<LNLogLevel> g_level{LN_LOG_LEVEL_INFO};
 static std::atomic<LogCallback> g_callback{nullptr};
 
@@ -50,7 +50,7 @@ void Logger::log(LogLocation location, LNLogLevel level, const char* format, ...
         cb(level, filename, location.line, location.func, buf);
     }
     else {
-        // デフォルト: "[L] file:line message\n" を stderr へ
+        // "[L] file:line message\n" を stderr へ出力
         const int index = static_cast<int>(level);
         const char levelChar = (index >= 0 && index <= static_cast<int>(LN_LOG_LEVEL_FATAL)) ? kLevelChars[index] : '-';
         std::fprintf(stderr, "[%c] %s:%d %s\n", levelChar, filename, location.line, buf);
