@@ -26,7 +26,7 @@ if(EMSCRIPTEN)
 
     # LuminoAPI.cpp が必要とする LuminoCore のプライベートヘッダ (RHI)。
     target_include_directories(${PROJECT_NAME} PRIVATE
-        ${CMAKE_SOURCE_DIR}/packages/LuminoCore/src
+        ${Lumino_SOURCE_DIR}/packages/LuminoCore/src
     )
 
     # Emscripten のリンクフラグ
