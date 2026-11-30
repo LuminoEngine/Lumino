@@ -373,3 +373,7 @@ playwright-report/
 blob-report/
 
 !packages/luminosc-npm/bin/
+
+# LuminoC のビジュアルテストが比較失敗時や参照画像なしの時に出力する画像
+packages/LuminoC/test/Expected/*-latest.png
+packages/LuminoC/test/Expected/*-fail.png
