@@ -1,8 +1,7 @@
 ﻿/**
  * Particles サンプル
  *
- * 冒頭の 5 種類の設定を編集してパーティクルを試す。Lumino の呼び出しは C API のみ。
- * 引数なしでは 10 秒ごとに切り替え、fire / explosion / fantasy / rain / snow を渡すと固定表示する。
+ * いくつかのパーティクルサンプルを切り替えながら描画します。
  */
 #include "ParticleHelpers.h"
 #include <array>

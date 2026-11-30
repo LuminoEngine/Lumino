@@ -321,7 +321,9 @@ Result<void> BatchProcessor::flushSpriteGroup(
         if (cmd.type == DrawCommandType::Particles) {
             written = cmd.particles.world->writeQuads(
                 cmd.particles.instance, cmd.particles.rendererIndex, cmd.particles.transform,
-                &m_vertexStaging[quads * 4], quadCapacity - quads);
+                // 先行コマンドで容量を使い切った後に粒 0 のパーティクルが来ると quads == quadCapacity になる。
+                // operator[] は末尾の次を指せないので、data() からのオフセットで渡す (書き込みは maxQuads=0 で行われない)。
+                m_vertexStaging.data() + quads * 4, quadCapacity - quads);
         } else {
             writeSpriteQuad(cmd.sprite, layout2D, &m_vertexStaging[quads * 4]);
             written = 1;
