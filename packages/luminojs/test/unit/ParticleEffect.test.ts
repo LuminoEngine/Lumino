@@ -107,8 +107,8 @@ describe("compileParticleEffect", () => {
         const a = compileParticleEffect(minimal({ noise: { strength: 1 }, spawn: { mode: "rate", rate: 5, jitter: 1 } }));
         const b = compileParticleEffect(minimal({ spawn: { mode: "rate", rate: 5 } }));
         expect(a.warnings).toEqual([
-            'emitters[e]: 未知のプロパティ "noise" を無視します',
-            'emitters[e].spawn: 未知のプロパティ "jitter" を無視します',
+            'emitters[e]: ignoring unknown property "noise"',
+            'emitters[e].spawn: ignoring unknown property "jitter"',
         ]);
         expect(Array.from(a.binary)).toEqual(Array.from(b.binary));
     });

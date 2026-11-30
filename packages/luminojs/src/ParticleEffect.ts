@@ -183,12 +183,12 @@ export const PARTICLE_SCHEMA_VERSION = 1;
  */
 export function upgradeParticleEffect(json: unknown): IParticleEffect {
     if (typeof json !== "object" || json === null || Array.isArray(json)) {
-        throw new Error("upgradeParticleEffect: 定義はオブジェクトである必要があります");
+        throw new Error("upgradeParticleEffect: definition must be an object");
     }
     const def = structuredClone(json) as IParticleEffect;
     const version = def.schemaVersion ?? 1;
     if (version > PARTICLE_SCHEMA_VERSION) {
-        throw new Error(`upgradeParticleEffect: 未対応の schemaVersion です (${version})`);
+        throw new Error(`upgradeParticleEffect: unsupported schemaVersion (${version})`);
     }
     // v1 が最初の形式なので、今は schemaVersion を補うだけ
     def.schemaVersion = PARTICLE_SCHEMA_VERSION;
@@ -333,7 +333,7 @@ class Compiler {
         if (!isObject(obj)) return;
         for (const key of Object.keys(obj)) {
             if (!known.includes(key)) {
-                this.warn(path, `未知のプロパティ "${key}" を無視します`);
+                this.warn(path, `ignoring unknown property "${key}"`);
             }
         }
     }
@@ -341,7 +341,7 @@ class Compiler {
     compile(): CompiledParticleEffect {
         const def = this._def;
         if (def.schemaVersion !== PARTICLE_SCHEMA_VERSION) {
-            throw new Error(`compileParticleEffect: schemaVersion ${def.schemaVersion} は未対応です。upgradeParticleEffect を先に通してください`);
+            throw new Error(`compileParticleEffect: unsupported schemaVersion ${def.schemaVersion}. Pass the definition through upgradeParticleEffect first`);
         }
         this.checkKeys(def, KEYS.effect, "effect");
 
@@ -351,11 +351,11 @@ class Compiler {
             const path = `params[${i}]`;
             this.checkKeys(p, KEYS.param, path);
             if (paramDefaults.length >= PARTICLE_PARAM_SLOTS) {
-                this.warn(path, `公開パラメータは ${PARTICLE_PARAM_SLOTS} 個までです。無視します`);
+                this.warn(path, `at most ${PARTICLE_PARAM_SLOTS} public parameters are allowed. Ignoring`);
                 return;
             }
             if (this._params.has(p.name)) {
-                this.warn(path, `パラメータ名 "${p.name}" が重複しています。無視します`);
+                this.warn(path, `duplicate parameter name "${p.name}". Ignoring`);
                 return;
             }
             this._params.set(p.name, { slot: paramDefaults.length, type: p.type });
@@ -369,7 +369,7 @@ class Compiler {
         const emitters = def.emitters.filter((e, i) => {
             if (e.enabled === false) return false;
             if (!isObject(e)) {
-                this.warn(`emitters[${i}]`, "エミッタはオブジェクトである必要があります。無視します");
+                this.warn(`emitters[${i}]`, "emitter must be an object. Ignoring");
                 return false;
             }
             return true;
@@ -377,7 +377,7 @@ class Compiler {
         emitters.forEach((e, index) => {
             const path = `emitters[${e.id ?? index}]`;
             if (emitterIds.has(e.id)) {
-                this.warn(path, `エミッタの id "${e.id}" が重複しています`);
+                this.warn(path, `duplicate emitter id "${e.id}"`);
             }
             emitterIds.set(e.id, index);
             this.writeEmitter(body, e, index, path, renderers);
@@ -428,7 +428,7 @@ class Compiler {
         this.checkKeys(e, KEYS.emitter, path);
         const capacity = Math.max(0, Math.floor(e.capacity ?? 0));
         if (capacity === 0) {
-            this.warn(path, "capacity が 0 なので粒を出しません");
+            this.warn(path, "capacity is 0, so no particles will be emitted");
         }
         w.u32(capacity);
         w.u32(e.simulationSpace === "local" ? 1 : 0);
@@ -493,7 +493,7 @@ class Compiler {
             } else {
                 const type = (f as { type: unknown }).type;
                 if (type !== "constant") {
-                    this.warn(fp, `未知の type "${String(type)}" を constant として扱います`);
+                    this.warn(fp, `treating unknown type "${String(type)}" as constant`);
                 }
                 const cf = f as { accel?: ParticleVec; addParam?: string };
                 w.u32(0);
@@ -505,7 +505,7 @@ class Compiler {
                     if (p) {
                         slot = p.slot;
                     } else {
-                        this.warn(fp, `パラメータ "${cf.addParam}" が params にありません`);
+                        this.warn(fp, `parameter "${cf.addParam}" is not in params`);
                     }
                 }
                 w.i32(slot);
@@ -560,7 +560,7 @@ class Compiler {
             const rp = `${path}.renderers[${i}]`;
             this.checkKeys(r, KEYS.renderer, rp);
             if (r.type !== "sprite") {
-                this.warn(rp, `未知の type "${String(r.type)}" を sprite として扱います`);
+                this.warn(rp, `treating unknown type "${String(r.type)}" as sprite`);
             }
             this.checkKeys(r.stretch, KEYS.stretch, `${rp}.stretch`);
             const fb = isEnabled(r.flipbook) ? r.flipbook! : undefined;
@@ -568,7 +568,7 @@ class Compiler {
             const perspective = typeof r.projection === "object" && r.projection?.type === "perspective";
             const blend = r.blend ?? "normal";
             if (!["normal", "add", "multiply"].includes(blend)) {
-                this.warn(rp, `未知の blend "${blend}" です`);
+                this.warn(rp, `unknown blend "${blend}"`);
             }
 
             const pivot = r.pivot ?? [0.5, 0.5];
@@ -599,7 +599,7 @@ class Compiler {
             w.u32(perspective ? 1 : 0);
             let focal = perspective ? (r.projection as { focalLength: number }).focalLength : 1000;
             if (!(focal > 0)) {
-                this.warn(rp, "focalLength は正の値である必要があります。1000 にします");
+                this.warn(rp, "focalLength must be positive. Using 1000");
                 focal = 1000;
             }
             w.f32(focal);
@@ -625,7 +625,7 @@ class Compiler {
     private lookup(table: Record<string, number>, key: string, path: string): number {
         const v = table[key];
         if (v === undefined) {
-            this.warn(path, `未知の値 "${key}" です。既定値にします`);
+            this.warn(path, `unknown value "${key}". Using the default`);
             return 0;
         }
         return v;
@@ -633,7 +633,7 @@ class Compiler {
 
     private orderedPair(pair: [number, number], path: string): [number, number] {
         if (pair[0] > pair[1]) {
-            this.warn(path, `範囲の上下が逆です ([${pair[0]}, ${pair[1]}])。並べ直します`);
+            this.warn(path, `range is reversed ([${pair[0]}, ${pair[1]}]). Swapping`);
             return [pair[1], pair[0]];
         }
         return [pair[0], pair[1]];
@@ -656,7 +656,7 @@ class Compiler {
             .map((k) => [k[0], k[1]] as [number, number])
             .sort((a, b) => a[0] - b[0]);
         if (keys.length === 0) {
-            this.warn(path, "keys がありません。0 にします");
+            this.warn(path, "keys is missing. Using 0");
             keys.push([0, 0]);
         }
         const t0 = keys[0][0];
@@ -675,7 +675,7 @@ class Compiler {
             .map((k) => [k[0], parseColor(k[1], `${path}.keys`, this)] as [number, Rgba])
             .sort((a, b) => a[0] - b[0]);
         if (keys.length === 0) {
-            this.warn(path, "keys がありません。白にします");
+            this.warn(path, "keys is missing. Using white");
             keys.push([0, [1, 1, 1, 1]]);
         }
         const lut = new Float32Array(PARTICLE_CURVE_SAMPLES * 4);
@@ -714,10 +714,10 @@ class Compiler {
                 cb = this.addCurve(v.rangeCurve[1], `${path}.rangeCurve[1]`);
                 source = this.source(v, path);
             } else {
-                this.warn(path, "値の種類 (const / range / curve / rangeCurve) がありません。無視します");
+                this.warn(path, "value kind (const / range / curve / rangeCurve) is missing. Ignoring");
             }
         } else if (v !== undefined && !isObject(v)) {
-            this.warn(path, "値の形式が正しくありません。無視します");
+            this.warn(path, "invalid value format. Ignoring");
         }
         w.u32(kind);
         w.u32(source);
@@ -754,7 +754,7 @@ class Compiler {
                 g = this.addGradient(v.randomFromGradient, `${path}.randomFromGradient`);
                 source = this.source(v, path);
             } else {
-                this.warn(path, "値の種類 (const / range / gradient / randomFromGradient) がありません。無視します");
+                this.warn(path, "value kind (const / range / gradient / randomFromGradient) is missing. Ignoring");
             }
         }
         w.u32(kind);
@@ -795,7 +795,7 @@ export function parseParticleColor(c: ParticleColor): Rgba | undefined {
 function parseColor(c: unknown, path: string, compiler: Compiler): Rgba {
     const rgba = parseParticleColor(c as ParticleColor);
     if (!rgba) {
-        compiler.warn(path, `色 ${JSON.stringify(c)} を読めません。白にします`);
+        compiler.warn(path, `cannot parse color ${JSON.stringify(c)}. Using white`);
         return [1, 1, 1, 1];
     }
     return rgba;

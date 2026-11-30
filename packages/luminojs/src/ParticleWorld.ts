@@ -265,7 +265,7 @@ export class ParticleInstance {
         if (this._destroyed) return;
         const p = this.desc.compiled.params.get(name);
         if (!p) {
-            Logger.warning(`ParticleInstance.setParam: パラメータ "${name}" は定義にありません`);
+            Logger.warning(`ParticleInstance.setParam: parameter "${name}" is not in the definition`);
             return;
         }
         let v: number[];
@@ -334,7 +334,7 @@ export class ParticleInstance {
         this._particleCount = state[base + 1];
         this._flags = state[base + 2];
         if (this._flags & ParticleInstanceFlags.SpawnFailed) {
-            Logger.warning("ParticleWorld: 粒のプールが足りないため、インスタンスを作れませんでした (maxParticles を増やしてください)");
+            Logger.warning("ParticleWorld: failed to create an instance because the particle pool is exhausted (increase maxParticles)");
         }
         return (this._flags & (ParticleInstanceFlags.Destroyed | ParticleInstanceFlags.SpawnFailed)) !== 0;
     }
@@ -348,7 +348,7 @@ export class ParticleInstance {
     private _emitterIndex(emitter: string | number): number {
         if (typeof emitter === "number") return emitter;
         const index = this.desc.compiled.emitters.get(emitter);
-        if (index === undefined) throw new Error(`ParticleInstance: エミッタ "${emitter}" は定義にありません`);
+        if (index === undefined) throw new Error(`ParticleInstance: emitter "${emitter}" is not in the definition`);
         return index;
     }
 }
@@ -409,7 +409,7 @@ export class ParticleWorld extends LuminoObject {
     /** エフェクトを生成して再生します。(インスタンスが足りないと例外) */
     spawn(desc: ParticleEffectDesc, options: { seed?: number } = {}): ParticleInstance {
         const handle = this._handles.allocate();
-        if (handle === 0) throw new Error("ParticleWorld.spawn: インスタンスの上限 (maxInstances) に達しました");
+        if (handle === 0) throw new Error("ParticleWorld.spawn: reached the instance limit (maxInstances)");
         const seed = options.seed ?? desc.compiled.seed;
         this._commands.u32s(ParticleCommand.Spawn, handle, desc.handle, seed >>> 0);
         const inst = new ParticleInstance(this, desc, handle);

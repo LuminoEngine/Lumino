@@ -189,7 +189,7 @@ export class Runtime {
     static decodeImage(data: Uint8Array): DecodedImage {
         if (!this.module) {
             throw new Error(
-                "Runtime.decodeImage: WASM モジュールが未ロードです。先に initialize() を呼んでください。");
+                "Runtime.decodeImage: WASM module is not loaded. Call initialize() first.");
         }
         const m = this.module;
 
@@ -432,8 +432,8 @@ export class Runtime {
             if (rc !== Result.OK) {
                 // WASM が構造体名を認識しない (LNDebug_GetStructSize への登録漏れ)
                 throw new Error(
-                    `ABI レイアウト検証に失敗しました: WASM が構造体 "${name}" を認識しません ` +
-                    `(rc=${rc})。LuminoAPI.cpp の LNDebug_GetStructSize に登録されているか確認してください。`);
+                    `ABI layout check failed: WASM does not recognize struct "${name}" ` +
+                    `(rc=${rc}). Check that it is registered in LNDebug_GetStructSize in LuminoAPI.cpp.`);
             }
             // WASM メモリ成長に備え、呼び出し後に view を取り直す
             const [, view] = this.getReturnPointerInfo();
@@ -445,10 +445,10 @@ export class Runtime {
 
         if (mismatches.length > 0) {
             throw new Error(
-                "ABI レイアウト不整合を検出しました。lumino.h の構造体レイアウトと " +
-                "packages/luminojs/src/types.ts の SIZEOF_* 定数が一致していません:\n" +
+                "ABI layout mismatch detected. The struct layouts in lumino.h do not match " +
+                "the SIZEOF_* constants in packages/luminojs/src/types.ts:\n" +
                 mismatches.map((m) => "  - " + m).join("\n") +
-                "\ntypes.ts の SIZEOF_* とシリアライズ処理 (Renderer.ts の _serializeDesc 等) を更新してください。");
+                "\nUpdate the SIZEOF_* constants in types.ts and the serialization code (e.g. _serializeDesc in Renderer.ts).");
         }
     }
 }
