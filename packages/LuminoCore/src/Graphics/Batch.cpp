@@ -123,7 +123,9 @@ uint32_t SpriteMeshPool::acquireSlot() {
 
 uint32_t SpriteMeshPool::growCapacity(uint32_t current, uint32_t count) {
     uint32_t newCapacity = current == 0 ? 256 : current;
-    while (newCapacity < count) newCapacity *= 2;
+    while (newCapacity < count) {
+        newCapacity *= 2;
+    }
     return newCapacity;
 }
 
@@ -254,7 +256,9 @@ Result<void> BatchProcessor::flushSpriteGroup(
             ? cmd.particles.world->quadCount(cmd.particles.instance, cmd.particles.rendererIndex)
             : 1;
     }
-    if (quadCapacity == 0) return {};
+    if (quadCapacity == 0) {
+        return {};
+    }
 
     // このフラッシュ用のプールスロットを取得する
     // 実行は submit 時なので、バッファを共有すると後のフラッシュが先の頂点を上書きしてしまう
@@ -264,7 +268,9 @@ Result<void> BatchProcessor::flushSpriteGroup(
         uint32_t newCapacity = SpriteMeshPool::growCapacity(slot.capacity, quadCapacity);
 
         auto result = Mesh::createDynamic(m_ctx->device(), newCapacity * 4, newCapacity * 6);
-        if (!result) return LN_FORWARD_ERROR(result);
+        if (!result) {
+            return LN_FORWARD_ERROR(result);
+        }
         slot.mesh = std::move(*result);
         slot.capacity = newCapacity;
     }
@@ -328,7 +334,9 @@ Result<void> BatchProcessor::flushSpriteGroup(
         quads += written;
     }
     closeBatch();
-    if (quads == 0) return {};
+    if (quads == 0) {
+        return {};
+    }
 
     // GPU へアップロード
     auto vr = spriteMesh->updateVertices(0, m_vertexStaging.data(), quads * 4);
@@ -415,7 +423,9 @@ Result<void> BatchProcessor::flushSubMeshGroup(
         const auto& cmd = begin[i];
         auto result = renderer->drawSingleSubMesh(
             cmd.submesh.mesh, cmd.submesh.submeshIndex, cmd.material, cmd.submesh.transform);
-        if (!result) return result;
+        if (!result) {
+            return result;
+        }
     }
 
     return {};

@@ -253,8 +253,12 @@ export class Material extends LuminoObject implements ResidentResource {
 
         // 参照中のテクスチャも毎フレーム ensure する (writePixels の書き込みのアップロードと、evict 防止のため)
         // evict 後の再生成などでハンドルが変わったら、C++ Material へバインドし直す
-        if (this._mainTexture) this._ensureTexture(ctx, this._mainTexture);
-        for (const tex of this._namedTextures.values()) this._ensureTexture(ctx, tex);
+        if (this._mainTexture) {
+            this._ensureTexture(ctx, this._mainTexture);
+        }
+        for (const tex of this._namedTextures.values()) {
+            this._ensureTexture(ctx, tex);
+        }
 
         if (this._handle === 0) {
             this._createGpuMaterial(ctx);
@@ -316,7 +320,9 @@ export class Material extends LuminoObject implements ResidentResource {
     private _ensureTexture(ctx: GraphicsContext, texture: Texture): void {
         const handle = texture.handle;
         texture.ensure(ctx);
-        if (texture.handle !== handle) this._paramsDirty = true;
+        if (texture.handle !== handle) {
+            this._paramsDirty = true;
+        }
     }
 
     private _applyParams(ctx: GraphicsContext): void {
@@ -332,7 +338,9 @@ export class Material extends LuminoObject implements ResidentResource {
 
         for (const [name, tex] of this._namedTextures) {
             tex.ensure(ctx);
-            if (tex.handle === 0) continue;
+            if (tex.handle === 0) {
+                continue;
+            }
             Runtime.safeCall(() =>
                 (API.LNMaterial_SetNamedTexture as (
                     mat: number, name: string, tex: number,

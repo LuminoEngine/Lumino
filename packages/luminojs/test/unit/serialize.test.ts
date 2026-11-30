@@ -83,7 +83,9 @@ describe("writeRenderPassDesc", () => {
     it("colorAttachments 未指定時はゼロクリアされ、count=0 になる", () => {
         const view = makeView(SIZEOF_RENDER_PASS_DESC);
         // 事前にゴミを書いておき、ゼロクリアされること
-        for (let i = 0; i < SIZEOF_RENDER_PASS_DESC; i++) view.setUint8(i, 0xff);
+        for (let i = 0; i < SIZEOF_RENDER_PASS_DESC; i++) {
+            view.setUint8(i, 0xff);
+        }
 
         writeRenderPassDesc(view, {}, 0);
 

@@ -72,9 +72,12 @@ static const char* getExt(ShaderTarget target) {
 // 大文字小文字を区別しないプレフィックス比較
 static bool iequalsN(const char* s, const char* prefix, size_t n) {
     for (size_t i = 0; i < n; ++i) {
-        if (tolower(static_cast<unsigned char>(s[i])) != tolower(static_cast<unsigned char>(prefix[i])))
+        if (tolower(static_cast<unsigned char>(s[i])) != tolower(static_cast<unsigned char>(prefix[i]))) {
             return false;
-        if (s[i] == '\0') return false;
+        }
+        if (s[i] == '\0') {
+            return false;
+        }
     }
     return true;
 }
@@ -103,7 +106,9 @@ static std::filesystem::path findDXCompilerDLLPath() {
 Result<std::unique_ptr<ShaderCompiler2>> ShaderCompiler2::create() {
     std::unique_ptr<ShaderCompiler2> ref(new ShaderCompiler2());
     auto result = ref->init();
-    if (!result) return tl::make_unexpected(result.error());
+    if (!result) {
+        return tl::make_unexpected(result.error());
+    }
     return ref;
 }
 
@@ -168,7 +173,9 @@ VoidResult ShaderCompiler2::build(const fs::path& inputFilePath) {
     {
         ShaderMetadata parser;
         auto result = parser.parse(code);
-        if (!result) return result;
+        if (!result) {
+            return result;
+        }
         for (const auto& pass : parser.passes()) {
             auto shaderPass = m_shader->createGlobalShaderPass();
             shaderPass->name = pass.name;
@@ -267,12 +274,18 @@ VoidResult ShaderCompiler2::buildModule() {
     for (int i = 0; i < kTargetCount; i++) {
         auto& target = kTargets[i];
         auto result1 = buildParameterBlocks(i);
-        if (!result1) return result1;
+        if (!result1) {
+            return result1;
+        }
         auto r = buildTarget(target.target, i);
-        if (!r) return r;
+        if (!r) {
+            return r;
+        }
     }
 
-    if (auto r = buildGlslEs300Target(); !r) return r;
+    if (auto r = buildGlslEs300Target(); !r) {
+        return r;
+    }
 
     {
         auto r1 = mergeTargetBindingLayouts();
@@ -420,9 +433,12 @@ VoidResult ShaderCompiler2::buildParameterBlocks(int targetIndex) {
             slang::ParameterCategory category = parameter->getCategory();
 
             // ParameterBlock (パス 1 で処理済み) と varying の入出力はスキップ
-            if (kind == slang::TypeReflection::Kind::ParameterBlock) continue;
+            if (kind == slang::TypeReflection::Kind::ParameterBlock) {
+                continue;
+            }
             if (category == slang::ParameterCategory::VaryingInput ||
-                category == slang::ParameterCategory::VaryingOutput) continue;
+                category == slang::ParameterCategory::VaryingOutput) { continue;
+            }
 
             // 裸の uniform (スカラー/ベクトル/行列) は $Global CB のメンバ
             if (category == slang::ParameterCategory::Uniform) {
@@ -815,10 +831,15 @@ VoidResult ShaderCompiler2::buildEntryPoint(
             slang::ParameterCategory category = parameter->getCategory();
 
             // ParameterBlock、varying の入出力、Uniform ($Global CB のメンバ) はスキップ
-            if (kind == slang::TypeReflection::Kind::ParameterBlock) continue;
+            if (kind == slang::TypeReflection::Kind::ParameterBlock) {
+                continue;
+            }
             if (category == slang::ParameterCategory::VaryingInput ||
-                category == slang::ParameterCategory::VaryingOutput) continue;
-            if (category == slang::ParameterCategory::Uniform) continue;
+                category == slang::ParameterCategory::VaryingOutput) { continue;
+            }
+            if (category == slang::ParameterCategory::Uniform) {
+                continue;
+            }
 
             if (kind == slang::TypeReflection::Kind::ConstantBuffer) {
                 TargetBinding2 binding;
@@ -1131,7 +1152,9 @@ VoidResult ShaderCompiler2::validateWgsl(
 
     if (!report.detail.empty()) {
         message += report.detail;
-        if (report.detail.back() != '\n') message += "\n";
+        if (report.detail.back() != '\n') {
+            message += "\n";
+        }
     }
     else {
         for (const auto& d : report.diagnostics) {
@@ -1153,9 +1176,13 @@ fs::path ShaderCompiler2::dumpFailedWgsl(
         fs::create_directories(dirPath);
         fs::path filePath = dirPath / ("WGSL." + entryPointName + ".wgsl");
         std::ofstream stream(filePath, std::ios::binary);
-        if (!stream) return fs::path();
+        if (!stream) {
+            return fs::path();
+        }
         stream.write(code, static_cast<std::streamsize>(length));
-        if (!stream) return fs::path();
+        if (!stream) {
+            return fs::path();
+        }
         return filePath;
     }
     catch (const std::exception&) {
@@ -1174,7 +1201,9 @@ VoidResult ShaderCompiler2::mergeTargetBindingLayouts() {
             const auto& entryPoint = targetEntryPoints[targetShaderPass->vertEntryPointId];
             auto result = UnifiedShader2::mergeTargetBindingLayout(
                 targetShaderPass->bindingLayout, entryPoint->bindingLayout, reset);
-            if (!result) return result;
+            if (!result) {
+                return result;
+            }
             reset = false;
         }
 
@@ -1182,7 +1211,9 @@ VoidResult ShaderCompiler2::mergeTargetBindingLayouts() {
             const auto& entryPoint = targetEntryPoints[targetShaderPass->fragEntryPointId];
             auto result = UnifiedShader2::mergeTargetBindingLayout(
                 targetShaderPass->bindingLayout, entryPoint->bindingLayout, reset);
-            if (!result) return result;
+            if (!result) {
+                return result;
+            }
             reset = false;
         }
 
@@ -1190,7 +1221,9 @@ VoidResult ShaderCompiler2::mergeTargetBindingLayouts() {
             const auto& entryPoint = targetEntryPoints[targetShaderPass->compEntryPointId];
             auto result = UnifiedShader2::mergeTargetBindingLayout(
                 targetShaderPass->bindingLayout, entryPoint->bindingLayout, reset);
-            if (!result) return result;
+            if (!result) {
+                return result;
+            }
             reset = false;
         }
     }

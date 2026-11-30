@@ -49,7 +49,9 @@ export class Mesh extends LuminoObject implements ResidentResource {
      * @param material      設定するマテリアル
      */
     setMaterial(materialIndex: number, material: Material): void {
-        while (this._materials.length <= materialIndex) this._materials.push(null);
+        while (this._materials.length <= materialIndex) {
+            this._materials.push(null);
+        }
         this._materials[materialIndex] = material;
         this._materialsDirty = true;
     }
@@ -77,7 +79,9 @@ export class Mesh extends LuminoObject implements ResidentResource {
                 const mat = this._materials[i];
                 if (!mat) continue;
                 mat.ensure(ctx);
-                if (mat.handle === 0) continue;
+                if (mat.handle === 0) {
+                    continue;
+                }
                 Runtime.safeCall(() =>
                     (API.LNMesh_SetMaterial as (
                         mesh: number, idx: number, mat: number,

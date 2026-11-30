@@ -37,7 +37,9 @@ export class ResidencyManager {
     /** 全リソースを GPU から解放します。(GraphicsContext.dispose() から呼ぶ) */
     disposeAll(): void {
         for (const r of this._tracked) {
-            if (r.handle !== 0) r.evict();
+            if (r.handle !== 0) {
+                r.evict();
+            }
         }
         this._tracked.clear();
     }
@@ -49,7 +51,9 @@ export class ResidencyManager {
      */
     invalidateAll(): void {
         for (const r of this._tracked) {
-            if (r.handle !== 0) r.evict();
+            if (r.handle !== 0) {
+                r.evict();
+            }
         }
     }
 

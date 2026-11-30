@@ -18,14 +18,28 @@ VoidResult VulkanBuffer::init(VulkanDevice* device, VkPhysicalDevice physicalDev
     bufInfo.sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
     bufInfo.size = desc.size;
 
-    if (desc.usage & BufferUsage::Vertex)  bufInfo.usage |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
-    if (desc.usage & BufferUsage::Index)   bufInfo.usage |= VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
-    if (desc.usage & BufferUsage::Uniform) bufInfo.usage |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
-    if (desc.usage & BufferUsage::Storage) bufInfo.usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-    if (desc.usage & BufferUsage::CopySrc) bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
-    if (desc.usage & BufferUsage::CopyDst) bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    if (desc.usage & BufferUsage::Vertex) {
+        bufInfo.usage |= VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
+    }
+    if (desc.usage & BufferUsage::Index) {
+        bufInfo.usage |= VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+    }
+    if (desc.usage & BufferUsage::Uniform) {
+        bufInfo.usage |= VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
+    }
+    if (desc.usage & BufferUsage::Storage) {
+        bufInfo.usage |= VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
+    }
+    if (desc.usage & BufferUsage::CopySrc) {
+        bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
+    }
+    if (desc.usage & BufferUsage::CopyDst) {
+        bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    }
     // デバイスローカルなバッファはステージングからコピーするため TRANSFER_DST が必要
-    if (deviceLocal) bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    if (deviceLocal) {
+        bufInfo.usage |= VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+    }
 
     bufInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
     if (vkCreateBuffer(dev, &bufInfo, nullptr, &m_buffer) != VK_SUCCESS) {
@@ -64,8 +78,12 @@ void VulkanBuffer::finalize() {
     VkBuffer buf = m_buffer;
     VkDeviceMemory mem = m_memory;
     m_device->frameResources().queueDelete(m_device->currentFrameIndex(), [dev, buf, mem]() {
-        if (buf) vkDestroyBuffer(dev, buf, nullptr);
-        if (mem) vkFreeMemory(dev, mem, nullptr);
+        if (buf) {
+            vkDestroyBuffer(dev, buf, nullptr);
+        }
+        if (mem) {
+            vkFreeMemory(dev, mem, nullptr);
+        }
     });
     Buffer::finalize();
 }
@@ -77,7 +95,9 @@ void* VulkanBuffer::mappedMemory() {
     // マップしたまま解放してよい:
     // "If a memory object is mapped at the time it is freed, it is implicitly unmapped."
     // https://docs.vulkan.org/refpages/latest/refpages/source/vkFreeMemory.html
-    if (!m_mapped) vkMapMemory(m_device->vkDevice(), m_memory, 0, m_size, 0, &m_mapped);
+    if (!m_mapped) {
+        vkMapMemory(m_device->vkDevice(), m_memory, 0, m_size, 0, &m_mapped);
+    }
     return m_mapped;
 }
 

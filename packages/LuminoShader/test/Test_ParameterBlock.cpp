@@ -93,11 +93,21 @@ TEST(Test_ParameterBlock2, VertexAttributes) {
     // 期待する usage がすべて含まれること
     bool hasPosition = false, hasNormal = false, hasTexCoord = false, hasColor = false, hasTangent = false;
     for (const auto& attr : ep->inputAttributes) {
-        if (attr.usage == AttributeUsage_Position) hasPosition = true;
-        if (attr.usage == AttributeUsage_Normal) hasNormal = true;
-        if (attr.usage == AttributeUsage_TexCoord) hasTexCoord = true;
-        if (attr.usage == AttributeUsage_Color) hasColor = true;
-        if (attr.usage == AttributeUsage_Tangent) hasTangent = true;
+        if (attr.usage == AttributeUsage_Position) {
+            hasPosition = true;
+        }
+        if (attr.usage == AttributeUsage_Normal) {
+            hasNormal = true;
+        }
+        if (attr.usage == AttributeUsage_TexCoord) {
+            hasTexCoord = true;
+        }
+        if (attr.usage == AttributeUsage_Color) {
+            hasColor = true;
+        }
+        if (attr.usage == AttributeUsage_Tangent) {
+            hasTangent = true;
+        }
     }
     EXPECT_TRUE(hasPosition);
     EXPECT_TRUE(hasNormal);

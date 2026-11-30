@@ -72,7 +72,9 @@ describe("GraphicsContext temporary render targets", () => {
         const handle = rt.handle;
         ctx.releaseTemporaryRenderTarget(rt);
 
-        for (let i = 0; i < 60; i++) ctx.beginFrame();
+        for (let i = 0; i < 60; i++) {
+            ctx.beginFrame();
+        }
         expect(releasedHandles).not.toContain(handle);
         ctx.beginFrame();
         expect(releasedHandles).toContain(handle);
@@ -85,7 +87,9 @@ describe("GraphicsContext temporary render targets", () => {
     it("貸し出し中のものは何フレーム経っても破棄されない", () => {
         const ctx = createContext();
         const rt = ctx.acquireTemporaryRenderTarget(64, 32, TextureFormat.RGBA8_UNORM);
-        for (let i = 0; i < 100; i++) ctx.beginFrame();
+        for (let i = 0; i < 100; i++) {
+            ctx.beginFrame();
+        }
         expect(releasedHandles).not.toContain(rt.handle);
     });
 

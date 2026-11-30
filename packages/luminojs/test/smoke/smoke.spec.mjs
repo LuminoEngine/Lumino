@@ -401,7 +401,9 @@ test.beforeAll(async ({ browser }) => {
                 const world = new ParticleWorld({ maxParticles: 10000, maxInstances: 16, stepHz: 60 });
                 world.setCameraRect(0, -720, 1280, 720);
                 const fx = world.spawn(desc, { seed: 42 });
-                for (let i = 0; i < 120; i++) world.update(1 / 60);
+                for (let i = 0; i < 120; i++) {
+                    world.update(1 / 60);
+                }
                 res.particles = {
                     attempted: true,
                     ok: true,

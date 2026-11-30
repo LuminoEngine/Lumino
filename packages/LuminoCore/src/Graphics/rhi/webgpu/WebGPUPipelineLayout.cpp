@@ -11,9 +11,15 @@ namespace {
 WGPUShaderStage toWGPUShaderStage(ShaderStage stage) {
     WGPUShaderStage result = WGPUShaderStage_None;
     const uint32_t bits = static_cast<uint32_t>(stage);
-    if (bits & static_cast<uint32_t>(ShaderStage::Vertex))   result |= WGPUShaderStage_Vertex;
-    if (bits & static_cast<uint32_t>(ShaderStage::Fragment)) result |= WGPUShaderStage_Fragment;
-    if (bits & static_cast<uint32_t>(ShaderStage::Compute))  result |= WGPUShaderStage_Compute;
+    if (bits & static_cast<uint32_t>(ShaderStage::Vertex)) {
+        result |= WGPUShaderStage_Vertex;
+    }
+    if (bits & static_cast<uint32_t>(ShaderStage::Fragment)) {
+        result |= WGPUShaderStage_Fragment;
+    }
+    if (bits & static_cast<uint32_t>(ShaderStage::Compute)) {
+        result |= WGPUShaderStage_Compute;
+    }
     return result;
 }
 
@@ -178,7 +184,9 @@ Result<Ref<BindGroup>> WebGPUPipelineLayout::createBindGroup(
     }
     auto bg = Ref<WebGPUBindGroup>::adopt(new WebGPUBindGroup());
     auto r  = bg->init(m_device, m_bindGroupLayouts[setIndex].get(), entries, entryCount);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     return Ref<BindGroup>(bg);
 }
 

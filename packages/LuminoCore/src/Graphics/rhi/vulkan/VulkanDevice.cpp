@@ -130,7 +130,9 @@ VoidResult VulkanDevice::init(const DeviceDesc& desc) {
     // 物理デバイスを選択
     uint32_t deviceCount = 0;
     vkEnumeratePhysicalDevices(m_instance, &deviceCount, nullptr);
-    if (deviceCount == 0) return LN_MAKE_ERROR("No Vulkan-capable GPU found.");
+    if (deviceCount == 0) {
+        return LN_MAKE_ERROR("No Vulkan-capable GPU found.");
+    }
     std::vector<VkPhysicalDevice> devices(deviceCount);
     vkEnumeratePhysicalDevices(m_instance, &deviceCount, devices.data());
     m_physicalDevice = devices[0];
@@ -190,28 +192,44 @@ VoidResult VulkanDevice::init(const DeviceDesc& desc) {
 }
 
 void VulkanDevice::finalize() {
-    if (m_device) vkDeviceWaitIdle(m_device);
+    if (m_device) {
+        vkDeviceWaitIdle(m_device);
+    }
 
     // プールを破棄する前に、遅延破棄をすべて実行する
     m_frameResources.flushAll();
 
     // キャッシュを破棄
-    for (auto& [key, fb] : m_framebufferCache) vkDestroyFramebuffer(m_device, fb, nullptr);
-    for (auto& [key, rp] : m_renderPassCache) vkDestroyRenderPass(m_device, rp, nullptr);
+    for (auto& [key, fb] : m_framebufferCache) {
+        vkDestroyFramebuffer(m_device, fb, nullptr);
+    }
+    for (auto& [key, rp] : m_renderPassCache) {
+        vkDestroyRenderPass(m_device, rp, nullptr);
+    }
 
     m_stagingPool.destroy();
     m_descriptorPoolManager.destroy();
-    if (m_commandPool) vkDestroyCommandPool(m_device, m_commandPool, nullptr);
-    if (m_device) vkDestroyDevice(m_device, nullptr);
-    if (m_debugMessenger) DestroyDebugUtilsMessengerEXT(m_instance, m_debugMessenger, nullptr);
-    if (m_instance) vkDestroyInstance(m_instance, nullptr);
+    if (m_commandPool) {
+        vkDestroyCommandPool(m_device, m_commandPool, nullptr);
+    }
+    if (m_device) {
+        vkDestroyDevice(m_device, nullptr);
+    }
+    if (m_debugMessenger) {
+        DestroyDebugUtilsMessengerEXT(m_instance, m_debugMessenger, nullptr);
+    }
+    if (m_instance) {
+        vkDestroyInstance(m_instance, nullptr);
+    }
     Device::finalize();
 }
 
 VkRenderPass VulkanDevice::getOrCreateRenderPass(const RenderPassKey& key) {
     std::lock_guard lock(m_cacheMutex);
     auto it = m_renderPassCache.find(key);
-    if (it != m_renderPassCache.end()) return it->second;
+    if (it != m_renderPassCache.end()) {
+        return it->second;
+    }
 
     SmallVector<VkAttachmentDescription, kMaxMultiRenderTargets + 1> attachments;
     SmallVector<VkAttachmentReference, kMaxMultiRenderTargets> colorRefs;
@@ -314,7 +332,9 @@ VkRenderPass VulkanDevice::getOrCreateRenderPass(const RenderPassKey& key) {
 VkFramebuffer VulkanDevice::getOrCreateFramebuffer(const FramebufferKey& key) {
     std::lock_guard lock(m_cacheMutex);
     auto it = m_framebufferCache.find(key);
-    if (it != m_framebufferCache.end()) return it->second;
+    if (it != m_framebufferCache.end()) {
+        return it->second;
+    }
 
     VkFramebufferCreateInfo fbInfo{};
     fbInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
@@ -508,7 +528,9 @@ Result<std::vector<uint8_t>> VulkanDevice::readbackTexture(TextureView* view) {
 }
 
 void VulkanDevice::waitIdle() {
-    if (m_device) vkDeviceWaitIdle(m_device);
+    if (m_device) {
+        vkDeviceWaitIdle(m_device);
+    }
 }
 
 Result<VkCommandBuffer> VulkanDevice::beginSingleTimeCommands() {

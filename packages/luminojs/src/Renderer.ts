@@ -82,7 +82,9 @@ export class Renderer extends LuminoObject {
     drawMesh(mesh: Mesh, transform: Transform, zIndex = 0): void {
         if (!this._boundCtx) throw new Error("Renderer.drawMesh called outside of a render pass");
         mesh.ensure(this._boundCtx);
-        if (mesh.handle === 0) return;
+        if (mesh.handle === 0) {
+            return;
+        }
         const ptr = this._serializeTransform(transform);
         Runtime.safeCall(() =>
             (API.LNRenderer_DrawMesh as (
@@ -106,7 +108,9 @@ export class Renderer extends LuminoObject {
         if (!this._boundCtx) throw new Error("Renderer.pushStencilMask called outside of a render pass");
         mesh.ensure(this._boundCtx);
         material.ensure(this._boundCtx);
-        if (mesh.handle === 0 || material.handle === 0) return;
+        if (mesh.handle === 0 || material.handle === 0) {
+            return;
+        }
         const ptr = this._serializeTransform(transform);
         Runtime.safeCall(() =>
             (API.LNRenderer_PushStencilMask as (
@@ -204,7 +208,9 @@ export class Renderer extends LuminoObject {
     ): void {
         if (!this._boundCtx) throw new Error("Renderer.drawSprite called outside of a render pass");
         material.ensure(this._boundCtx);
-        if (material.handle === 0) return;
+        if (material.handle === 0) {
+            return;
+        }
         const ptr = this._serializeMatrix(transform);
         Runtime.safeCall(() =>
             (API.LNRenderer_DrawSprite as (
@@ -249,7 +255,9 @@ export class Renderer extends LuminoObject {
         if (!this._boundCtx) throw new Error("Renderer.drawParticles called outside of a render pass");
         if (instance.destroyed) return;
         material.ensure(this._boundCtx);
-        if (material.handle === 0) return;
+        if (material.handle === 0) {
+            return;
+        }
         const ptr = this._serializeMatrix(transform);
         Runtime.safeCall(() =>
             (API.LNRenderer_DrawParticles as (
@@ -265,7 +273,9 @@ export class Renderer extends LuminoObject {
     drawScreenRect(material: Material): void {
         if (!this._boundCtx) throw new Error("Renderer.drawScreenRect called outside of a render pass");
         material.ensure(this._boundCtx);
-        if (material.handle === 0) return;
+        if (material.handle === 0) {
+            return;
+        }
         Runtime.safeCall(() =>
             (API.LNRenderer_DrawScreenRect as (
                 r: number, mat: number,

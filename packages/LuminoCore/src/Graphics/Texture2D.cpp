@@ -33,10 +33,14 @@ Result<Ref<Texture>> Texture::createDepthStencil(
     depthDesc.format = rhi::TextureFormat::Depth24Stencil8;
     depthDesc.usage = rhi::TextureUsage::DepthStencil;
     auto depthResult = device->createTexture(depthDesc);
-    if (!depthResult) return LN_FORWARD_ERROR(depthResult);
+    if (!depthResult) {
+        return LN_FORWARD_ERROR(depthResult);
+    }
 
     auto depthViewResult = device->createTextureView(depthResult->get());
-    if (!depthViewResult) return LN_FORWARD_ERROR(depthViewResult);
+    if (!depthViewResult) {
+        return LN_FORWARD_ERROR(depthViewResult);
+    }
 
     auto tex = Ref<Texture>::adopt(new Texture(
         width,
@@ -56,10 +60,14 @@ Result<Ref<Texture>> Texture::createRenderTarget(
     colorDesc.format = format;
     colorDesc.usage = rhi::TextureUsage::Sampled | rhi::TextureUsage::RenderTarget;
     auto colorResult = device->createTexture(colorDesc);
-    if (!colorResult) return LN_FORWARD_ERROR(colorResult);
+    if (!colorResult) {
+        return LN_FORWARD_ERROR(colorResult);
+    }
 
     auto colorViewResult = device->createTextureView(colorResult->get());
-    if (!colorViewResult) return LN_FORWARD_ERROR(colorViewResult);
+    if (!colorViewResult) {
+        return LN_FORWARD_ERROR(colorViewResult);
+    }
 
     auto tex = Ref<Texture>::adopt(new Texture(width, height, format));
     tex->m_isRenderTarget = true;

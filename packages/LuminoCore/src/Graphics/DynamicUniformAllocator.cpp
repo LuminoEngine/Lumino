@@ -82,7 +82,9 @@ VoidResult DynamicUniformAllocator::flushFrame() {
         if (page.usedElements > 0) {
             uint64_t usedBytes = static_cast<uint64_t>(page.usedElements) * m_alignedElementSize;
             auto result = m_device->writeBuffer(page.buffer.get(), 0, page.cpuShadow.data(), usedBytes);
-            if (!result) return result;
+            if (!result) {
+                return result;
+            }
         }
     }
     return LN_MAKE_SUCCESS();
@@ -96,7 +98,9 @@ Result<DynamicUniformAllocator::Page> DynamicUniformAllocator::createPage() {
     bufDesc.size = m_pageByteSize;
     bufDesc.usage = rhi::BufferUsage::Uniform;
     auto bufResult = m_device->createBuffer(bufDesc);
-    if (!bufResult) return LN_FORWARD_ERROR(bufResult);
+    if (!bufResult) {
+        return LN_FORWARD_ERROR(bufResult);
+    }
     page.buffer = std::move(*bufResult);
 
     // シャドウバッファ確保
@@ -106,7 +110,9 @@ Result<DynamicUniformAllocator::Page> DynamicUniformAllocator::createPage() {
     // ディスクリプタの範囲は要素 1 つ分で、オフセットは動的に指定する
     const rhi::BindGroupEntry entry{m_binding, page.buffer.get(), 0, m_alignedElementSize, nullptr, nullptr};
     auto bgResult = m_pipelineLayout->createBindGroup(m_setIndex, &entry, 1);
-    if (!bgResult) return LN_FORWARD_ERROR(bgResult);
+    if (!bgResult) {
+        return LN_FORWARD_ERROR(bgResult);
+    }
     page.bindGroup = std::move(*bgResult);
 
     return page;

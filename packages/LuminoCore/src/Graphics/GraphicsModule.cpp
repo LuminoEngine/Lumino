@@ -49,7 +49,9 @@ VoidResult GraphicsModule::init(const Settings& settings) {
     devDesc.enableValidation = settings.enableValidation;
     devDesc.canvasSelector = settings.canvasSelector;
     auto deviceResult = rhi::Device::create(devDesc);
-    if (!deviceResult) return LN_FORWARD_ERROR(deviceResult);
+    if (!deviceResult) {
+        return LN_FORWARD_ERROR(deviceResult);
+    }
     m_device = std::move(*deviceResult);
 
     return initDeviceResources();

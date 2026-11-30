@@ -46,7 +46,9 @@ VoidResult VulkanSwapChain::init(VulkanDevice* device, const SwapChainDesc& desc
     }
 
     uint32_t imageCount = caps.minImageCount + 1;
-    if (caps.maxImageCount > 0 && imageCount > caps.maxImageCount) imageCount = caps.maxImageCount;
+    if (caps.maxImageCount > 0 && imageCount > caps.maxImageCount) {
+        imageCount = caps.maxImageCount;
+    }
 
     VkSwapchainCreateInfoKHR swapInfo{};
     swapInfo.sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR;
@@ -129,13 +131,20 @@ void VulkanSwapChain::finalize() {
     }
 
     for (uint32_t i = 0; i < m_maxFrames; ++i) {
-        if (m_imageAvailableSemaphores[i])
+        if (m_imageAvailableSemaphores[i]) {
             vkDestroySemaphore(dev, m_imageAvailableSemaphores[i], nullptr);
-        if (m_renderFinished[i]) vkDestroySemaphore(dev, m_renderFinished[i], nullptr);
+        }
+        if (m_renderFinished[i]) {
+            vkDestroySemaphore(dev, m_renderFinished[i], nullptr);
+        }
     }
     m_views.clear();
-    if (m_swapchain) vkDestroySwapchainKHR(dev, m_swapchain, nullptr);
-    if (m_surface) vkDestroySurfaceKHR(m_device->instance(), m_surface, nullptr);
+    if (m_swapchain) {
+        vkDestroySwapchainKHR(dev, m_swapchain, nullptr);
+    }
+    if (m_surface) {
+        vkDestroySurfaceKHR(m_device->instance(), m_surface, nullptr);
+    }
 }
 
 VkSurfaceFormatKHR VulkanSwapChain::chooseSwapSurfaceFormat(

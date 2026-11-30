@@ -53,7 +53,9 @@ void VulkanSampler::finalize() {
     VkDevice dev = m_device->vkDevice();
     VkSampler s = m_sampler;
     m_device->frameResources().queueDelete(m_device->currentFrameIndex(), [dev, s]() {
-        if (s) vkDestroySampler(dev, s, nullptr);
+        if (s) {
+            vkDestroySampler(dev, s, nullptr);
+        }
     });
     Sampler::finalize();
 }
@@ -84,7 +86,9 @@ VoidResult VulkanShaderModule::init(VulkanDevice* device, const ShaderModuleDesc
 }
 
 void VulkanShaderModule::finalize() {
-    if (m_module) vkDestroyShaderModule(m_device->vkDevice(), m_module, nullptr);
+    if (m_module) {
+        vkDestroyShaderModule(m_device->vkDevice(), m_module, nullptr);
+    }
     ShaderModule::finalize();
 }
 
@@ -104,9 +108,15 @@ static VkDescriptorType toVkDescriptorType(BindingType t) {
 
 static VkShaderStageFlags toVkShaderStage(ShaderStage s) {
     VkShaderStageFlags flags = 0;
-    if (static_cast<uint32_t>(s) & static_cast<uint32_t>(ShaderStage::Vertex))   flags |= VK_SHADER_STAGE_VERTEX_BIT;
-    if (static_cast<uint32_t>(s) & static_cast<uint32_t>(ShaderStage::Fragment)) flags |= VK_SHADER_STAGE_FRAGMENT_BIT;
-    if (static_cast<uint32_t>(s) & static_cast<uint32_t>(ShaderStage::Compute))  flags |= VK_SHADER_STAGE_COMPUTE_BIT;
+    if (static_cast<uint32_t>(s) & static_cast<uint32_t>(ShaderStage::Vertex)) {
+        flags |= VK_SHADER_STAGE_VERTEX_BIT;
+    }
+    if (static_cast<uint32_t>(s) & static_cast<uint32_t>(ShaderStage::Fragment)) {
+        flags |= VK_SHADER_STAGE_FRAGMENT_BIT;
+    }
+    if (static_cast<uint32_t>(s) & static_cast<uint32_t>(ShaderStage::Compute)) {
+        flags |= VK_SHADER_STAGE_COMPUTE_BIT;
+    }
     return flags;
 }
 
@@ -150,7 +160,9 @@ VoidResult VulkanBindGroupLayout::init(VulkanDevice* device, const BindGroupLayo
 }
 
 void VulkanBindGroupLayout::finalize() {
-    if (m_layout) vkDestroyDescriptorSetLayout(m_device->vkDevice(), m_layout, nullptr);
+    if (m_layout) {
+        vkDestroyDescriptorSetLayout(m_device->vkDevice(), m_layout, nullptr);
+    }
     BindGroupLayout::finalize();
 }
 
@@ -227,8 +239,9 @@ void VulkanBindGroup::finalize() {
     VkDescriptorPool pool = m_pool;
     VkDescriptorSet set = m_set;
     m_device->frameResources().queueDelete(m_device->currentFrameIndex(), [dev, pool, set]() {
-        if (set != VK_NULL_HANDLE && pool != VK_NULL_HANDLE)
+        if (set != VK_NULL_HANDLE && pool != VK_NULL_HANDLE) {
             vkFreeDescriptorSets(dev, pool, 1, &set);
+        }
     });
     BindGroup::finalize();
 }
@@ -274,12 +287,16 @@ Result<Ref<BindGroup>> VulkanPipelineLayout::createBindGroup(
     auto bg = Ref<VulkanBindGroup>::adopt(new VulkanBindGroup());
     auto r = bg->init(m_device, m_device->descriptorPoolManager(),
                       m_bindGroupLayouts[setIndex].get(), entries, entryCount);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     return Ref<BindGroup>(bg);
 }
 
 void VulkanPipelineLayout::finalize() {
-    if (m_layout) vkDestroyPipelineLayout(m_device->vkDevice(), m_layout, nullptr);
+    if (m_layout) {
+        vkDestroyPipelineLayout(m_device->vkDevice(), m_layout, nullptr);
+    }
     PipelineLayout::finalize();
 }
 
@@ -300,18 +317,22 @@ static std::unordered_set<uint32_t> reflectVertexInputLocations(const uint32_t* 
         uint32_t word = spirv[i];
         uint32_t opcode = word & 0xFFFF;
         uint32_t wc    = (word >> 16) & 0xFFFF;
-        if (wc == 0 || i + wc > wordCount) break;
+        if (wc == 0 || i + wc > wordCount) {
+            break;
+        }
 
         if (opcode == 59 && wc >= 4) {          // OpVariable: result_type, result_id, storage_class
             uint32_t resultId     = spirv[i + 2];
             uint32_t storageClass = spirv[i + 3];
-            if (storageClass == 1)               // Input
+            if (storageClass == 1) {               // Input
                 inputVarIds.insert(resultId);
+            }
         } else if (opcode == 71 && wc >= 4) {   // OpDecorate: target_id, decoration, value...
             uint32_t targetId   = spirv[i + 1];
             uint32_t decoration = spirv[i + 2];
-            if (decoration == 30)                // Location
+            if (decoration == 30) {                // Location
                 locationByVarId[targetId] = spirv[i + 3];
+            }
         }
         i += wc;
     }
@@ -319,8 +340,9 @@ static std::unordered_set<uint32_t> reflectVertexInputLocations(const uint32_t* 
     std::unordered_set<uint32_t> usedLocations;
     for (uint32_t id : inputVarIds) {
         auto it = locationByVarId.find(id);
-        if (it != locationByVarId.end())
+        if (it != locationByVarId.end()) {
             usedLocations.insert(it->second);
+        }
     }
     return usedLocations;
 }
@@ -511,7 +533,9 @@ void VulkanRenderPipeline::finalize() {
     VkDevice dev = m_device->vkDevice();
     VkPipeline p = m_pipeline;
     m_device->frameResources().queueDelete(m_device->currentFrameIndex(), [dev, p]() {
-        if (p) vkDestroyPipeline(dev, p, nullptr);
+        if (p) {
+            vkDestroyPipeline(dev, p, nullptr);
+        }
     });
     RenderPipeline::finalize();
 }
@@ -647,7 +671,9 @@ bool FramebufferKey::operator==(const FramebufferKey& o) const {
 
 size_t FramebufferKeyHash::operator()(const FramebufferKey& key) const {
     size_t h = std::hash<void*>()(key.renderPass);
-    for (auto v : key.attachments) h ^= std::hash<void*>()(v) + 0x9e3779b9 + (h << 6) + (h >> 2);
+    for (auto v : key.attachments) {
+        h ^= std::hash<void*>()(v) + 0x9e3779b9 + (h << 6) + (h >> 2);
+    }
     h ^= std::hash<uint32_t>()(key.width) + 0x9e3779b9 + (h << 6) + (h >> 2);
     h ^= std::hash<uint32_t>()(key.height) + 0x9e3779b9 + (h << 6) + (h >> 2);
     return h;

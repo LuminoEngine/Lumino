@@ -69,7 +69,9 @@ Result<Ref<GraphicsContext>> GraphicsContext::createForWindow(
     //scDesc.format = desc.colorFormat;
     scDesc.vsync = desc.vsync;
     auto swapChainResult = dev->createSwapChain(scDesc);
-    if (!swapChainResult) return LN_FORWARD_ERROR(swapChainResult);
+    if (!swapChainResult) {
+        return LN_FORWARD_ERROR(swapChainResult);
+    }
     ctx->m_swapChain = std::move(*swapChainResult);
     ctx->m_colorFormat = ctx->m_swapChain->format();
 
@@ -80,14 +82,18 @@ Result<Ref<GraphicsContext>> GraphicsContext::createForWindow(
         FramebufferInfo fb;
         fb.colorTexture = Texture::createBackbufferWrapper();
         auto result = Texture::createDepthStencil(dev, fbWidth, fbHeight);
-        if (!result) return LN_FORWARD_ERROR(result);
+        if (!result) {
+            return LN_FORWARD_ERROR(result);
+        }
         fb.depthTexture = *result;
         ctx->m_framebuffers.push_back(std::move(fb));
     }
 
     // Renderer
     auto rendererResult = Renderer::create(ctx.get());
-    if (!rendererResult) return LN_FORWARD_ERROR(rendererResult);
+    if (!rendererResult) {
+        return LN_FORWARD_ERROR(rendererResult);
+    }
     ctx->m_renderer = std::move(*rendererResult);
 
     // デバイスロスト復旧のための情報保持と再構築対象への登録
@@ -245,7 +251,9 @@ void GraphicsContext::debugPrintText(const char* /*str*/) {
 
 void GraphicsContext::waitIdle() {
     auto* dev = device();
-    if (dev) dev->waitIdle();
+    if (dev) {
+        dev->waitIdle();
+    }
 }
 
 rhi::Device* GraphicsContext::device() const {
@@ -282,7 +290,9 @@ Result<Ref<GraphicsContext>> GraphicsContext::createForCanvas(
     scDesc.height = height;
     scDesc.vsync = desc.vsync;
     auto swapChainResult = dev->createSwapChain(scDesc);
-    if (!swapChainResult) return LN_FORWARD_ERROR(swapChainResult);
+    if (!swapChainResult) {
+        return LN_FORWARD_ERROR(swapChainResult);
+    }
     ctx->m_swapChain = std::move(*swapChainResult);
     ctx->m_colorFormat = ctx->m_swapChain->format();
 
@@ -292,14 +302,18 @@ Result<Ref<GraphicsContext>> GraphicsContext::createForCanvas(
         FramebufferInfo fb;
         fb.colorTexture = Texture::createBackbufferWrapper();
         auto result = Texture::createDepthStencil(dev, width, height);
-        if (!result) return LN_FORWARD_ERROR(result);
+        if (!result) {
+            return LN_FORWARD_ERROR(result);
+        }
         fb.depthTexture = *result;
         ctx->m_framebuffers.push_back(std::move(fb));
     }
 
     // Renderer
     auto rendererResult = Renderer::create(ctx.get());
-    if (!rendererResult) return LN_FORWARD_ERROR(rendererResult);
+    if (!rendererResult) {
+        return LN_FORWARD_ERROR(rendererResult);
+    }
     ctx->m_renderer = std::move(*rendererResult);
 
     // デバイスロスト復旧のための情報保持と再構築対象への登録
@@ -357,7 +371,9 @@ Result<void> GraphicsContext::rebuildAfterDeviceRecovery() {
     scDesc.height = m_height;
     scDesc.vsync = m_vsync;
     auto swapChainResult = dev->createSwapChain(scDesc);
-    if (!swapChainResult) return LN_FORWARD_ERROR(swapChainResult);
+    if (!swapChainResult) {
+        return LN_FORWARD_ERROR(swapChainResult);
+    }
     m_swapChain = std::move(*swapChainResult);
     m_colorFormat = m_swapChain->format();
 
@@ -367,14 +383,18 @@ Result<void> GraphicsContext::rebuildAfterDeviceRecovery() {
         FramebufferInfo fb;
         fb.colorTexture = Texture::createBackbufferWrapper();
         auto result = Texture::createDepthStencil(dev, m_width, m_height);
-        if (!result) return LN_FORWARD_ERROR(result);
+        if (!result) {
+            return LN_FORWARD_ERROR(result);
+        }
         fb.depthTexture = *result;
         m_framebuffers.push_back(std::move(fb));
     }
 
     // Renderer の再作成
     auto rendererResult = Renderer::create(this);
-    if (!rendererResult) return LN_FORWARD_ERROR(rendererResult);
+    if (!rendererResult) {
+        return LN_FORWARD_ERROR(rendererResult);
+    }
     m_renderer = std::move(*rendererResult);
 
     return {};

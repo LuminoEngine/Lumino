@@ -91,7 +91,9 @@ describe("Texture.writePixels", () => {
     /** 1 ピクセル 4 バイトの w x h テクスチャを作成します。(各ピクセルの R にインデックスを入れておく) */
     function createTexture(w: number, h: number): { texture: Texture; data: Uint8Array } {
         const data = new Uint8Array(w * h * 4);
-        for (let i = 0; i < w * h; i++) data[i * 4] = i;
+        for (let i = 0; i < w * h; i++) {
+            data[i * 4] = i;
+        }
         return { texture: Texture.createFromPixels(data, w, h), data };
     }
 

@@ -318,7 +318,9 @@ bool RunScene(
     while (framesRemaining != 0 && (!cycle || elapsed < kSceneSeconds)) {
         LNBool quit = LN_FALSE;
         Check(LNWindow_ProcessEvents(window, &quit), "LNWindow_ProcessEvents");
-        if (quit) return true;
+        if (quit) {
+            return true;
+        }
         const auto now = Clock::now();
         const float dt = std::min(
             std::chrono::duration<float>(now - previous).count(), 1.0f / 15.0f);

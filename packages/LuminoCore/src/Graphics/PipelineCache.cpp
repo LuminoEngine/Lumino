@@ -30,10 +30,18 @@ bool PipelineCacheKey::operator==(const PipelineCacheKey& o) const {
         if (blendState.dstAlpha != o.blendState.dstAlpha) return false;
         if (blendState.alphaOp  != o.blendState.alphaOp)  return false;
     }
-    if (depthTestEnabled  != o.depthTestEnabled)  return false;
-    if (depthTestEnabled && depthCompare != o.depthCompare) return false;
-    if (depthWriteEnabled != o.depthWriteEnabled) return false;
-    if (stencilTestEnabled != o.stencilTestEnabled) return false;
+    if (depthTestEnabled  != o.depthTestEnabled) {
+        return false;
+    }
+    if (depthTestEnabled && depthCompare != o.depthCompare) {
+        return false;
+    }
+    if (depthWriteEnabled != o.depthWriteEnabled) {
+        return false;
+    }
+    if (stencilTestEnabled != o.stencilTestEnabled) {
+        return false;
+    }
     if (stencilTestEnabled) {
         if (stencilFront.compare     != o.stencilFront.compare)     return false;
         if (stencilFront.failOp      != o.stencilFront.failOp)      return false;
@@ -46,9 +54,15 @@ bool PipelineCacheKey::operator==(const PipelineCacheKey& o) const {
         if (stencilReadMask  != o.stencilReadMask)  return false;
         if (stencilWriteMask != o.stencilWriteMask) return false;
     }
-    if (colorWriteEnabled != o.colorWriteEnabled) return false;
-    if (topology          != o.topology)          return false;
-    if (!(renderPassLayout == o.renderPassLayout)) return false;
+    if (colorWriteEnabled != o.colorWriteEnabled) {
+        return false;
+    }
+    if (topology          != o.topology) {
+        return false;
+    }
+    if (!(renderPassLayout == o.renderPassLayout)) {
+        return false;
+    }
     return true;
 }
 

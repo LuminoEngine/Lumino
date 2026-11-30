@@ -63,7 +63,9 @@ static std::vector<std::string> resolveSamplerTextureNames(
                     break;
                 }
             }
-            if (matched) continue;
+            if (matched) {
+                continue;
+            }
 
             // 2. 接頭辞一致 (候補が 1 つに絞れる場合のみ)
             const std::string* prefixMatch = nullptr;
@@ -83,7 +85,9 @@ static std::vector<std::string> resolveSamplerTextureNames(
         // 3. 直前のテクスチャへフォールバック
         for (size_t j = i; j > 0; --j) {
             if (layoutDesc.entries[j - 1].type != rhi::BindingType::SampledTexture) continue;
-            if (j - 1 < bindingNames.size()) result[i] = bindingNames[j - 1];
+            if (j - 1 < bindingNames.size()) {
+                result[i] = bindingNames[j - 1];
+            }
             break;
         }
     }
@@ -213,17 +217,23 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
     // BindGroupLayoutDesc を構築 (UBO には動的オフセットを付ける)
     auto viewLayoutDesc = detail::buildBindGroupLayoutFromReflection(*viewBlock, targetPass->bindingLayout);
     for (auto& entry : viewLayoutDesc.entries) {
-        if (entry.type == rhi::BindingType::UniformBuffer) entry.hasDynamicOffset = true;
+        if (entry.type == rhi::BindingType::UniformBuffer) {
+            entry.hasDynamicOffset = true;
+        }
     }
 
     auto sceneLayoutDesc = detail::buildBindGroupLayoutFromReflection(*sceneBlock, targetPass->bindingLayout);
     for (auto& entry : sceneLayoutDesc.entries) {
-        if (entry.type == rhi::BindingType::UniformBuffer) entry.hasDynamicOffset = true;
+        if (entry.type == rhi::BindingType::UniformBuffer) {
+            entry.hasDynamicOffset = true;
+        }
     }
 
     auto objectLayoutDesc = detail::buildBindGroupLayoutFromReflection(*objectBlock, targetPass->bindingLayout);
     for (auto& entry : objectLayoutDesc.entries) {
-        if (entry.type == rhi::BindingType::UniformBuffer) entry.hasDynamicOffset = true;
+        if (entry.type == rhi::BindingType::UniformBuffer) {
+            entry.hasDynamicOffset = true;
+        }
     }
 
     int16_t objectCBSize = detail::findConstantBufferSize(*objectBlock);

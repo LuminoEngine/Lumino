@@ -40,7 +40,9 @@ void* operator new(size_t size) {
     g_allocCount.fetch_add(1, std::memory_order_relaxed);
     g_allocBytes.fetch_add(size, std::memory_order_relaxed);
     void* p = std::malloc(size != 0 ? size : 1);
-    if (!p) throw std::bad_alloc();
+    if (!p) {
+        throw std::bad_alloc();
+    }
     return p;
 }
 
@@ -60,7 +62,9 @@ void* operator new(size_t size, std::align_val_t align) {
 #else
     void* p = std::aligned_alloc(static_cast<size_t>(align), size != 0 ? size : 1);
 #endif
-    if (!p) throw std::bad_alloc();
+    if (!p) {
+        throw std::bad_alloc();
+    }
     return p;
 }
 

@@ -156,7 +156,9 @@ float displacement(const ParticleEffectDesc& desc, const ParticleScalar& s, floa
             case ParticleCurveDomain::Age: return c.integrate(a1) - c.integrate(a0);
             case ParticleCurveDomain::EmitterTime: return c.evaluate(emitterTime) * dt;
             default:
-                if (life > 0.0f) return (c.integrate(a1 / life) - c.integrate(a0 / life)) * life;
+                if (life > 0.0f) {
+                    return (c.integrate(a1 / life) - c.integrate(a0 / life)) * life;
+                }
                 return c.evaluate(0.0f) * dt;
         }
     };
@@ -214,7 +216,9 @@ public:
         uint32_t v = u32();
         float f;
         std::memcpy(&f, &v, 4);
-        if (!std::isfinite(f)) m_ok = false;
+        if (!std::isfinite(f)) {
+            m_ok = false;
+        }
         return f;
     }
     Vector3 vec3() {
@@ -235,7 +239,9 @@ public:
     template <typename E>
     E enumValue(uint32_t max) {
         uint32_t v = u32();
-        if (v >= max) m_ok = false;
+        if (v >= max) {
+            m_ok = false;
+        }
         return static_cast<E>(v < max ? v : 0);
     }
 
@@ -268,8 +274,12 @@ ParticleScalar readScalar(BinaryReader& r, const ParticleEffectDesc& desc) {
     s.curveB = r.i32();
     const int32_t curveCount = static_cast<int32_t>(desc.curves.size());
     auto validCurve = [&](int32_t i) { return i >= 0 && i < curveCount; };
-    if (s.kind == ParticleScalar::Kind::Curve && !validCurve(s.curveA)) r.fail();
-    if (s.kind == ParticleScalar::Kind::RangeCurve && (!validCurve(s.curveA) || !validCurve(s.curveB))) r.fail();
+    if (s.kind == ParticleScalar::Kind::Curve && !validCurve(s.curveA)) {
+        r.fail();
+    }
+    if (s.kind == ParticleScalar::Kind::RangeCurve && (!validCurve(s.curveA) || !validCurve(s.curveB))) {
+        r.fail();
+    }
     return s;
 }
 
@@ -282,7 +292,9 @@ ParticleColorValue readColor(BinaryReader& r, const ParticleEffectDesc& desc) {
     c.gradient = r.i32();
     const bool usesGradient =
         c.kind == ParticleColorValue::Kind::Gradient || c.kind == ParticleColorValue::Kind::RandomFromGradient;
-    if (usesGradient && (c.gradient < 0 || c.gradient >= static_cast<int32_t>(desc.gradients.size()))) r.fail();
+    if (usesGradient && (c.gradient < 0 || c.gradient >= static_cast<int32_t>(desc.gradients.size()))) {
+        r.fail();
+    }
     return c;
 }
 
@@ -312,7 +324,9 @@ ParticleCurve ParticleCurve::fromKeys(const std::vector<Vector2>& keys, Particle
     for (int i = 0; i < kParticleCurveSamples; ++i) {
         float t = c.t1 > c.t0 ? lerp(c.t0, c.t1, static_cast<float>(i) / (kParticleCurveSamples - 1)) : c.t0;
         size_t k = 0;
-        while (k + 1 < keys.size() && keys[k + 1].x < t) ++k;
+        while (k + 1 < keys.size() && keys[k + 1].x < t) {
+            ++k;
+        }
         if (k + 1 >= keys.size() || t <= keys[k].x) {
             c.values[i] = t <= keys[k].x ? keys[k].y : keys.back().y;
         } else {
@@ -423,15 +437,21 @@ Result<Ref<ParticleEffectDesc>> ParticleEffectDesc::createFromBinary(const void*
         c.domain = r.enumValue<ParticleCurveDomain>(3);
         c.t0 = r.f32();
         c.t1 = r.f32();
-        for (auto& v : c.values) v = r.f32();
-        if (c.t1 < c.t0) r.fail();
+        for (auto& v : c.values) {
+            v = r.f32();
+        }
+        if (c.t1 < c.t0) {
+            r.fail();
+        }
         c.buildIntegral();
     }
 
     const uint32_t gradientCount = r.count(4096);
     desc->gradients.resize(gradientCount);
     for (auto& g : desc->gradients) {
-        for (auto& c : g) c = r.color();
+        for (auto& c : g) {
+            c = r.color();
+        }
     }
 
     const uint32_t emitterCount = r.count(256);
@@ -466,7 +486,9 @@ Result<Ref<ParticleEffectDesc>> ParticleEffectDesc::createFromBinary(const void*
         em.size = readScalar(r, *desc.get());
         em.rotation = readScalar(r, *desc.get());
         em.color = readColor(r, *desc.get());
-        for (auto& v : em.velocity) v = readScalar(r, *desc.get());
+        for (auto& v : em.velocity) {
+            v = readScalar(r, *desc.get());
+        }
         em.angularVelocity = readScalar(r, *desc.get());
 
         em.forces.resize(r.count(64));
@@ -475,9 +497,13 @@ Result<Ref<ParticleEffectDesc>> ParticleEffectDesc::createFromBinary(const void*
             f.a = r.vec3();
             f.b = r.vec3();
             f.paramSlot = r.i32();
-            if (f.paramSlot < -1 || f.paramSlot >= kParticleParamSlots) r.fail();
+            if (f.paramSlot < -1 || f.paramSlot >= kParticleParamSlots) {
+                r.fail();
+            }
         }
-        for (auto& v : em.velocityOverLife) v = readScalar(r, *desc.get());
+        for (auto& v : em.velocityOverLife) {
+            v = readScalar(r, *desc.get());
+        }
 
         em.sway = r.u32() != 0;
         em.swayAxis = r.enumValue<uint32_t>(3);
@@ -519,9 +545,15 @@ Result<Ref<ParticleEffectDesc>> ParticleEffectDesc::createFromBinary(const void*
             rd.projection = r.enumValue<ParticleProjection>(2);
             rd.focalLength = r.f32();
             rd.sortByDepth = r.u32() != 0;
-            if (rd.cols == 0 || rd.rows == 0 || rd.cols > 256 || rd.rows > 256) r.fail();
-            if (rd.frameStart > rd.frameEnd || rd.frameEnd >= rd.cols * rd.rows) r.fail();
-            if (rd.projection == ParticleProjection::Perspective && !(rd.focalLength > 0.0f)) r.fail();
+            if (rd.cols == 0 || rd.rows == 0 || rd.cols > 256 || rd.rows > 256) {
+                r.fail();
+            }
+            if (rd.frameStart > rd.frameEnd || rd.frameEnd >= rd.cols * rd.rows) {
+                r.fail();
+            }
+            if (rd.projection == ParticleProjection::Perspective && !(rd.focalLength > 0.0f)) {
+                r.fail();
+            }
             desc->renderers.push_back(rd);
         }
     }
@@ -560,13 +592,17 @@ struct ParticleWorld::EmitterState {
     std::vector<BurstState> bursts;
 
     void allocate(uint32_t capacity) {
-        for (auto* v : {&px, &py, &pz, &qx, &qy, &qz, &vx, &vy, &vz, &age, &life}) v->resize(capacity);
+        for (auto* v : {&px, &py, &pz, &qx, &qy, &qz, &vx, &vy, &vz, &age, &life}) {
+            v->resize(capacity);
+        }
         pid.resize(capacity);
     }
 
     void remove(uint32_t i) {
         const uint32_t last = count - 1;
-        for (auto* v : {&px, &py, &pz, &qx, &qy, &qz, &vx, &vy, &vz, &age, &life}) (*v)[i] = (*v)[last];
+        for (auto* v : {&px, &py, &pz, &qx, &qy, &qz, &vx, &vy, &vz, &age, &life}) {
+            (*v)[i] = (*v)[last];
+        }
         pid[i] = pid[last];
         --count;
     }
@@ -596,7 +632,9 @@ struct ParticleWorld::Instance {
 
     uint32_t totalCount() const {
         uint32_t n = 0;
-        for (const auto& es : emitters) n += es.count;
+        for (const auto& es : emitters) {
+            n += es.count;
+        }
         return n;
     }
 
@@ -692,7 +730,9 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
         pos += len;
 
         if (op == LN_PARTICLE_COMMAND_SET_CAMERA_RECT) {
-            for (auto& v : m_camera) v = r.f32();
+            for (auto& v : m_camera) {
+                v = r.f32();
+            }
             if (!r.ok()) {
                 result = LN_MAKE_ERROR_WITH_CODE(ErrorCode::InvalidArgument, "Malformed particle command %u", op);
                 break;
@@ -709,12 +749,16 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
                 result = LN_MAKE_ERROR_WITH_CODE(ErrorCode::InvalidArgument, "Invalid particle instance handle");
                 break;
             }
-            if (m_instances[index]) destroyInstance(*m_instances[index], LN_PARTICLE_INSTANCE_DESTROYED);
+            if (m_instances[index]) {
+                destroyInstance(*m_instances[index], LN_PARTICLE_INSTANCE_DESTROYED);
+            }
 
             ParticleEffectDesc* desc = m_descResolver ? m_descResolver(descHandle) : nullptr;
             uint32_t need = 0;
             if (desc) {
-                for (const auto& em : desc->emitters) need += em.capacity;
+                for (const auto& em : desc->emitters) {
+                    need += em.capacity;
+                }
             }
             if (!desc || m_reservedParticles + need > m_maxParticles) {
                 m_states[index] = {handle, 0, LN_PARTICLE_INSTANCE_SPAWN_FAILED};
@@ -732,7 +776,9 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
                 auto& es = inst->emitters[e];
                 es.allocate(desc->emitters[e].capacity);
                 es.bursts.resize(desc->emitters[e].bursts.size());
-                for (size_t b = 0; b < es.bursts.size(); ++b) es.bursts[b].next = desc->emitters[e].bursts[b].time;
+                for (size_t b = 0; b < es.bursts.size(); ++b) {
+                    es.bursts[b].next = desc->emitters[e].bursts[b].time;
+                }
             }
             m_reservedParticles += need;
             m_instances[index] = std::move(inst);
@@ -754,7 +800,9 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
                 const uint32_t mask = r.u32();
                 const bool on = r.u32() != 0;
                 for (size_t e = 0; e < inst->emitters.size() && e < 32; ++e) {
-                    if (mask & (1u << e)) inst->emitters[e].emitting = on;
+                    if (mask & (1u << e)) {
+                        inst->emitters[e].emitting = on;
+                    }
                 }
                 break;
             }
@@ -764,7 +812,9 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
                 for (auto& es : inst->emitters) {
                     es.emitting = false;
                     es.pendingEmit = 0;
-                    if (mode == LN_PARTICLE_STOP_MODE_CLEAR) es.count = 0;
+                    if (mode == LN_PARTICLE_STOP_MODE_CLEAR) {
+                        es.count = 0;
+                    }
                 }
                 break;
             }
@@ -776,7 +826,9 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
             case LN_PARTICLE_COMMAND_SET_PARAM: {
                 const uint32_t slot = r.u32();
                 const Color v = r.color();
-                if (slot < kParticleParamSlots) inst->params[slot] = {v.r, v.g, v.b, v.a};
+                if (slot < kParticleParamSlots) {
+                    inst->params[slot] = {v.r, v.g, v.b, v.a};
+                }
                 break;
             }
             case LN_PARTICLE_COMMAND_SET_TRANSFORM: {
@@ -794,7 +846,9 @@ Result<void> ParticleWorld::submit(const void* commands, size_t size) {
             case LN_PARTICLE_COMMAND_EMIT: {
                 const uint32_t emitter = r.u32();
                 const uint32_t count = r.u32();
-                if (emitter < inst->emitters.size()) inst->emitters[emitter].pendingEmit += count;
+                if (emitter < inst->emitters.size()) {
+                    inst->emitters[emitter].pendingEmit += count;
+                }
                 break;
             }
             default:
@@ -838,7 +892,9 @@ void ParticleWorld::update(float elapsedSeconds) {
                          lerp(from, to, static_cast<float>(s + 1) / steps));
         }
         inst.accumulator = std::max(0.0f, inst.accumulator - static_cast<float>(steps) * m_stepDt);
-        if (steps > 0) inst.prevPosition = to;
+        if (steps > 0) {
+            inst.prevPosition = to;
+        }
 
         if (inst.stopping && inst.totalCount() == 0) {
             destroyInstance(inst, LN_PARTICLE_INSTANCE_DESTROYED);
@@ -854,7 +910,9 @@ void ParticleWorld::refreshSharedState() {
         if (!inst) continue;
         const uint32_t count = inst->totalCount();
         uint32_t flags = LN_PARTICLE_INSTANCE_ALIVE;
-        if (count == 0 && inst->emissionFinished()) flags |= LN_PARTICLE_INSTANCE_FINISHED;
+        if (count == 0 && inst->emissionFinished()) {
+            flags |= LN_PARTICLE_INSTANCE_FINISHED;
+        }
         m_states[i] = {inst->handle, count, flags};
         total += count;
     }
@@ -1074,9 +1132,15 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
             if (!vol.enabled()) continue;
             const float r = rnd.pick(vol.source, kStreamVolX + c);
             const float dv = displacement(desc, vol, a0, a1, life, es.time, r);
-            if (c == 0) disp.x += dv;
-            else if (c == 1) disp.y += dv;
-            else disp.z += dv;
+            if (c == 0) {
+                disp.x += dv;
+            }
+            else if (c == 1) {
+                disp.y += dv;
+            }
+            else {
+                disp.z += dv;
+            }
         }
         if (d.sway) {
             const CurveTimes times{0.0f, a0, es.time};
@@ -1085,9 +1149,15 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
                 1e-4f, evalScalar(desc, d.swayPeriod, times, rnd.pick(d.swayPeriod.source, kStreamSwayPeriod), 1.0f));
             const float phase = rnd(kStreamSwayPhase);
             const float dv = amp * (wave(d.swayWave, a1 / period + phase) - wave(d.swayWave, a0 / period + phase));
-            if (d.swayAxis == 0) disp.x += dv;
-            else if (d.swayAxis == 1) disp.y += dv;
-            else disp.z += dv;
+            if (d.swayAxis == 0) {
+                disp.x += dv;
+            }
+            else if (d.swayAxis == 1) {
+                disp.y += dv;
+            }
+            else {
+                disp.z += dv;
+            }
         }
 
         es.vx[i] = v.x;
@@ -1101,7 +1171,9 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
         bool dead = life >= 0.0f && a1 >= life;
         if (!dead && d.killOutsideCamera) {
             Vector3 wp = es.position(i);
-            if (!worldSpace) wp = wp + inst.transform.position;
+            if (!worldSpace) {
+                wp = wp + inst.transform.position;
+            }
             float x = wp.x;
             float y = wp.y;
             if (killFocal > 0.0f) {
@@ -1115,12 +1187,22 @@ void ParticleWorld::stepEmitter(Instance& inst, uint32_t e, float dt, const Vect
                 }
             }
             const float m = d.killMargin;
-            if ((d.killEdges & kParticleEdgePlusX) && x > m_camera[0] + m_camera[2] + m) dead = true;
-            if ((d.killEdges & kParticleEdgeMinusX) && x < m_camera[0] - m) dead = true;
-            if ((d.killEdges & kParticleEdgePlusY) && y > m_camera[1] + m_camera[3] + m) dead = true;
-            if ((d.killEdges & kParticleEdgeMinusY) && y < m_camera[1] - m) dead = true;
+            if ((d.killEdges & kParticleEdgePlusX) && x > m_camera[0] + m_camera[2] + m) {
+                dead = true;
+            }
+            if ((d.killEdges & kParticleEdgeMinusX) && x < m_camera[0] - m) {
+                dead = true;
+            }
+            if ((d.killEdges & kParticleEdgePlusY) && y > m_camera[1] + m_camera[3] + m) {
+                dead = true;
+            }
+            if ((d.killEdges & kParticleEdgeMinusY) && y < m_camera[1] - m) {
+                dead = true;
+            }
         }
-        if (dead) es.remove(i);
+        if (dead) {
+            es.remove(i);
+        }
     }
     es.time += dt;
 }
@@ -1203,7 +1285,9 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
             size *= evalScalar(desc, d.sizeOverLife, times, rnd(kStreamSizeOverLife), 1.0f);
         }
         Color color = evalColor(desc, d.color, times.life, rnd.pick(d.color.source, kStreamColor));
-        if (d.colorOverLife.enabled()) color = mul(color, evalColor(desc, d.colorOverLife, times.life, 0.0f));
+        if (d.colorOverLife.enabled()) {
+            color = mul(color, evalColor(desc, d.colorOverLife, times.life, 0.0f));
+        }
         color = mul(color, inst->tint);
         if (d.alphaOverLife.enabled()) {
             color.a *= evalScalar(desc, d.alphaOverLife, times, rnd(kStreamAlphaOverLife), 1.0f);
@@ -1221,7 +1305,9 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
                 dir = {es.vx[i], es.vy[i], es.vz[i]};
                 speed = dir.length();
             }
-            if (dir.length() > 1e-6f) angle = std::atan2(dir.y, dir.x) / kDegToRad + 90.0f;
+            if (dir.length() > 1e-6f) {
+                angle = std::atan2(dir.y, dir.x) / kDegToRad + 90.0f;
+            }
             h = h * rd.lengthScale + speed * rd.speedScale;
         }
         if (focal > 0.0f) {
@@ -1246,9 +1332,13 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
             } else {
                 f = static_cast<uint32_t>(std::max(0.0f, times.life * rd.cycles * static_cast<float>(frameCount)));
                 // 寿命の最後の瞬間に 1 周目の先頭へ戻らないようにする
-                if (rd.cycles <= 1.0f) f = std::min(f, frameCount - 1);
+                if (rd.cycles <= 1.0f) {
+                    f = std::min(f, frameCount - 1);
+                }
             }
-            if (rd.randomStart) f += static_cast<uint32_t>(rnd(kStreamFlipbook) * static_cast<float>(frameCount));
+            if (rd.randomStart) {
+                f += static_cast<uint32_t>(rnd(kStreamFlipbook) * static_cast<float>(frameCount));
+            }
             const uint32_t index = rd.frameStart + f % frameCount;
             us = 1.0f / static_cast<float>(rd.cols);
             vs = 1.0f / static_cast<float>(rd.rows);

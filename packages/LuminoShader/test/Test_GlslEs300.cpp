@@ -10,7 +10,9 @@ namespace {
 std::string entryPointSource(const UnifiedShader2* shader, const char* name) {
     auto ep = shader->getTargetEntryPoint(ShaderTarget_GLSL_ES300, name);
     EXPECT_TRUE(ep.has_value()) << ep.error().message;
-    if (!ep) return std::string();
+    if (!ep) {
+        return std::string();
+    }
     const auto& data = shader->blob(ep.value()->codeBlobId)->data;
     return std::string(data.begin(), data.end());
 }

@@ -32,7 +32,9 @@ PlatformWindow::~PlatformWindow() {
         // GraphicsContext はネイティブウィンドウより先に破棄しなければならない
         m_impl->graphicsContext.reset();
 #if !defined(__EMSCRIPTEN__)
-        if (m_impl->window) glfwDestroyWindow(m_impl->window);
+        if (m_impl->window) {
+            glfwDestroyWindow(m_impl->window);
+        }
 #endif
         delete m_impl;
     }
@@ -53,7 +55,9 @@ Result<Ref<PlatformWindow>> PlatformWindow::create(
     // GraphicsContext を canvas から作成
     auto ctxResult = ln::GraphicsContext::createForCanvas(
         module, desc.canvasSelector, desc.width, desc.height, gfxDesc);
-    if (!ctxResult) return LN_FORWARD_ERROR(ctxResult);
+    if (!ctxResult) {
+        return LN_FORWARD_ERROR(ctxResult);
+    }
     win->m_impl->graphicsContext = std::move(*ctxResult);
 
     return win;
@@ -73,7 +77,9 @@ NativeWindowHandle PlatformWindow::nativeHandle() const {
 void PlatformWindow::framebufferSize(uint32_t& width, uint32_t& height) const {
     width  = 0;
     height = 0;
-    if (!m_impl || m_impl->canvasSelector.empty()) return;
+    if (!m_impl || m_impl->canvasSelector.empty()) {
+        return;
+    }
     int w = 0, h = 0;
     emscripten_get_canvas_element_size(m_impl->canvasSelector.c_str(), &w, &h);
     width  = static_cast<uint32_t>(w);
@@ -109,7 +115,9 @@ Result<Ref<PlatformWindow>> PlatformWindow::create(
     //auto win = std::move(*winResult);
 
     auto ctxResult = ln::GraphicsContext::createForWindow(module, win.get(), gfxDesc);
-    if (!ctxResult) return LN_FORWARD_ERROR(ctxResult);
+    if (!ctxResult) {
+        return LN_FORWARD_ERROR(ctxResult);
+    }
     win->m_impl->graphicsContext = std::move(*ctxResult);
     return win;
 }

@@ -39,8 +39,9 @@ TEST(TransformTest, IdentityMatrix) {
     Transform t;
     Matrix4x4 m = t.matrix();
     Matrix4x4 id = Matrix4x4::identity();
-    for (int i = 0; i < 16; ++i)
+    for (int i = 0; i < 16; ++i) {
         EXPECT_NEAR(m.m[i], id.m[i], 1e-5f);
+    }
 }
 
 TEST(TransformTest, Translation) {

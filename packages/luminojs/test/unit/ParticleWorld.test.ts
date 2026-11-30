@@ -19,7 +19,9 @@ function decode(bytes: Uint8Array): number[][] {
         const op = v.getUint16(pos, true);
         const len = v.getUint16(pos + 2, true);
         const words = [op];
-        for (let i = 0; i < len; i += 4) words.push(v.getUint32(pos + 4 + i, true));
+        for (let i = 0; i < len; i += 4) {
+            words.push(v.getUint32(pos + 4 + i, true));
+        }
         out.push(words);
         pos += 4 + len;
     }
@@ -43,7 +45,9 @@ describe("ParticleCommandWriter", () => {
 
     it("容量を超えたら広げる", () => {
         const w = new ParticleCommandWriter();
-        for (let i = 0; i < 1000; i++) w.u32s(ParticleCommand.Destroy, i);
+        for (let i = 0; i < 1000; i++) {
+            w.u32s(ParticleCommand.Destroy, i);
+        }
         expect(w.length).toBe(8000);
         expect(decode(w.bytes)[999]).toEqual([ParticleCommand.Destroy, 999]);
     });

@@ -109,7 +109,9 @@ static uint32_t buildBatches(
             batchCount++;
             batchStart = i;
         }
-        if (i == spriteCount) break;
+        if (i == spriteCount) {
+            break;
+        }
 
         /* このスプライト (四角形) の頂点を 4 つ出力 */
         const Sprite* s = &sprites[i];

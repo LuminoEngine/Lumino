@@ -148,8 +148,12 @@ export class Runtime {
             await this.safeCallAsync(() =>
                 (API.LNInstance_Initialize as (p: number) => number | Promise<number>)(ptr));
         } finally {
-            if (ptr) m._free(ptr);
-            if (selectorPtr) m._free(selectorPtr);
+            if (ptr) {
+                m._free(ptr);
+            }
+            if (selectorPtr) {
+                m._free(selectorPtr);
+            }
         }
     }
 

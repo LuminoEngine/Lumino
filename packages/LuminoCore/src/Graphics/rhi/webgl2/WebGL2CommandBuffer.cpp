@@ -301,8 +301,12 @@ void WebGL2CommandBuffer::applyDrawState(ReplayState& state) {
     const uint32_t toEnable = newMask & ~state.enabledAttribs;
     const uint32_t toDisable = state.enabledAttribs & ~newMask;
     for (uint32_t i = 0; i < 32; ++i) {
-        if (toEnable & (1u << i)) glEnableVertexAttribArray(i);
-        if (toDisable & (1u << i)) glDisableVertexAttribArray(i);
+        if (toEnable & (1u << i)) {
+            glEnableVertexAttribArray(i);
+        }
+        if (toDisable & (1u << i)) {
+            glDisableVertexAttribArray(i);
+        }
     }
     state.enabledAttribs = newMask;
 
@@ -465,7 +469,9 @@ void WebGL2CommandBuffer::replay() {
 
     // 次のフレームへ持ち越さないよう、有効にした頂点属性を戻しておく
     for (uint32_t i = 0; i < 32; ++i) {
-        if (state.enabledAttribs & (1u << i)) glDisableVertexAttribArray(i);
+        if (state.enabledAttribs & (1u << i)) {
+            glDisableVertexAttribArray(i);
+        }
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
@@ -473,7 +479,9 @@ void WebGL2CommandBuffer::replay() {
 void WebGL2CommandBuffer::finalize() {
     m_currentRenderPass = nullptr;
     if (m_framebuffer) {
-        if (m_device && m_device->isContextCurrent()) glDeleteFramebuffers(1, &m_framebuffer);
+        if (m_device && m_device->isContextCurrent()) {
+            glDeleteFramebuffers(1, &m_framebuffer);
+        }
         m_framebuffer = 0;
     }
     CommandBuffer::finalize();

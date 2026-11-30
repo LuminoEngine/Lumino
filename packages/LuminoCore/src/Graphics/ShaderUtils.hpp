@@ -50,8 +50,9 @@ inline const shader::ParameterBlockLayout2* findParameterBlock(
 
 inline int16_t findConstantBufferSize(const shader::ParameterBlockLayout2& block) {
     for (const auto& elem : block.elements) {
-        if (elem.kind == shader::ParameterBlockElementKind_ConstantBuffer)
+        if (elem.kind == shader::ParameterBlockElementKind_ConstantBuffer) {
             return elem.constantBufferSize;
+        }
     }
     return -1;
 }

@@ -39,7 +39,9 @@ void VulkanTextureView::finalize() {
     VkDevice dev = m_device->vkDevice();
     VkImageView view = m_view;
     m_device->frameResources().queueDelete(m_device->currentFrameIndex(), [dev, view]() {
-        if (view) vkDestroyImageView(dev, view, nullptr);
+        if (view) {
+            vkDestroyImageView(dev, view, nullptr);
+        }
     });
     TextureView::finalize();
 }

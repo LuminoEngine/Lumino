@@ -58,10 +58,14 @@ Object* ObjectRegistry::resolve(LNHandle handle) const {
 
     std::lock_guard<std::mutex> lock(m_mutex);
 
-    if (index >= m_slots.size()) return nullptr;
+    if (index >= m_slots.size()) {
+        return nullptr;
+    }
 
     const Slot& slot = m_slots[index];
-    if (slot.generation != gen || !slot.object) return nullptr;
+    if (slot.generation != gen || !slot.object) {
+        return nullptr;
+    }
 
     return slot.object;
 }
@@ -76,10 +80,14 @@ bool ObjectRegistry::release(LNHandle handle) {
     Object* object = nullptr;
     {
         std::lock_guard<std::mutex> lock(m_mutex);
-        if (index >= m_slots.size()) return false;
+        if (index >= m_slots.size()) {
+            return false;
+        }
 
         Slot& slot = m_slots[index];
-        if (slot.generation != gen || !slot.object) return false;
+        if (slot.generation != gen || !slot.object) {
+            return false;
+        }
 
         object = slot.object;
         slot.object->m_registryIndex = 0;
@@ -98,10 +106,14 @@ void ObjectRegistry::unregister(Object* obj) {
     std::lock_guard<std::mutex> lock(m_mutex);
 
     uint16_t index = obj->m_registryIndex;
-    if (index >= m_slots.size()) return;
+    if (index >= m_slots.size()) {
+        return;
+    }
 
     Slot& slot = m_slots[index];
-    if (slot.object != obj) return;
+    if (slot.object != obj) {
+        return;
+    }
 
     slot.object = nullptr; // デストラクタ中なので release() は呼ばない
     slot.generation++;
@@ -112,7 +124,9 @@ size_t ObjectRegistry::size() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     size_t count = 0;
     for (size_t i = 1; i < m_slots.size(); ++i) {
-        if (m_slots[i].object) ++count;
+        if (m_slots[i].object) {
+            ++count;
+        }
     }
     return count;
 }

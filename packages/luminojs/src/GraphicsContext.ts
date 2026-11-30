@@ -76,9 +76,15 @@ export class GraphicsContext extends LuminoObject {
         let width  = options?.width;
         let height = options?.height;
         const canvas = document.querySelector(canvasSelector) as HTMLCanvasElement | null;
-        if (!canvas) throw new Error(`createFromCanvas: canvas not found: "${canvasSelector}"`);
-        if (width  === undefined) width  = canvas.width;
-        if (height === undefined) height = canvas.height;
+        if (!canvas) {
+            throw new Error(`createFromCanvas: canvas not found: "${canvasSelector}"`);
+        }
+        if (width  === undefined) {
+            width  = canvas.width;
+        }
+        if (height === undefined) {
+            height = canvas.height;
+        }
         const windowHandle = await Runtime.safeCallWithReturnHandleAsync((ptr) =>
             (API.LNWindow_CreateFromCanvas as (s: string, w: number, h: number, p: number) => number | Promise<number>)(
                 canvasSelector, width!, height!, ptr,
@@ -262,7 +268,9 @@ export class GraphicsContext extends LuminoObject {
 
     override dispose(): void {
         this._residencyManager.disposeAll();
-        for (const s of this._temporaryRenderTargets) s.texture.dispose();
+        for (const s of this._temporaryRenderTargets) {
+            s.texture.dispose();
+        }
         this._temporaryRenderTargets = [];
         this._externalTextures.clear();
         this._renderer = null;

@@ -75,7 +75,9 @@ export class Logger {
             return;
         }
         const level = LEVEL_CHARS.indexOf(m[1]) as LogLevel;
-        if (!this.shouldLog(level)) return;
+        if (!this.shouldLog(level)) {
+            return;
+        }
         this._emit(level, text, []);
     }
 

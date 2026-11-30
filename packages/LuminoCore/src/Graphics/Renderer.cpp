@@ -152,9 +152,15 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
 void Renderer::beginFrame() {
     uint32_t frame = m_frameCounter++;
     m_currentFrameSlot = frame % m_framesInFlight;
-    if (m_viewAllocator)   m_viewAllocator->beginFrame(frame);
-    if (m_sceneAllocator)  m_sceneAllocator->beginFrame(frame);
-    if (m_objectAllocator) m_objectAllocator->beginFrame(frame);
+    if (m_viewAllocator) {
+        m_viewAllocator->beginFrame(frame);
+    }
+    if (m_sceneAllocator) {
+        m_sceneAllocator->beginFrame(frame);
+    }
+    if (m_objectAllocator) {
+        m_objectAllocator->beginFrame(frame);
+    }
     m_currentCmd = m_ctx->currentCommandBuffer();
     m_drawCallCount = 0;
 
@@ -174,9 +180,15 @@ void Renderer::beginFrame() {
 
 void Renderer::endFrame() {
     // 送信前に動的ユニフォームバッファを GPU へフラッシュ
-    if (m_viewAllocator)   (void)m_viewAllocator->flushFrame();
-    if (m_sceneAllocator)  (void)m_sceneAllocator->flushFrame();
-    if (m_objectAllocator) (void)m_objectAllocator->flushFrame();
+    if (m_viewAllocator) {
+        (void)m_viewAllocator->flushFrame();
+    }
+    if (m_sceneAllocator) {
+        (void)m_sceneAllocator->flushFrame();
+    }
+    if (m_objectAllocator) {
+        (void)m_objectAllocator->flushFrame();
+    }
 
     m_currentCmd->submit();
     m_currentCmd = nullptr;
@@ -461,10 +473,14 @@ Result<void> Renderer::drawMeshImmediate(Mesh* mesh, const Transform& transform)
         if (!mat && !mesh->materials().empty()) {
             mat = mesh->materials()[0].get();
         }
-        if (!mat) continue;
+        if (!mat) {
+            continue;
+        }
 
         auto result = drawSubmesh(mesh, mat, transform, sub);
-        if (!result) return result;
+        if (!result) {
+            return result;
+        }
     }
     return {};
 }
@@ -527,7 +543,9 @@ Result<void> Renderer::drawSubmesh(
     key.renderPassLayout    = m_currentPass->layoutDesc();
 
     auto pipelineResult = pipelineCache->getOrCreate(key);
-    if (!pipelineResult) return LN_FORWARD_ERROR(pipelineResult);
+    if (!pipelineResult) {
+        return LN_FORWARD_ERROR(pipelineResult);
+    }
 
     m_currentPass->setPipeline(*pipelineResult);
 
@@ -552,7 +570,9 @@ Result<void> Renderer::drawSubmesh(
 
     // マテリアルの BindGroup を取得 (無ければ作成)
     auto matBGResult = getOrCreateMaterialBindGroup(mat, activePass);
-    if (!matBGResult) return LN_FORWARD_ERROR(matBGResult);
+    if (!matBGResult) {
+        return LN_FORWARD_ERROR(matBGResult);
+    }
 
     int16_t matSet = activePass->materialSetIndex();
     m_currentPass->setBindGroup(static_cast<uint32_t>(matSet), *matBGResult);
@@ -602,12 +622,18 @@ Result<void> Renderer::drawStencilMaskMesh(
         if (!mat && !mesh->materials().empty()) {
             mat = mesh->materials()[0].get();
         }
-        if (!mat) continue;
+        if (!mat) {
+            continue;
+        }
 
         // 現在のレンダーパス名のパスを試し、無ければマテリアルの既定パスを使う
         ShaderPass* activePass = mat->findPass(m_currentShaderPassName);
-        if (!activePass) activePass = mat->shaderPass();
-        if (!activePass) continue;
+        if (!activePass) {
+            activePass = mat->shaderPass();
+        }
+        if (!activePass) {
+            continue;
+        }
 
         // オブジェクト UBO 確保
         auto alloc = m_objectAllocator->allocate();
@@ -640,7 +666,9 @@ Result<void> Renderer::drawStencilMaskMesh(
         key.renderPassLayout = m_currentPass->layoutDesc();
 
         auto pipelineResult = pipelineCache->getOrCreate(key);
-        if (!pipelineResult) return LN_FORWARD_ERROR(pipelineResult);
+        if (!pipelineResult) {
+            return LN_FORWARD_ERROR(pipelineResult);
+        }
 
         m_currentPass->setPipeline(*pipelineResult);
         m_currentPass->setStencilReference(stencilRef);
@@ -657,7 +685,9 @@ Result<void> Renderer::drawStencilMaskMesh(
         }
 
         auto matBGResult = getOrCreateMaterialBindGroup(mat, activePass);
-        if (!matBGResult) return LN_FORWARD_ERROR(matBGResult);
+        if (!matBGResult) {
+            return LN_FORWARD_ERROR(matBGResult);
+        }
 
         int16_t matSet = activePass->materialSetIndex();
         m_currentPass->setBindGroup(static_cast<uint32_t>(matSet), *matBGResult);
@@ -683,7 +713,9 @@ Result<void> Renderer::pushStencilMask(Mesh* mesh, const Transform& transform, M
         rhi::CompareFunction::Equal,  // stencil == 現在の参照値の場所で合格
         m_stencilRef,                 // 動的な参照値
         rhi::StencilOp::IncrementClamp);
-    if (!result) return result;
+    if (!result) {
+        return result;
+    }
 
     m_stencilRef++;
     return {};
@@ -707,7 +739,9 @@ Result<void> Renderer::popStencilMask() {
         rhi::CompareFunction::Equal,
         m_stencilRef,                 // インクリメント済みの値に一致させる
         rhi::StencilOp::DecrementClamp);
-    if (!result) return result;
+    if (!result) {
+        return result;
+    }
 
     m_stencilRef--;
     return {};
@@ -723,7 +757,9 @@ Result<void> Renderer::setScissorRect(int32_t x, int32_t y, int32_t width, int32
 
     // 保留中のバッチコマンドを変更前のシザーで描画する
     auto flushResult = flushBatch();
-    if (!flushResult) return flushResult;
+    if (!flushResult) {
+        return flushResult;
+    }
 
     // WebGPU はターゲットの範囲外のシザーをエラーにするため、ここで切り詰める
     // x + width が溢れないよう 64bit で計算する
@@ -745,10 +781,14 @@ Result<rhi::Sampler*> Renderer::getOrCreateSampler(const SamplerState& state) {
                    (static_cast<uint32_t>(state.address) << 8);
 
     auto it = m_samplerPool.find(key);
-    if (it != m_samplerPool.end()) return it->second.get();
+    if (it != m_samplerPool.end()) {
+        return it->second.get();
+    }
 
     auto sampResult = m_ctx->device()->createSampler(state.toSamplerDesc());
-    if (!sampResult) return LN_FORWARD_ERROR(sampResult);
+    if (!sampResult) {
+        return LN_FORWARD_ERROR(sampResult);
+    }
     auto* sampler = sampResult->get();
     m_samplerPool.emplace(key, std::move(*sampResult));
     return sampler;
@@ -786,7 +826,9 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
         if (m_trackedMaterials.insert(mat).second) {
             auto alive = m_alive;
             mat->addDestroyCallback([this, alive](Material* m) {
-                if (*alive) evictMaterialCache(m);
+                if (*alive) {
+                    evictMaterialCache(m);
+                }
             });
         }
     }
@@ -799,7 +841,9 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
 
         // 使用中のフレームスロットの BindGroup も捨てるが、GPU 使用中の破棄にはならない
         // Vulkan は FrameResourceManager 経由で遅延解放し、WebGPU は参照カウントで保持される
-        for (auto&& bg : cache.bindGroups) bg.reset();
+        for (auto&& bg : cache.bindGroups) {
+            bg.reset();
+        }
 
         // SampledTexture バインディングごとにテクスチャを解決し、ビューを作成する
         for (size_t i = 0; i < layoutDesc.entries.size(); ++i) {
@@ -834,7 +878,9 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
             const std::string& texName =
                 (i < samplerTextureNames.size()) ? samplerTextureNames[i] : kNoTextureName;
             auto sampResult = getOrCreateSampler(mat->resolveSamplerState(texName));
-            if (!sampResult) return LN_FORWARD_ERROR(sampResult);
+            if (!sampResult) {
+                return LN_FORWARD_ERROR(sampResult);
+            }
 
             // Sampler は m_samplerPool で共有されるため、毎回代入しても再生成は起きない
             cache.samplers[layoutEntry.binding] = Ref<rhi::Sampler>::retain(*sampResult);
@@ -853,7 +899,9 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
         bufDesc.size = mat->materialParamBufferSize();
         bufDesc.usage = rhi::BufferUsage::Uniform;
         auto bufResult = device->createBuffer(bufDesc);
-        if (!bufResult) return LN_FORWARD_ERROR(bufResult);
+        if (!bufResult) {
+            return LN_FORWARD_ERROR(bufResult);
+        }
         cache.paramBuffers[frameSlot] = std::move(*bufResult);
     }
 
@@ -906,7 +954,9 @@ Result<rhi::BindGroup*> Renderer::getOrCreateMaterialBindGroup(Material* mat, Sh
 
         auto bgResult = pass->pipelineLayout()->createBindGroup(
             static_cast<uint32_t>(matSet), entries, entryCount);
-        if (!bgResult) return LN_FORWARD_ERROR(bgResult);
+        if (!bgResult) {
+            return LN_FORWARD_ERROR(bgResult);
+        }
         cache.bindGroups[frameSlot] = std::move(*bgResult);
     }
 
@@ -932,7 +982,9 @@ Result<Mesh*> Renderer::getScreenRectMesh() {
     sub.materialIndex = 0;
 
     auto result = Mesh::create(m_ctx->device(), vertices, indices, {sub});
-    if (!result) return LN_FORWARD_ERROR(result);
+    if (!result) {
+        return LN_FORWARD_ERROR(result);
+    }
     m_screenRectMesh = std::move(*result);
     return m_screenRectMesh.get();
 }

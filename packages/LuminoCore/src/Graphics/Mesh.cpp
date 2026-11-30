@@ -20,7 +20,9 @@ Result<Ref<Mesh>> Mesh::create(
     vbDesc.usage = rhi::BufferUsage::Vertex;
     vbDesc.initialData = vertices.data();
     auto vbResult = device->createBuffer(vbDesc);
-    if (!vbResult) return LN_FORWARD_ERROR(vbResult);
+    if (!vbResult) {
+        return LN_FORWARD_ERROR(vbResult);
+    }
     mesh->m_vertexBuffer = std::move(*vbResult);
 
     // インデックスバッファ作成
@@ -29,7 +31,9 @@ Result<Ref<Mesh>> Mesh::create(
     ibDesc.usage = rhi::BufferUsage::Index;
     ibDesc.initialData = indices.data();
     auto ibResult = device->createBuffer(ibDesc);
-    if (!ibResult) return LN_FORWARD_ERROR(ibResult);
+    if (!ibResult) {
+        return LN_FORWARD_ERROR(ibResult);
+    }
     mesh->m_indexBuffer = std::move(*ibResult);
 
     mesh->m_submeshes = submeshes;
@@ -37,7 +41,9 @@ Result<Ref<Mesh>> Mesh::create(
     // 必要なマテリアルスロット数を求める
     uint32_t maxMaterialIndex = 0;
     for (auto& sub : submeshes) {
-        if (sub.materialIndex > maxMaterialIndex) maxMaterialIndex = sub.materialIndex;
+        if (sub.materialIndex > maxMaterialIndex) {
+            maxMaterialIndex = sub.materialIndex;
+        }
     }
     mesh->m_materials.resize(maxMaterialIndex + 1);
 
@@ -64,7 +70,9 @@ Result<Ref<Mesh>> Mesh::createDynamic(
     vbDesc.usage = rhi::BufferUsage::Vertex;
     vbDesc.mappable = true;
     auto vbResult = device->createBuffer(vbDesc);
-    if (!vbResult) return LN_FORWARD_ERROR(vbResult);
+    if (!vbResult) {
+        return LN_FORWARD_ERROR(vbResult);
+    }
     mesh->m_vertexBuffer = std::move(*vbResult);
 
     // 動的更新用のインデックスバッファ作成
@@ -73,7 +81,9 @@ Result<Ref<Mesh>> Mesh::createDynamic(
     ibDesc.usage = rhi::BufferUsage::Index;
     ibDesc.mappable = true;
     auto ibResult = device->createBuffer(ibDesc);
-    if (!ibResult) return LN_FORWARD_ERROR(ibResult);
+    if (!ibResult) {
+        return LN_FORWARD_ERROR(ibResult);
+    }
     mesh->m_indexBuffer = std::move(*ibResult);
 
     return mesh;
@@ -107,7 +117,9 @@ void Mesh::setSubmeshes(const SubMesh* submeshes, uint32_t count) {
     // マテリアルスロットをリサイズ
     uint32_t maxMaterialIndex = 0;
     for (auto& sub : m_submeshes) {
-        if (sub.materialIndex > maxMaterialIndex) maxMaterialIndex = sub.materialIndex;
+        if (sub.materialIndex > maxMaterialIndex) {
+            maxMaterialIndex = sub.materialIndex;
+        }
     }
     if (maxMaterialIndex + 1 > static_cast<uint32_t>(m_materials.size())) {
         m_materials.resize(maxMaterialIndex + 1);

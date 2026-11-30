@@ -272,7 +272,9 @@ class BinaryWriter {
     private _reserve(n: number): void {
         if (this._pos + n <= this._buf.byteLength) return;
         let size = this._buf.byteLength * 2;
-        while (size < this._pos + n) size *= 2;
+        while (size < this._pos + n) {
+            size *= 2;
+        }
         const next = new ArrayBuffer(size);
         new Uint8Array(next).set(new Uint8Array(this._buf, 0, this._pos));
         this._buf = next;
@@ -330,7 +332,9 @@ class Compiler {
     checkKeys(obj: unknown, known: readonly string[], path: string): void {
         if (!isObject(obj)) return;
         for (const key of Object.keys(obj)) {
-            if (!known.includes(key)) this.warn(path, `未知のプロパティ "${key}" を無視します`);
+            if (!known.includes(key)) {
+                this.warn(path, `未知のプロパティ "${key}" を無視します`);
+            }
         }
     }
 
@@ -372,7 +376,9 @@ class Compiler {
         });
         emitters.forEach((e, index) => {
             const path = `emitters[${e.id ?? index}]`;
-            if (emitterIds.has(e.id)) this.warn(path, `エミッタの id "${e.id}" が重複しています`);
+            if (emitterIds.has(e.id)) {
+                this.warn(path, `エミッタの id "${e.id}" が重複しています`);
+            }
             emitterIds.set(e.id, index);
             this.writeEmitter(body, e, index, path, renderers);
         });
@@ -381,7 +387,9 @@ class Compiler {
         w.u32(MAGIC);
         w.u32(BINARY_VERSION);
         w.u32(paramDefaults.length);
-        for (const v of paramDefaults) v.forEach((x) => w.f32(x));
+        for (const v of paramDefaults) {
+            v.forEach((x) => w.f32(x));
+        }
         w.u32(this._curves.length);
         for (const c of this._curves) {
             w.u32(c.domain);
@@ -390,7 +398,9 @@ class Compiler {
             c.values.forEach((x) => w.f32(x));
         }
         w.u32(this._gradients.length);
-        for (const g of this._gradients) g.forEach((x) => w.f32(x));
+        for (const g of this._gradients) {
+            g.forEach((x) => w.f32(x));
+        }
         w.u32(emitters.length);
         const head = w.bytes();
         const tail = body.bytes();
@@ -417,7 +427,9 @@ class Compiler {
         w: BinaryWriter, e: IParticleEmitter, index: number, path: string, renderers: CompiledParticleRenderer[]): void {
         this.checkKeys(e, KEYS.emitter, path);
         const capacity = Math.max(0, Math.floor(e.capacity ?? 0));
-        if (capacity === 0) this.warn(path, "capacity が 0 なので粒を出しません");
+        if (capacity === 0) {
+            this.warn(path, "capacity が 0 なので粒を出しません");
+        }
         w.u32(capacity);
         w.u32(e.simulationSpace === "local" ? 1 : 0);
 
@@ -480,7 +492,9 @@ class Compiler {
                 w.i32(-1);
             } else {
                 const type = (f as { type: unknown }).type;
-                if (type !== "constant") this.warn(fp, `未知の type "${String(type)}" を constant として扱います`);
+                if (type !== "constant") {
+                    this.warn(fp, `未知の type "${String(type)}" を constant として扱います`);
+                }
                 const cf = f as { accel?: ParticleVec; addParam?: string };
                 w.u32(0);
                 this.writeVec(w, cf.accel);
@@ -488,8 +502,11 @@ class Compiler {
                 let slot = -1;
                 if (cf.addParam !== undefined) {
                     const p = this._params.get(cf.addParam);
-                    if (p) slot = p.slot;
-                    else this.warn(fp, `パラメータ "${cf.addParam}" が params にありません`);
+                    if (p) {
+                        slot = p.slot;
+                    } else {
+                        this.warn(fp, `パラメータ "${cf.addParam}" が params にありません`);
+                    }
                 }
                 w.i32(slot);
             }
@@ -542,13 +559,17 @@ class Compiler {
         rs.forEach((r, i) => {
             const rp = `${path}.renderers[${i}]`;
             this.checkKeys(r, KEYS.renderer, rp);
-            if (r.type !== "sprite") this.warn(rp, `未知の type "${String(r.type)}" を sprite として扱います`);
+            if (r.type !== "sprite") {
+                this.warn(rp, `未知の type "${String(r.type)}" を sprite として扱います`);
+            }
             this.checkKeys(r.stretch, KEYS.stretch, `${rp}.stretch`);
             const fb = isEnabled(r.flipbook) ? r.flipbook! : undefined;
             this.checkKeys(fb, KEYS.flipbook, `${rp}.flipbook`);
             const perspective = typeof r.projection === "object" && r.projection?.type === "perspective";
             const blend = r.blend ?? "normal";
-            if (!["normal", "add", "multiply"].includes(blend)) this.warn(rp, `未知の blend "${blend}" です`);
+            if (!["normal", "add", "multiply"].includes(blend)) {
+                this.warn(rp, `未知の blend "${blend}" です`);
+            }
 
             const pivot = r.pivot ?? [0.5, 0.5];
             w.f32(pivot[0]);
@@ -749,7 +770,9 @@ function samplePolyline(keys: [number, number][], t: number): number {
     for (let k = 0; k + 1 < keys.length; k++) {
         const [ta, va] = keys[k];
         const [tb, vb] = keys[k + 1];
-        if (t <= tb) return tb > ta ? va + (vb - va) * ((t - ta) / (tb - ta)) : vb;
+        if (t <= tb) {
+            return tb > ta ? va + (vb - va) * ((t - ta) / (tb - ta)) : vb;
+        }
     }
     return keys[keys.length - 1][1];
 }
@@ -761,7 +784,9 @@ export function parseParticleColor(c: ParticleColor): Rgba | undefined {
         return [c[0], c[1], c[2], c[3] ?? 1];
     }
     const m = /^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})?$/.exec(c);
-    if (!m) return undefined;
+    if (!m) {
+        return undefined;
+    }
     const n = parseInt(m[1], 16);
     const a = m[2] ? parseInt(m[2], 16) : 255;
     return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, a / 255];
@@ -813,7 +838,9 @@ export class ParticleEffectDesc extends LuminoObject {
      */
     static compile(def: IParticleEffect): ParticleEffectDesc {
         const compiled = compileParticleEffect(def);
-        for (const w of compiled.warnings) Logger.warning(`ParticleEffect: ${w}`);
+        for (const w of compiled.warnings) {
+            Logger.warning(`ParticleEffect: ${w}`);
+        }
         const m = Runtime.module;
         const ptr = m._malloc(compiled.binary.length);
         try {

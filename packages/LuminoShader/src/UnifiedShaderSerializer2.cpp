@@ -368,7 +368,9 @@ Result<Ref<UnifiedShader2>> UnifiedShaderSerializer2::loadFromData(
             shader->m_blobs[i]->data.assign(base + offset, base + offset + size);
         };
         if (target == ShaderTarget_UNKNOWN) {
-            for (size_t i = 0; i < blobRanges.size(); i++) materialize(i);
+            for (size_t i = 0; i < blobRanges.size(); i++) {
+                materialize(i);
+            }
         }
         else {
             for (const auto& ep : shader->m_targetEntryPoints) {

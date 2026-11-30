@@ -308,7 +308,9 @@ TEST_F(Test_SpriteMeshPool, SlotCountGrowsToPeakFlushesPerFrame) {
     pool.resetFrame();
 
     // フレーム 2: フラッシュ 4 回 -> プールは新しいピークまで成長する
-    for (int i = 0; i < 4; ++i) pool.acquireSlot();
+    for (int i = 0; i < 4; ++i) {
+        pool.acquireSlot();
+    }
     EXPECT_EQ(pool.slotCount(), 4u);
 
     // フレーム 3: フラッシュ 1 回 -> プールはピーク時のスロットを保持する

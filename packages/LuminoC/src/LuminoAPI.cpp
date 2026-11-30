@@ -360,14 +360,20 @@ LNResult LNWindow_Create(
     (void)title;
     (void)width;
     (void)height;
-    if (outHandle) *outHandle = LN_NULL_HANDLE;
+    if (outHandle) {
+        *outHandle = LN_NULL_HANDLE;
+    }
     return LN_ERROR_UNKNOWN;
 #else
-    if (!outHandle) return LN_ERROR_INVALID_ARGUMENT;
+    if (!outHandle) {
+        return LN_ERROR_INVALID_ARGUMENT;
+    }
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     ln::platform::WindowDesc winDesc;
     winDesc.title = title ? title : "Lumino";
@@ -378,7 +384,9 @@ LNResult LNWindow_Create(
     auto windowResult = ln::platform::PlatformWindow::create(ln::CoreInstance::instance()->graphicsModule(),
         winDesc,
         gfxDesc);
-    if (!windowResult) return LN_ERROR_UNKNOWN;
+    if (!windowResult) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     *outHandle = wrapObjectFromCreate(windowResult->get());
     return LN_OK;
@@ -395,7 +403,9 @@ LNResult LNWindow_CreateFromCanvas(
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     ln::platform::WindowDesc winDesc;
     winDesc.canvasSelector = canvasSelector;
@@ -405,7 +415,9 @@ LNResult LNWindow_CreateFromCanvas(
     ln::GraphicsContextDesc gfxDesc;
     auto windowResult = ln::platform::PlatformWindow::create(
         ln::CoreInstance::instance()->graphicsModule(), winDesc, gfxDesc);
-    if (!windowResult) return LN_ERROR_UNKNOWN;
+    if (!windowResult) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     *outHandle = wrapObjectFromCreate(windowResult->get());
     return LN_OK;
@@ -414,7 +426,9 @@ LNResult LNWindow_CreateFromCanvas(
     (void)canvasSelector;
     (void)width;
     (void)height;
-    if (outHandle) *outHandle = LN_NULL_HANDLE;
+    if (outHandle) {
+        *outHandle = LN_NULL_HANDLE;
+    }
     return LN_ERROR_UNKNOWN;
 #endif
 }
@@ -426,7 +440,9 @@ LNResult LNWindow_ProcessEvents(LNHandle handle, LNBool* outQuit) {
     LN_REQUIRE_RUNTIME();
 
     auto* obj = resolveObject<ln::platform::PlatformWindow>(handle);
-    if (!obj) return LN_ERROR_INVALID_HANDLE;
+    if (!obj) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     *outQuit = obj->processEvents() ? LN_FALSE : LN_TRUE;
     return LN_OK;
@@ -439,10 +455,14 @@ LNResult LNWindow_GetGraphicsContext(LNHandle window, LNHandle* outHandle) {
     LN_REQUIRE_RUNTIME();
 
     auto* obj = resolveObject<ln::platform::PlatformWindow>(window);
-    if (!obj) return LN_ERROR_INVALID_HANDLE;
+    if (!obj) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     ln::GraphicsContext* ctx = obj->graphicsContext();
-    if (!ctx) return LN_ERROR_UNKNOWN;
+    if (!ctx) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     *outHandle = wrapObjectFromGet(ctx);
     return LN_OK;
@@ -478,7 +498,9 @@ LNResult LNGraphicsContext_BeginFrame(
     }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto frameResult = ctx->beginFrame(width, height);
     if (!frameResult) {
@@ -488,7 +510,9 @@ LNResult LNGraphicsContext_BeginFrame(
     }
 
     ctx->m_currentCmd = ctx->currentCommandBuffer();
-    if (!ctx->m_currentCmd) return LN_ERROR_UNKNOWN;
+    if (!ctx->m_currentCmd) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     auto* renderer = ctx->renderer();
     renderer->beginFrame();
@@ -522,10 +546,14 @@ LNResult LNGraphicsContext_RequestCaptureBackbuffer(LNHandle graphicsContext) {
     return LN_ERROR_NOT_SUPPORTED;
 #else
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     ctx->requestCaptureBackbuffer();
     return LN_OK;
@@ -548,13 +576,19 @@ LNResult LNGraphicsContext_CaptureBackbuffer(
     return LN_ERROR_NOT_SUPPORTED;
 #else
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto result = ctx->captureBackbuffer();
-    if (!result) return LN_ERROR_UNKNOWN;
+    if (!result) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     const auto& pixels = ctx->captureBuffer();
     *outData = pixels.data();
@@ -570,9 +604,13 @@ LNResult LNGraphicsContext_WaitIdle(LNHandle graphicsContext) {
     (void)graphicsContext;
     return LN_ERROR_NOT_SUPPORTED;
 #else
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
     ctx->waitIdle();
     return LN_OK;
 #endif // __EMSCRIPTEN__
@@ -739,13 +777,19 @@ LNResult LNTexture2D_LoadFromFile(
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto texResult = ln::TextureLoader::loadFromFile(ctx->device(), filePath);
-    if (!texResult) return LN_ERROR_UNKNOWN;
+    if (!texResult) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     auto rhiTexture = std::move(*texResult);
     // TODO: rhi::Texture にアクセサがあれば実際の幅/高さを取り出す
@@ -765,14 +809,20 @@ LNResult LNTexture2D_LoadFromMemory(
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto texResult = ln::TextureLoader::loadFromMemory(
         ctx->device(), static_cast<const uint8_t*>(data), static_cast<size_t>(size));
-    if (!texResult) return LN_ERROR_UNKNOWN;
+    if (!texResult) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     auto rhiTexture = std::move(*texResult);
     auto texture = ln::Ref<ln::Texture>::adopt(
@@ -792,10 +842,14 @@ LNResult LNTexture2D_CreateFromPixels(
     if (!outHandle || !pixelData || dataSizeBytes == 0) return LN_ERROR_INVALID_ARGUMENT;
     if (width == 0 || height == 0) return LN_ERROR_INVALID_ARGUMENT;
     *outHandle = LN_NULL_HANDLE;
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     ln::rhi::TextureDesc texDesc;
     texDesc.width = width;
@@ -805,7 +859,9 @@ LNResult LNTexture2D_CreateFromPixels(
     texDesc.initialData = pixelData;
 
     auto texResult = ctx->device()->createTexture(texDesc);
-    if (!texResult) return LN_ERROR_UNKNOWN;
+    if (!texResult) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     auto rhiTexture = std::move(*texResult);
     auto texture = ln::Ref<ln::Texture>::adopt(
@@ -836,7 +892,9 @@ LNResult LNTexture2D_WritePixels(
     }
 
     auto result = tex->writePixels(ctx->device(), x, y, width, height, pixelData, dataSizeBytes);
-    if (!result) return toLNResult(result.error());
+    if (!result) {
+        return toLNResult(result.error());
+    }
     return LN_OK;
 }
 
@@ -852,8 +910,9 @@ LNResult LNImage_DecodeFromMemory(
     const void** outPixels,
     uint32_t* outPixelsSize) {
     if (!data || size == 0) return LN_ERROR_INVALID_ARGUMENT;
-    if (!outWidth || !outHeight || !outPixels || !outPixelsSize)
+    if (!outWidth || !outHeight || !outPixels || !outPixelsSize) {
         return LN_ERROR_INVALID_ARGUMENT;
+    }
 
     int w = 0, h = 0, channels = 0;
     // RGBA8 に変換してデコード
@@ -861,7 +920,9 @@ LNResult LNImage_DecodeFromMemory(
         static_cast<const stbi_uc*>(data),
         static_cast<int>(size),
         &w, &h, &channels, 4);
-    if (!pixels) return LN_ERROR_UNKNOWN;
+    if (!pixels) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     *outWidth = static_cast<uint32_t>(w);
     *outHeight = static_cast<uint32_t>(h);
@@ -885,13 +946,19 @@ LNResult LNShader_CreateFromCompiledShader(LNHandle graphicsContext, const void*
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto result = ln::Shader::createFromCompiledShader(ctx, data, static_cast<size_t>(size));
-    if (!result) return toLNResult(result.error());
+    if (!result) {
+        return toLNResult(result.error());
+    }
     *outHandle = wrapObjectFromCreate(result->get());
     return LN_OK;
 }
@@ -901,16 +968,22 @@ LNResult LNShader_CreateFromShaderSourceFile(LNHandle graphicsContext, const cha
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto result = ln::Shader::createFromShaderSourceFile(
         ctx,
         shaderFilePath,
         searchPathOrNull ? searchPathOrNull : "");
-    if (!result) return toLNResult(result.error());
+    if (!result) {
+        return toLNResult(result.error());
+    }
     *outHandle = wrapObjectFromCreate(result->get());
     return LN_OK;
 }
@@ -924,10 +997,14 @@ LNResult LNMaterial_CreateFromBuiltinShader(LNHandle graphicsContext, LNBuiltinS
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     ln::Result<ln::Ref<ln::Material>> matResult;
     switch (shader) {
@@ -943,7 +1020,9 @@ LNResult LNMaterial_CreateFromBuiltinShader(LNHandle graphicsContext, LNBuiltinS
     default:
         return LN_ERROR_INVALID_ARGUMENT;
     }
-    if (!matResult) return LN_ERROR_UNKNOWN;
+    if (!matResult) {
+        return LN_ERROR_UNKNOWN;
+    }
     *outHandle = wrapObjectFromCreate(matResult->get());
     return LN_OK;
 }
@@ -953,13 +1032,19 @@ LNResult LNMaterial_CreateFromShader(LNHandle shader, LNHandle* outHandle) {
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* module = ln::CoreInstance::instance()->graphicsModule();
-    if (!module) return LN_RUNTIME_UNINITIALIZED;
+    if (!module) {
+        return LN_RUNTIME_UNINITIALIZED;
+    }
 
     auto* sh = resolveObject<ln::Shader>(shader);
-    if (!sh) return LN_ERROR_INVALID_HANDLE;
+    if (!sh) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
     // stale な Shader は旧デバイスのシェーダモジュールを参照しているため、Material を作らせない
     if (isStaleResource(sh)) {
         warnStaleResourceSkipped("shader");
@@ -967,7 +1052,9 @@ LNResult LNMaterial_CreateFromShader(LNHandle shader, LNHandle* outHandle) {
     }
 
     auto matResult = ln::MaterialFactory::createFromShader(module, sh);
-    if (!matResult) return toLNResult(matResult.error());
+    if (!matResult) {
+        return toLNResult(matResult.error());
+    }
     *outHandle = wrapObjectFromCreate(matResult->get());
     return LN_OK;
 }
@@ -977,13 +1064,19 @@ LNResult LNMaterial_CreateFromCompiledShader(LNHandle graphicsContext, const voi
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto matResult = ln::MaterialFactory::createFromCompiledShader(ctx, data, static_cast<size_t>(size));
-    if (!matResult) return LN_ERROR_UNKNOWN;
+    if (!matResult) {
+        return LN_ERROR_UNKNOWN;
+    }
     *outHandle = wrapObjectFromCreate(matResult->get());
     return LN_OK;
 }
@@ -993,16 +1086,22 @@ LNResult LNMaterial_CreateFromShaderSourceFile(LNHandle graphicsContext, const c
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto matResult = ln::MaterialFactory::createFromShaderSourceFile(
         ctx,
         shaderFilePath,
         searchPathOrNull ? searchPathOrNull : "");
-    if (!matResult) return LN_ERROR_UNKNOWN;
+    if (!matResult) {
+        return LN_ERROR_UNKNOWN;
+    }
     *outHandle = wrapObjectFromCreate(matResult->get());
     return LN_OK;
 }
@@ -1032,7 +1131,9 @@ LNResult LNMaterial_SetMainTexture(LNHandle material, LNHandle texture) {
     }
 
     auto* tex = resolveObject<ln::Texture>(texture);
-    if (!tex) return LN_ERROR_INVALID_HANDLE;
+    if (!tex) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
     if (isStaleResource(tex)) {
         warnStaleResourceSkipped("texture");
         return LN_OK;
@@ -1113,7 +1214,9 @@ LNResult LNMaterial_SetNamedSamplerState(
         warnStaleResourceSkipped("material");
         return LN_OK;
     }
-    if (!name) return LN_ERROR_INVALID_ARGUMENT;
+    if (!name) {
+        return LN_ERROR_INVALID_ARGUMENT;
+    }
 
     mat->setNamedSamplerState(name, toSamplerState(filterMode, addressMode));
     return LN_OK;
@@ -1187,10 +1290,14 @@ LNResult LNMaterial_SetNamedTexture(LNHandle material, const char* name, LNHandl
         warnStaleResourceSkipped("material");
         return LN_OK;
     }
-    if (!name) return LN_ERROR_INVALID_ARGUMENT;
+    if (!name) {
+        return LN_ERROR_INVALID_ARGUMENT;
+    }
 
     auto* tex = resolveObject<ln::Texture>(texture);
-    if (!tex) return LN_ERROR_INVALID_HANDLE;
+    if (!tex) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
     if (isStaleResource(tex)) {
         warnStaleResourceSkipped("texture");
         return LN_OK;
@@ -1232,14 +1339,20 @@ LNResult LNMesh_CreateWithTopology(
     if (topology < LN_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST || topology > LN_PRIMITIVE_TOPOLOGY_POINT_LIST) {
         return LN_ERROR_INVALID_ARGUMENT;
     }
-    if (vertexCount == 0 || indexCount == 0 || submeshCount == 0) return LN_ERROR_INVALID_ARGUMENT;
+    if (vertexCount == 0 || indexCount == 0 || submeshCount == 0) {
+        return LN_ERROR_INVALID_ARGUMENT;
+    }
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     // 頂点変換
     std::vector<ln::Vertex> verts(vertexCount);
@@ -1266,7 +1379,9 @@ LNResult LNMesh_CreateWithTopology(
 
     auto meshResult = ln::Mesh::create(
         ctx->device(), verts, idx, subs, static_cast<ln::rhi::PrimitiveTopology>(topology));
-    if (!meshResult) return LN_ERROR_UNKNOWN;
+    if (!meshResult) {
+        return LN_ERROR_UNKNOWN;
+    }
     *outHandle = wrapObjectFromCreate(meshResult->get());
     return LN_OK;
 }
@@ -1281,13 +1396,19 @@ LNResult LNMesh_CreateDynamic(
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto meshResult = ln::Mesh::createDynamic(ctx->device(), maxVertexCount, maxIndexCount);
-    if (!meshResult) return LN_ERROR_UNKNOWN;
+    if (!meshResult) {
+        return LN_ERROR_UNKNOWN;
+    }
     *outHandle = wrapObjectFromCreate(meshResult->get());
     return LN_OK;
 }
@@ -1322,7 +1443,9 @@ LNResult LNMesh_UpdateVertices(
     }
 
     auto result = mesh->updateVertices(firstVertex, verts.data(), count);
-    if (!result) return LN_ERROR_UNKNOWN;
+    if (!result) {
+        return LN_ERROR_UNKNOWN;
+    }
     return LN_OK;
 }
 
@@ -1344,7 +1467,9 @@ LNResult LNMesh_UpdateIndices(
     }
 
     auto result = mesh->updateIndices(firstIndex, indices, count);
-    if (!result) return LN_ERROR_UNKNOWN;
+    if (!result) {
+        return LN_ERROR_UNKNOWN;
+    }
     return LN_OK;
 }
 
@@ -1384,14 +1509,18 @@ LNResult LNMesh_SetMaterial(LNHandle meshHandle, uint32_t materialIndex, LNHandl
     }
 
     auto* mat = resolveObject<ln::Material>(materialHandle);
-    if (!mat) return LN_ERROR_INVALID_HANDLE;
+    if (!mat) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
     if (isStaleResource(mat)) {
         warnStaleResourceSkipped("material");
         return LN_OK;
     }
 
     auto& materials = mesh->materials();
-    if (materialIndex >= materials.size()) return LN_ERROR_INVALID_ARGUMENT;
+    if (materialIndex >= materials.size()) {
+        return LN_ERROR_INVALID_ARGUMENT;
+    }
 
     // materials() は Ref<Material> を保持するため addRef する
     mat->addRef();
@@ -1533,7 +1662,9 @@ LNResult LNRenderer_BeginRenderPass(
                     return LN_ERROR_INVALID_HANDLE;
                 }
                 colorAttach.view = tex->rhiTextureView();
-                if (i == 0) firstRTTexture = tex;
+                if (i == 0) {
+                    firstRTTexture = tex;
+                }
             } else {
                 colorAttach.view = fb->colorTexture->rhiTextureView();
             }
@@ -1635,7 +1766,9 @@ LNResult LNRenderer_DrawMeshImmediate(
     }
 
     auto result = ren->drawMeshImmediate(mesh, toLnTransform(transform));
-    if (!result) return LN_ERROR_UNKNOWN;
+    if (!result) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     return LN_OK;
 }
@@ -1656,14 +1789,18 @@ LNResult LNRenderer_DrawMeshImmediateWithMaterial(
     }
 
     auto* mat = resolveObject<ln::Material>(materialHandle);
-    if (!mat) return LN_ERROR_INVALID_HANDLE;
+    if (!mat) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
     if (isStaleResource(mat)) {
         warnStaleResourceSkipped("material");
         return LN_OK;
     }
 
     auto result = ren->drawMeshImmediate(mesh, toLnTransform(transform), mat);
-    if (!result) return LN_ERROR_UNKNOWN;
+    if (!result) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     return LN_OK;
 }
@@ -1683,7 +1820,9 @@ LNResult LNRenderer_DrawScreenRect(LNHandle renderer, LNHandle materialHandle) {
     }
 
     auto result = ren->drawScreenRect(mat);
-    if (!result) return LN_ERROR_UNKNOWN;
+    if (!result) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     return LN_OK;
 }
@@ -1738,7 +1877,9 @@ LNResult LNRenderer_PushStencilMask(
     }
 
     auto* mat = resolveObject<ln::Material>(materialHandle);
-    if (!mat) return LN_ERROR_INVALID_HANDLE;
+    if (!mat) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
     if (isStaleResource(mat)) {
         warnStaleResourceSkipped("material");
         return LN_OK;
@@ -1752,7 +1893,9 @@ LNResult LNRenderer_PushStencilMask(
     }
 
     auto result = ren->pushStencilMask(mesh, xform, mat);
-    if (!result) return LN_ERROR_UNKNOWN;
+    if (!result) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     return LN_OK;
 }
@@ -1820,7 +1963,9 @@ LNResult LNRenderer_DrawParticles(
     }
 
     auto* pw = resolveTyped<ln::ParticleWorld>(world);
-    if (!pw) return LN_ERROR_INVALID_HANDLE;
+    if (!pw) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     ren->drawParticles(mat, zIndex, pw, instance, rendererIndex, toLnMatrix(transform));
     return LN_OK;
@@ -1916,13 +2061,19 @@ LNResult LNTexture2D_CreateRenderTarget(
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto rtResult = ln::Texture::createRenderTarget(ctx->device(), width, height, ctx->colorFormat());
-    if (!rtResult) return LN_ERROR_UNKNOWN;
+    if (!rtResult) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     *outHandle = wrapObjectFromCreate(rtResult->get());
     return LN_OK;
@@ -1943,14 +2094,20 @@ LNResult LNTexture2D_CreateRenderTargetEx(
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto rtResult = ln::Texture::createRenderTarget(
         ctx->device(), width, height, static_cast<ln::rhi::TextureFormat>(format));
-    if (!rtResult) return LN_ERROR_UNKNOWN;
+    if (!rtResult) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     *outHandle = wrapObjectFromCreate(rtResult->get());
     return LN_OK;
@@ -1970,13 +2127,19 @@ LNResult LNTexture2D_CreateDepthStencil(
     *outHandle = LN_NULL_HANDLE;
 
     LN_REQUIRE_RUNTIME();
-    if (isDeviceLostNow()) return LN_ERROR_DEVICE_LOST;
+    if (isDeviceLostNow()) {
+        return LN_ERROR_DEVICE_LOST;
+    }
 
     auto* ctx = resolveObject<ln::GraphicsContext>(graphicsContext);
-    if (!ctx) return LN_ERROR_INVALID_HANDLE;
+    if (!ctx) {
+        return LN_ERROR_INVALID_HANDLE;
+    }
 
     auto dsResult = ln::Texture::createDepthStencil(ctx->device(), width, height);
-    if (!dsResult) return LN_ERROR_UNKNOWN;
+    if (!dsResult) {
+        return LN_ERROR_UNKNOWN;
+    }
 
     *outHandle = wrapObjectFromCreate(dsResult->get());
     return LN_OK;

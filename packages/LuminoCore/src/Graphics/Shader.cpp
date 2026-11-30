@@ -72,7 +72,9 @@ Result<Ref<Shader>> Shader::createFromShaderSourceFile(
     namespace fs = std::filesystem;
 
     auto compilerResult = ShaderCompiler2::create();
-    if (!compilerResult) return LN_FORWARD_ERROR(compilerResult);
+    if (!compilerResult) {
+        return LN_FORWARD_ERROR(compilerResult);
+    }
     auto& compiler = *compilerResult;
 
     if (!searchPath.empty()) {

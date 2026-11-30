@@ -25,7 +25,9 @@ afterEach(() => {
 /** どの console メソッドが何回呼ばれたかをまとめて取り出します。 */
 function callCounts(): Record<ConsoleMethod, number> {
     const counts = {} as Record<ConsoleMethod, number>;
-    for (const m of CONSOLE_METHODS) counts[m] = spies[m].mock.calls.length;
+    for (const m of CONSOLE_METHODS) {
+        counts[m] = spies[m].mock.calls.length;
+    }
     return counts;
 }
 

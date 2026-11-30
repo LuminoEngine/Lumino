@@ -32,7 +32,9 @@ describe("Material.setMatrix", () => {
 
     it("m の 16 要素をそのままの順で渡し、呼び出し時の値を保持する", () => {
         const a = new Matrix4x4();
-        for (let i = 0; i < 16; i++) a.m[i] = i + 1;
+        for (let i = 0; i < 16; i++) {
+            a.m[i] = i + 1;
+        }
         const expected = Array.from(a.m);
 
         const material = Material.createUnlit();

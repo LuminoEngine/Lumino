@@ -29,7 +29,9 @@ struct Commands {
         bytes.push_back(len & 0xFF);
         bytes.push_back(len >> 8);
         for (uint32_t w : words) {
-            for (int i = 0; i < 4; ++i) bytes.push_back((w >> (i * 8)) & 0xFF);
+            for (int i = 0; i < 4; ++i) {
+                bytes.push_back((w >> (i * 8)) & 0xFF);
+            }
         }
         return *this;
     }
@@ -73,7 +75,9 @@ Ref<ParticleWorld> makeWorld(ParticleEffectDesc* desc, uint32_t maxParticles = 1
 }
 
 void run(ParticleWorld* world, float seconds, float dt = 1.0f / 60.0f) {
-    for (float t = 0; t < seconds - 1e-6f; t += dt) world->update(dt);
+    for (float t = 0; t < seconds - 1e-6f; t += dt) {
+        world->update(dt);
+    }
 }
 
 const LNParticleInstanceState& stateOf(ParticleWorld* world, uint32_t inst) {
@@ -159,7 +163,9 @@ TEST(Test_ParticleWorld, FillKeepsEffectiveCapacity) {
         world->update(1.0f / 60.0f);
         const uint32_t n = world->particleCount(kInst);
         EXPECT_LE(n, 60u);
-        if (n == 60u) ++full;
+        if (n == 60u) {
+            ++full;
+        }
     }
     EXPECT_GE(full, 110u);
 }
@@ -280,7 +286,9 @@ TEST(Test_ParticleWorld, BurstIntervalStaysInRange) {
     for (int i = 0; i < 60 * 60; ++i) {
         world->update(dt);
         const uint32_t n = world->particleCount(kInst);
-        if (n > prev) times.push_back(static_cast<float>(i) * dt);
+        if (n > prev) {
+            times.push_back(static_cast<float>(i) * dt);
+        }
         prev = n;
     }
     ASSERT_GE(times.size(), 10u);
@@ -289,7 +297,9 @@ TEST(Test_ParticleWorld, BurstIntervalStaysInRange) {
         const float interval = times[i] - times[i - 1];
         EXPECT_GE(interval, 1.7f - 2 * dt);
         EXPECT_LE(interval, 4.0f + 2 * dt);
-        if (std::abs(interval - (times[1] - times[0])) > 0.1f) varied = true;
+        if (std::abs(interval - (times[1] - times[0])) > 0.1f) {
+            varied = true;
+        }
     }
     // 間隔は毎回引き直す
     EXPECT_TRUE(varied);
@@ -506,7 +516,9 @@ TEST(Test_ParticleEffectDesc, LoadsFixtureFromLuminojs) {
     Commands cmd;
     cmd.camera(0, -720, 1280, 720).spawn(kInst, 42);
     EXPECT_TRUE(world->submit(cmd.bytes.data(), cmd.bytes.size()).has_value());
-    for (int i = 0; i < 120; ++i) world->update(1.0f / 60.0f);
+    for (int i = 0; i < 120; ++i) {
+        world->update(1.0f / 60.0f);
+    }
     EXPECT_GT(world->particleCount(kInst), 0u);
     EXPECT_EQ(world->stateHash(kInst), 0xbb31d46au);
 }

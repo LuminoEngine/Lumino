@@ -69,9 +69,13 @@ VoidResult WebGL2RenderPipeline::init(const RenderPipelineDesc& desc) {
     // ESSL 300 のエントリポイントは main 固定
     // SPIRV-Cross がエントリポイントごとに別ソースを出力するため、desc.vertexEntry / fragmentEntry は参照しない
     auto vsResult = static_cast<WebGL2ShaderModule*>(desc.vertexShader)->getOrCompile(GL_VERTEX_SHADER);
-    if (!vsResult) return LN_FORWARD_ERROR(vsResult);
+    if (!vsResult) {
+        return LN_FORWARD_ERROR(vsResult);
+    }
     auto fsResult = static_cast<WebGL2ShaderModule*>(desc.fragmentShader)->getOrCompile(GL_FRAGMENT_SHADER);
-    if (!fsResult) return LN_FORWARD_ERROR(fsResult);
+    if (!fsResult) {
+        return LN_FORWARD_ERROR(fsResult);
+    }
 
     m_program = glCreateProgram();
     if (!m_program) {
@@ -216,7 +220,9 @@ void WebGL2RenderPipeline::applyStencilReference(uint32_t reference) const {
 
 void WebGL2RenderPipeline::finalize() {
     if (m_program) {
-        if (m_device && m_device->isContextCurrent()) glDeleteProgram(m_program);
+        if (m_device && m_device->isContextCurrent()) {
+            glDeleteProgram(m_program);
+        }
         m_program = 0;
     }
     RenderPipeline::finalize();

@@ -74,7 +74,9 @@ Result<void> ForwardRenderer::renderFrame(
     for (size_t i = 0; i < objectCount; ++i) {
         const RenderObject& obj = objects[i];
         auto result = m_renderer->drawMeshImmediate(obj.mesh.get(), obj.transform);
-        if (!result) return result;
+        if (!result) {
+            return result;
+        }
     }
 
     m_renderer->endRenderPass();

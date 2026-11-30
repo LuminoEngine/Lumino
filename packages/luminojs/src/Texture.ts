@@ -101,7 +101,9 @@ export class Texture extends LuminoObject implements ResidentResource {
                 outW: number, outH: number, outPix: number, outPixSize: number,
             ) => number)(inPtr, data.byteLength,
                 outPtr, outPtr + 4, outPtr + 8, outPtr + 12);
-            if (rc !== Result.OK) throw new Error(`LNImage_DecodeFromMemory failed: ${rc}`);
+            if (rc !== Result.OK) {
+                throw new Error(`LNImage_DecodeFromMemory failed: ${rc}`);
+            }
 
             const view = new Uint32Array(m.HEAPU32.buffer, outPtr, 4);
             const width = view[0];
@@ -189,7 +191,9 @@ export class Texture extends LuminoObject implements ResidentResource {
         }
 
         // まだ GPU 側が無い場合は、次の ensure で保持データから作られるので範囲を記録しなくてよい
-        if (this._handle === 0) return;
+        if (this._handle === 0) {
+            return;
+        }
         const r = this._pendingRegion;
         this._pendingRegion = r
             ? {
@@ -216,7 +220,9 @@ export class Texture extends LuminoObject implements ResidentResource {
     ensure(ctx: GraphicsContext): void {
         if (!this._isResidencyTarget) return;
         if (this._handle !== 0 && !this._dirty) {
-            if (this._pendingRegion) this._uploadPendingRegion(ctx);
+            if (this._pendingRegion) {
+                this._uploadPendingRegion(ctx);
+            }
             this._lastUsedFrame = ctx.currentFrame;
             return;
         }
@@ -256,7 +262,9 @@ export class Texture extends LuminoObject implements ResidentResource {
         const src = this._source;
         const r = this._pendingRegion!;
         this._pendingRegion = null;
-        if (src.kind !== "pixels") return;
+        if (src.kind !== "pixels") {
+            return;
+        }
 
         const bpp = bytesPerPixel(src.format);
         const stride = src.width * bpp;

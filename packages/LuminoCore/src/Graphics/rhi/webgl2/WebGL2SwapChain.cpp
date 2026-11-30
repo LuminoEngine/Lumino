@@ -189,7 +189,9 @@ VoidResult WebGL2SwapChain::resize(uint32_t width, uint32_t height) {
         return LN_MAKE_SUCCESS();
     }
     auto r = recreateBackbuffer(width, height);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     LN_LOG_INFO("[WebGL2] SwapChain resized to %ux%u", width, height);
     return LN_MAKE_SUCCESS();
 }
@@ -199,7 +201,9 @@ void WebGL2SwapChain::finalize() {
     m_colorView = nullptr;
     m_colorTexture = nullptr;
     if (m_presentFbo) {
-        if (m_device && m_device->isContextCurrent()) glDeleteFramebuffers(1, &m_presentFbo);
+        if (m_device && m_device->isContextCurrent()) {
+            glDeleteFramebuffers(1, &m_presentFbo);
+        }
         m_presentFbo = 0;
     }
     finalizeSurface();

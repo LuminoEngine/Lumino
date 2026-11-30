@@ -59,21 +59,27 @@ export class ParticleCommandWriter {
     /** 中身が u32 だけのコマンドを書き込みます。 */
     u32s(op: number, ...values: number[]): void {
         this._begin(op, values.length);
-        for (const v of values) this._u32(v);
+        for (const v of values) {
+            this._u32(v);
+        }
     }
 
     /** instance の後ろに f32 が続くコマンドを書き込みます。 */
     instanceF32s(op: number, instance: number, ...values: number[]): void {
         this._begin(op, 1 + values.length);
         this._u32(instance);
-        for (const v of values) this._f32(v);
+        for (const v of values) {
+            this._f32(v);
+        }
     }
 
     setParam(instance: number, slot: number, value: [number, number, number, number]): void {
         this._begin(ParticleCommand.SetParam, 6);
         this._u32(instance);
         this._u32(slot);
-        for (const v of value) this._f32(v);
+        for (const v of value) {
+            this._f32(v);
+        }
     }
 
     setCameraRect(x: number, y: number, width: number, height: number): void {
@@ -88,7 +94,9 @@ export class ParticleCommandWriter {
         const size = 4 + words * 4;
         if (this._pos + size > this._buf.byteLength) {
             let cap = this._buf.byteLength * 2;
-            while (cap < this._pos + size) cap *= 2;
+            while (cap < this._pos + size) {
+                cap *= 2;
+            }
             const next = new ArrayBuffer(cap);
             new Uint8Array(next).set(new Uint8Array(this._buf, 0, this._pos));
             this._buf = next;
@@ -124,7 +132,9 @@ export class ParticleHandleAllocator {
 
     constructor(readonly capacity: number) {
         this._generations = new Uint16Array(capacity);
-        for (let i = capacity - 1; i >= 0; i--) this._free.push(i);
+        for (let i = capacity - 1; i >= 0; i--) {
+            this._free.push(i);
+        }
     }
 
     /** ハンドルを採番します。(空きが無ければ 0) */
@@ -132,7 +142,9 @@ export class ParticleHandleAllocator {
         const index = this._free.pop();
         if (index === undefined) return 0;
         let gen = (this._generations[index] + 1) & 0xffff;
-        if (gen === 0) gen = 1;
+        if (gen === 0) {
+            gen = 1;
+        }
         this._generations[index] = gen;
         return ((gen << 16) | index) >>> 0;
     }
@@ -257,9 +269,13 @@ export class ParticleInstance {
             return;
         }
         let v: number[];
-        if (typeof value === "number") v = [value];
-        else if (typeof value === "string") v = parseParticleColor(value) ?? [1, 1, 1, 1];
-        else v = [...value];
+        if (typeof value === "number") {
+            v = [value];
+        } else if (typeof value === "string") {
+            v = parseParticleColor(value) ?? [1, 1, 1, 1];
+        } else {
+            v = [...value];
+        }
         this._cmd.setParam(this.handle, p.slot, [v[0] ?? 0, v[1] ?? 0, v[2] ?? 0, v[3] ?? 0]);
     }
 
@@ -412,7 +428,9 @@ export class ParticleWorld extends LuminoObject {
         if (size === 0) return;
         const m = Runtime.module;
         if (size > this._wasmCommandCapacity) {
-            if (this._wasmCommandPtr) m._free(this._wasmCommandPtr);
+            if (this._wasmCommandPtr) {
+                m._free(this._wasmCommandPtr);
+            }
             this._wasmCommandCapacity = Math.max(1024, size * 2);
             this._wasmCommandPtr = m._malloc(this._wasmCommandCapacity);
         }
@@ -441,7 +459,9 @@ export class ParticleWorld extends LuminoObject {
     }
 
     override dispose(): void {
-        for (const inst of this._live.values()) inst._markDestroyed();
+        for (const inst of this._live.values()) {
+            inst._markDestroyed();
+        }
         this._live.clear();
         if (this._wasmCommandPtr) {
             Runtime.module._free(this._wasmCommandPtr);
@@ -461,7 +481,9 @@ export class ParticleWorld extends LuminoObject {
         const heap = Runtime.module.HEAPU32;
         const base = this._instancesPtr >> 2;
         for (const inst of this._live.values()) {
-            if (inst._sync(heap, base + (inst.handle & 0xffff) * 3)) this._release(inst);
+            if (inst._sync(heap, base + (inst.handle & 0xffff) * 3)) {
+                this._release(inst);
+            }
         }
     }
 }

@@ -10,12 +10,24 @@ VoidResult WebGPUBuffer::init(WebGPUDevice* device, const BufferDesc& desc) {
     m_size = desc.size;
 
     WGPUBufferUsage usage = WGPUBufferUsage_None;
-    if (desc.usage & BufferUsage::Vertex)  usage |= WGPUBufferUsage_Vertex;
-    if (desc.usage & BufferUsage::Index)   usage |= WGPUBufferUsage_Index;
-    if (desc.usage & BufferUsage::Uniform) usage |= WGPUBufferUsage_Uniform;
-    if (desc.usage & BufferUsage::Storage) usage |= WGPUBufferUsage_Storage;
-    if (desc.usage & BufferUsage::CopySrc) usage |= WGPUBufferUsage_CopySrc;
-    if (desc.usage & BufferUsage::CopyDst) usage |= WGPUBufferUsage_CopyDst;
+    if (desc.usage & BufferUsage::Vertex) {
+        usage |= WGPUBufferUsage_Vertex;
+    }
+    if (desc.usage & BufferUsage::Index) {
+        usage |= WGPUBufferUsage_Index;
+    }
+    if (desc.usage & BufferUsage::Uniform) {
+        usage |= WGPUBufferUsage_Uniform;
+    }
+    if (desc.usage & BufferUsage::Storage) {
+        usage |= WGPUBufferUsage_Storage;
+    }
+    if (desc.usage & BufferUsage::CopySrc) {
+        usage |= WGPUBufferUsage_CopySrc;
+    }
+    if (desc.usage & BufferUsage::CopyDst) {
+        usage |= WGPUBufferUsage_CopyDst;
+    }
     // wgpuQueueWriteBuffer でアップロードできるよう、常に CopyDst を許可する
     usage |= WGPUBufferUsage_CopyDst;
 

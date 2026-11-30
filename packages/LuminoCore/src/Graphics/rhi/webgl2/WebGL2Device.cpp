@@ -45,7 +45,9 @@ VoidResult WebGL2Buffer::init(WebGL2Device* device, const BufferDesc& desc) {
 
 void WebGL2Buffer::finalize() {
     if (m_buffer) {
-        if (m_device && m_device->isContextCurrent()) glDeleteBuffers(1, &m_buffer);
+        if (m_device && m_device->isContextCurrent()) {
+            glDeleteBuffers(1, &m_buffer);
+        }
         m_buffer = 0;
     }
     Buffer::finalize();
@@ -91,7 +93,9 @@ VoidResult WebGL2Texture::init(WebGL2Device* device, const TextureDesc& desc) {
 
 void WebGL2Texture::finalize() {
     if (m_texture) {
-        if (m_device && m_device->isContextCurrent()) glDeleteTextures(1, &m_texture);
+        if (m_device && m_device->isContextCurrent()) {
+            glDeleteTextures(1, &m_texture);
+        }
         m_texture = 0;
     }
     Texture::finalize();
@@ -128,7 +132,9 @@ VoidResult WebGL2Sampler::init(WebGL2Device* /*device*/, const SamplerDesc& desc
 
 void WebGL2Sampler::finalize() {
     if (m_sampler) {
-        if (m_device && m_device->isContextCurrent()) glDeleteSamplers(1, &m_sampler);
+        if (m_device && m_device->isContextCurrent()) {
+            glDeleteSamplers(1, &m_sampler);
+        }
         m_sampler = 0;
     }
     Sampler::finalize();
@@ -181,11 +187,15 @@ Result<GLuint> WebGL2ShaderModule::getOrCompile(GLenum stage) {
 void WebGL2ShaderModule::finalize() {
     const bool current = m_device && m_device->isContextCurrent();
     if (m_vertexShader) {
-        if (current) glDeleteShader(m_vertexShader);
+        if (current) {
+            glDeleteShader(m_vertexShader);
+        }
         m_vertexShader = 0;
     }
     if (m_fragmentShader) {
-        if (current) glDeleteShader(m_fragmentShader);
+        if (current) {
+            glDeleteShader(m_fragmentShader);
+        }
         m_fragmentShader = 0;
     }
     ShaderModule::finalize();
@@ -345,21 +355,27 @@ VoidResult WebGL2Device::init(const DeviceDesc& desc) {
 Result<Ref<SwapChain>> WebGL2Device::createSwapChain(const SwapChainDesc& desc) {
     auto sc = Ref<WebGL2SwapChain>::adopt(new WebGL2SwapChain());
     auto r = sc->init(this, desc);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     return Ref<SwapChain>(sc);
 }
 
 Result<Ref<Buffer>> WebGL2Device::createBuffer(const BufferDesc& desc) {
     auto buf = Ref<WebGL2Buffer>::adopt(new WebGL2Buffer());
     auto r = buf->init(this, desc);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     return Ref<Buffer>(buf);
 }
 
 Result<Ref<Texture>> WebGL2Device::createTexture(const TextureDesc& desc) {
     auto tex = Ref<WebGL2Texture>::adopt(new WebGL2Texture());
     auto r = tex->init(this, desc);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     return Ref<Texture>(tex);
 }
 
@@ -375,14 +391,18 @@ Result<Ref<TextureView>> WebGL2Device::createTextureView(Texture* texture) {
 Result<Ref<Sampler>> WebGL2Device::createSampler(const SamplerDesc& desc) {
     auto s = Ref<WebGL2Sampler>::adopt(new WebGL2Sampler());
     auto r = s->init(this, desc);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     return Ref<Sampler>(s);
 }
 
 Result<Ref<ShaderModule>> WebGL2Device::createShaderModule(const ShaderModuleDesc& desc) {
     auto sm = Ref<WebGL2ShaderModule>::adopt(new WebGL2ShaderModule());
     auto r = sm->init(this, desc);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     return Ref<ShaderModule>(sm);
 }
 
@@ -395,7 +415,9 @@ Result<Ref<PipelineLayout>> WebGL2Device::createPipelineLayout(const PipelineLay
 Result<Ref<RenderPipeline>> WebGL2Device::createRenderPipeline(const RenderPipelineDesc& desc) {
     auto rp = Ref<WebGL2RenderPipeline>::adopt(new WebGL2RenderPipeline());
     auto r = rp->init(desc);
-    if (!r) return LN_FORWARD_ERROR(r);
+    if (!r) {
+        return LN_FORWARD_ERROR(r);
+    }
     return Ref<RenderPipeline>(rp);
 }
 
@@ -469,7 +491,9 @@ void WebGL2Device::waitIdle() {
 
 void WebGL2Device::finalize() {
     if (m_readbackFbo) {
-        if (isContextCurrent()) glDeleteFramebuffers(1, &m_readbackFbo);
+        if (isContextCurrent()) {
+            glDeleteFramebuffers(1, &m_readbackFbo);
+        }
         m_readbackFbo = 0;
     }
     finalizeContext();

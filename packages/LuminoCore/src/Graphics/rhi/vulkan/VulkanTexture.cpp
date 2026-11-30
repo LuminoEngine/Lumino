@@ -35,17 +35,21 @@ VoidResult VulkanTexture::init(
     imgInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
 
     auto usage = desc.usage;
-    if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::Sampled))
+    if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::Sampled)) {
         imgInfo.usage |= VK_IMAGE_USAGE_SAMPLED_BIT;
-    if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::RenderTarget))
+    }
+    if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::RenderTarget)) {
         imgInfo.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    }
     if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::DepthStencil)) {
         imgInfo.usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
     }
-    if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::CopyDst))
+    if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::CopyDst)) {
         imgInfo.usage |= VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-    if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::CopySrc))
+    }
+    if (static_cast<uint32_t>(usage) & static_cast<uint32_t>(TextureUsage::CopySrc)) {
         imgInfo.usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    }
 
     VkDevice vkDevice = m_device->vkDevice();
     if (vkCreateImage(vkDevice, &imgInfo, nullptr, &m_image) != VK_SUCCESS) {
@@ -127,8 +131,12 @@ void VulkanTexture::finalize() {
     VkImage img = m_image;
     VkDeviceMemory mem = m_memory;
     m_device->frameResources().queueDelete(m_device->currentFrameIndex(), [dev, img, mem]() {
-        if (img) vkDestroyImage(dev, img, nullptr);
-        if (mem) vkFreeMemory(dev, mem, nullptr);
+        if (img) {
+            vkDestroyImage(dev, img, nullptr);
+        }
+        if (mem) {
+            vkFreeMemory(dev, mem, nullptr);
+        }
     });
     Texture::finalize();
 }

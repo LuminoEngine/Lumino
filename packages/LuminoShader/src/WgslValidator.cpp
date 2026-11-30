@@ -39,12 +39,18 @@ struct WgslValidator::Impl {
             wgpuDeviceDestroy(device);
             wgpuDeviceRelease(device);
         }
-        if (adapter) wgpuAdapterRelease(adapter);
-        if (instance) wgpuInstanceRelease(instance);
+        if (adapter) {
+            wgpuAdapterRelease(adapter);
+        }
+        if (instance) {
+            wgpuInstanceRelease(instance);
+        }
     }
 
     void pump() {
-        if (instance) wgpuInstanceProcessEvents(instance);
+        if (instance) {
+            wgpuInstanceProcessEvents(instance);
+        }
     }
 };
 
@@ -58,7 +64,9 @@ bool WgslValidator::available() {
 Result<std::unique_ptr<WgslValidator>> WgslValidator::create() {
     std::unique_ptr<WgslValidator> ref(new WgslValidator());
     auto result = ref->init();
-    if (!result) return tl::make_unexpected(result.error());
+    if (!result) {
+        return tl::make_unexpected(result.error());
+    }
     return ref;
 }
 
@@ -220,7 +228,9 @@ Result<WgslValidationReport> WgslValidator::validate(
                                    WGPUCompilationInfo const* info, void* userdata1, void*) {
             auto* r = static_cast<InfoRequest*>(userdata1);
             r->done = true;
-            if (!info) return;
+            if (!info) {
+                return;
+            }
             for (size_t i = 0; i < info->messageCount; i++) {
                 const WGPUCompilationMessage& m = info->messages[i];
                 WgslDiagnostic d;

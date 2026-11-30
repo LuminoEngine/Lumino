@@ -33,7 +33,9 @@ public:
      */
     void beginFrame(uint32_t frameIndex) {
         auto& q = m_deleteQueues[frameIndex % MAX_FRAMES];
-        for (auto& fn : q) fn();
+        for (auto& fn : q) {
+            fn();
+        }
         q.clear();
     }
 
@@ -49,7 +51,9 @@ public:
      */
     void flushAll() {
         for (auto& q : m_deleteQueues) {
-            for (auto& fn : q) fn();
+            for (auto& fn : q) {
+                fn();
+            }
             q.clear();
         }
     }
