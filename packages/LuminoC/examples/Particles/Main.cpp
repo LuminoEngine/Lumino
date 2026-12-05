@@ -220,6 +220,34 @@ EffectPreset MakeSnow() {
     return {"snow", 42, 0, 0, {distant, middle, nearby}};
 }
 
+EffectPreset MakePetals() {
+    // 舞い落ちる花弁: 3 軸で回し、真横を向いた瞬間に細くなって裏返るようにする
+    EmitterPreset petals;
+    petals.capacity = 400;
+    petals.rate = 30;
+    petals.shape = Shape::CameraRect;
+    petals.zRange = {-900, 300};
+    petals.lifetime = {16, 20};
+    petals.size = {0.4f, 0.7f};
+    petals.velocityX = {20, 60};
+    petals.velocityY = {-110, -60};
+    petals.swayAmplitude = {20, 50};
+    // 初期姿勢をランダムにし、軸ごとの角速度を変えると、見かけの回転軸が粒ごとに揺らぐ
+    petals.rotation[0] = {0, 360};
+    petals.rotation[1] = {0, 360};
+    petals.rotation[2] = {0, 360};
+    petals.angularVelocity[0] = {90, 360};
+    petals.angularVelocity[1] = {30, 180};
+    petals.angularVelocity[2] = {-180, 180};
+    petals.sizeOverLife = {{0, 1}, {1, 1}};
+    petals.colorOverLife = {{0, {1, 1, 1, 0}}, {0.03f, {1, 1, 1, 1}}, {1, {1, 1, 1, 1}}};
+    petals.texture = Texture::Petal;
+    petals.blend = LN_BLEND_MODE_ALPHA;
+    petals.focalLength = 600;
+    petals.killOutsideCamera = true;
+    return {"petals", 20, 0, 0, {petals}};
+}
+
 //------------------------------------------------------------------------------
 // C API による定義の読み込み、コマンド送信、更新、描画
 //------------------------------------------------------------------------------
@@ -241,8 +269,7 @@ bool RunScene(
     LNHandle window,
     LNHandle context,
     LNHandle camera,
-    LNHandle dot,
-    LNHandle streak,
+    const std::array<LNHandle, 3>& textures,
     bool cycle,
     int& framesRemaining) {
     Handle desc, world;
@@ -258,9 +285,11 @@ bool RunScene(
     for (uint32_t i = 0; i < effect.emitters.size(); ++i) {
         const auto& e = effect.emitters[i];
         capacity += e.capacity;
+        int textureWidth, textureHeight;
+        GetTextureSize(e.texture, textureWidth, textureHeight);
         Check(
             LNParticleEffectDesc_SetTextureSize(
-                desc.value, i, e.texture == Texture::Dot ? 32.0f : 4.0f, 32.0f),
+                desc.value, i, static_cast<float>(textureWidth), static_cast<float>(textureHeight)),
             "LNParticleEffectDesc_SetTextureSize");
         Check(
             LNMaterial_CreateFromBuiltinShader(
@@ -268,7 +297,7 @@ bool RunScene(
             "LNMaterial_CreateFromBuiltinShader");
         const LNHandle material = materials[i].value;
         Check(
-            LNMaterial_SetMainTexture(material, e.texture == Texture::Dot ? dot : streak),
+            LNMaterial_SetMainTexture(material, textures[static_cast<size_t>(e.texture)]),
             "LNMaterial_SetMainTexture");
         Check(LNMaterial_SetBlendMode(material, e.blend), "LNMaterial_SetBlendMode");
         Check(LNMaterial_SetCullMode(material, LN_CULL_MODE_NONE), "LNMaterial_SetCullMode");
@@ -371,8 +400,8 @@ bool RunScene(
 }
 
 int main(int argc, char** argv) {
-    const std::array<EffectPreset, 5> presets = {
-        MakeFire(), MakeExplosion(), MakeFantasy(), MakeRain(), MakeSnow()};
+    const std::array<EffectPreset, 6> presets = {
+        MakeFire(), MakeExplosion(), MakeFantasy(), MakeRain(), MakeSnow(), MakePetals()};
     int selected = -1;
     int framesRemaining = -1;
     for (int i = 1; i < argc; ++i) {
@@ -396,12 +425,12 @@ int main(int argc, char** argv) {
             }
         }
         fprintf(
-            stderr, "Usage: LuminoC-Particles [fire|explosion|fantasy|rain|snow] [--frames N]\n");
+            stderr, "Usage: LuminoC-Particles [fire|explosion|fantasy|rain|snow|petals] [--frames N]\n");
         return 1;
     }
     try {
         InstanceScope instanceScope;
-        Handle window, camera, dot, streak;
+        Handle window, camera, dot, streak, petal;
         Check(
             LNWindow_Create("LuminoC - Particles", kWindowWidth, kWindowHeight, &window.value),
             "LNWindow_Create");
@@ -419,16 +448,18 @@ int main(int argc, char** argv) {
         Check(LNCamera_SetLookAt(camera.value, 0, 0, 1, 0, 0, 0, 0, 1, 0), "LNCamera_SetLookAt");
         CreateTexture(context, Texture::Dot, dot);
         CreateTexture(context, Texture::Streak, streak);
+        CreateTexture(context, Texture::Petal, petal);
+        // Texture の列挙の順
+        const std::array<LNHandle, 3> textures = {dot.value, streak.value, petal.value};
         printf(
-            "LuminoC Particles: fire / explosion / fantasy / rain / snow. Close the window to quit.\n");
+            "LuminoC Particles: fire / explosion / fantasy / rain / snow / petals. Close the window to quit.\n");
         int current = selected >= 0 ? selected : 0;
         while (!RunScene(
             presets[current],
             window.value,
             context,
             camera.value,
-            dot.value,
-            streak.value,
+            textures,
             selected < 0,
             framesRemaining)) {
             current = (current + 1) % static_cast<int>(presets.size());

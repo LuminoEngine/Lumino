@@ -1350,8 +1350,7 @@ extern LUMINO_API LNResult LNRenderer_DrawParticles(
 //------------------------------------------------------------------------------
 
 /**
- * バイナリからパーティクルエフェクトの定義を作成します。
- * バイナリは luminojs の compileParticleEffect が出力したものです。
+ * [テスト用] バイナリからパーティクルエフェクトの定義を作成します。
  *
  * @param[in]  data      バイナリの先頭
  * @param[in]  size      バイナリのバイト数

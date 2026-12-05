@@ -29,6 +29,7 @@ export type {
     IParticleCurve,
     IParticleGradient,
     ParticleScalarValue,
+    ParticleRotationValue,
     ParticleColorValue,
     ParticleColor,
     ParticleVec,

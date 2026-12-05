@@ -26,7 +26,16 @@ template <class T> struct Key {
 using SizeKey = Key<float>;
 using ColorKey = Key<Color>;
 enum class Shape : uint32_t { Circle = 1, Box = 2, CameraRect = 3 };
-enum class Texture { Dot, Streak };
+enum class Texture { Dot, Streak, Petal };
+
+/** テクスチャの大きさ (px) */
+inline void GetTextureSize(Texture kind, int& width, int& height) {
+    switch (kind) {
+        case Texture::Dot: width = 32; height = 32; return;
+        case Texture::Streak: width = 4; height = 32; return;
+        default: width = 48; height = 64; return;
+    }
+}
 
 /** このサンプルで使う設定です。(位置と速度は Y-Up、サイズ 1 はテクスチャ 1 枚分) */
 struct EmitterPreset {
@@ -46,6 +55,14 @@ struct EmitterPreset {
     float accelX = 0.0f, accelY = 0.0f;
     Range swayAmplitude;
     Range swayPeriod{2.0f, 4.0f};
+    /** 度 (X, Y, Z の順。Z, X, Y の順に回す) */
+    Range rotation[3];
+    /** 度/秒 (X, Y, Z の順) */
+    Range angularVelocity[3];
+    /** カメラ矩形から放出するときの z の範囲 */
+    Range zRange;
+    /** 0 は正射影、正の値なら透視投影の焦点距離 (奥から手前の順に並べ替えて描く) */
+    float focalLength = 0.0f;
     std::vector<SizeKey> sizeOverLife{{0.0f, 1.0f}, {1.0f, 0.0f}};
     std::vector<ColorKey> colorOverLife{
         {0.0f, {1.0f, 1.0f, 1.0f, 1.0f}},
@@ -126,6 +143,15 @@ struct BinaryWriter {
         u32(UINT32_MAX);
     }
     void range(Range value) { scalar(2, value.min, value.max); }
+    /** 0 - 0 の範囲は使わない値として書き込みます。 */
+    void optionalRange(Range value) {
+        if (value.min == 0.0f && value.max == 0.0f) {
+            scalar();
+        }
+        else {
+            range(value);
+        }
+    }
     void colorValue(int32_t gradient = -1) {
         u32(gradient < 0 ? 0 : 3);
         u32(0);
@@ -212,16 +238,20 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
         w.u32(3);
         w.f32(e.cameraBand);
         w.f32(48);
-        w.f32(0);
-        w.f32(0); // カメラ矩形の奥行きは 0
+        w.f32(e.zRange.min);
+        w.f32(e.zRange.max);
         w.range(e.lifetime);
         w.range(e.size);
-        w.scalar();
+        for (const auto& r : e.rotation) {
+            w.optionalRange(r);
+        }
         w.colorValue();
         w.range(e.velocityX);
         w.range(e.velocityY);
         w.scalar();
-        w.scalar();
+        for (const auto& r : e.angularVelocity) {
+            w.optionalRange(r);
+        }
         w.u32(1);
         w.u32(0);
         w.vec3(e.accelX, e.accelY);
@@ -260,20 +290,22 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
         w.f32(10);
         w.u32(0); // フリップブックなし
         w.u32(0);
-        w.u32(0);
-        w.f32(1000);
-        w.u32(0); // 正射影、並べ替えなし
+        const bool perspective = e.focalLength > 0.0f;
+        w.u32(perspective ? 1 : 0);
+        w.f32(perspective ? e.focalLength : 1000);
+        w.u32(perspective ? 1 : 0);
     }
     return w.bytes;
 }
 
-/** 光の粒と雨筋の RGBA テクスチャを作成します。 */
+/** 光の粒、雨筋、花弁の RGBA テクスチャを作成します。 */
 inline void CreateTexture(LNHandle context, Texture kind, Handle& texture) {
-    const int width = kind == Texture::Dot ? 32 : 4;
-    const int height = 32;
+    int width, height;
+    GetTextureSize(kind, width, height);
     std::vector<uint8_t> pixels(width * height * 4, 255);
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
+            uint8_t* p = &pixels[(y * width + x) * 4];
             float alpha;
             if (kind == Texture::Dot) {
                 const float dx = (x + 0.5f) / width * 2.0f - 1.0f;
@@ -281,10 +313,24 @@ inline void CreateTexture(LNHandle context, Texture kind, Handle& texture) {
                 const float a = std::max(0.0f, 1.0f - std::sqrt(dx * dx + dy * dy));
                 alpha = a * a;
             }
-            else {
+            else if (kind == Texture::Streak) {
                 alpha = (y / 31.0f) * (x == 0 || x == width - 1 ? 0.3f : 1.0f);
             }
-            pixels[(y * width + x) * 4 + 3] = static_cast<uint8_t>(alpha * 255.0f);
+            else {
+                // 先端に切れ込みのある桜の花弁 (u は -0.5 - 0.5、v は根元 0 - 先端 1)
+                const float u = (x + 0.5f) / width - 0.5f;
+                const float v = 1.0f - (y + 0.5f) / height;
+                const float halfWidth = 0.46f * std::sqrt(std::sin(3.14159265f * std::min(1.0f, v * 0.85f)));
+                const float side = halfWidth - std::abs(u);
+                const float notch = (0.84f + std::abs(u) * 0.9f) - v;
+                alpha = std::clamp(std::min({side, notch, 1.0f - v}) * width, 0.0f, 1.0f);
+                // 根元ほど濃いピンク
+                const float t = std::min(1.0f, v * 1.4f);
+                p[0] = static_cast<uint8_t>(240.0f + 15.0f * t);
+                p[1] = static_cast<uint8_t>(150.0f + 90.0f * t);
+                p[2] = static_cast<uint8_t>(180.0f + 65.0f * t);
+            }
+            p[3] = static_cast<uint8_t>(alpha * 255.0f);
         }
     }
     Check(

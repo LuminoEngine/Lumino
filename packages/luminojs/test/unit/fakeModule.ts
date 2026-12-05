@@ -1,7 +1,7 @@
 // 単体テスト用のフェイク WASM モジュール (Runtime.module を差し替えて使う)
 // _malloc は前から順に切り出すだけで、_free は何もしない
 
-const HEAP_SIZE = 4096;
+const HEAP_SIZE = 16384;
 
 export interface FakeModule {
     buffer: ArrayBuffer;

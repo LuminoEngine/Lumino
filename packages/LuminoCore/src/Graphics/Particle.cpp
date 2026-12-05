@@ -64,10 +64,18 @@ enum Stream : uint32_t {
     kStreamSizeOverLife,
     kStreamAlphaOverLife,
     kStreamRate,
+    kStreamRotationX,
+    kStreamRotationY,
+    kStreamAngularVelocityX,
+    kStreamAngularVelocityY,
     kStreamForce = 0x100,
     kStreamBurstCount = 0x200,
     kStreamBurstInterval = 0x300,
 };
+
+/** 回転の軸 (X, Y, Z) ごとの乱数の系列 (Z は 2D の回転と同じ系列を使う) */
+constexpr uint32_t kRotationStreams[3] = {kStreamRotationX, kStreamRotationY, kStreamRotation};
+constexpr uint32_t kAngularVelocityStreams[3] = {kStreamAngularVelocityX, kStreamAngularVelocityY, kStreamAngularVelocity};
 
 /** 1 つの粒の乱数 */
 struct ParticleRandom {
@@ -402,7 +410,7 @@ int32_t ParticleEffectDesc::addCurve(const ParticleCurve& curve) {
  *     u32 spawnMode, Scalar rate, f32 maxPerSecond
  *     u32 burstCount, { f32 time, Scalar count, Scalar interval, u32 cycles } × burstCount
  *     u32 shapeType, f32[3] offset, f32 radius, f32[3] size, u32 region, f32 band, f32 margin, f32 zMin, f32 zMax
- *     Scalar lifetime, Scalar size, Scalar rotation, Color color, Scalar velocity[3], Scalar angularVelocity
+ *     Scalar lifetime, Scalar size, Scalar rotation[3], Color color, Scalar velocity[3], Scalar angularVelocity[3]
  *     u32 forceCount, { u32 type, f32[3] a, f32[3] b, i32 paramSlot } × forceCount
  *     Scalar velocityOverLife[3]
  *     u32 sway, u32 axis, u32 wave, Scalar amplitude, Scalar period
@@ -484,12 +492,16 @@ Result<Ref<ParticleEffectDesc>> ParticleEffectDesc::createFromBinary(const void*
 
         em.lifetime = readScalar(r, *desc.get());
         em.size = readScalar(r, *desc.get());
-        em.rotation = readScalar(r, *desc.get());
+        for (auto& v : em.rotation) {
+            v = readScalar(r, *desc.get());
+        }
         em.color = readColor(r, *desc.get());
         for (auto& v : em.velocity) {
             v = readScalar(r, *desc.get());
         }
-        em.angularVelocity = readScalar(r, *desc.get());
+        for (auto& v : em.angularVelocity) {
+            v = readScalar(r, *desc.get());
+        }
 
         em.forces.resize(r.count(64));
         for (auto& f : em.forces) {
@@ -1293,8 +1305,13 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
             color.a *= evalScalar(desc, d.alphaOverLife, times, rnd(kStreamAlphaOverLife), 1.0f);
         }
 
-        float angle = evalScalar(desc, d.rotation, times, rnd.pick(d.rotation.source, kStreamRotation), 0.0f) +
-                      evalScalar(desc, d.angularVelocity, times, rnd.pick(d.angularVelocity.source, kStreamAngularVelocity), 0.0f) * age;
+        // 回転 (度, X, Y, Z)
+        float angles[3];
+        for (int a = 0; a < 3; ++a) {
+            angles[a] = evalScalar(desc, d.rotation[a], times, rnd.pick(d.rotation[a].source, kRotationStreams[a]), 0.0f) +
+                        evalScalar(desc, d.angularVelocity[a], times, rnd.pick(d.angularVelocity[a].source, kAngularVelocityStreams[a]), 0.0f) * age;
+        }
+        float& angle = angles[2];
         float w = frameW * size;
         float h = frameH * size;
         if (rd.align == ParticleAlign::Velocity) {
@@ -1309,19 +1326,6 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
                 angle = std::atan2(dir.y, dir.x) / kDegToRad + 90.0f;
             }
             h = h * rd.lengthScale + speed * rd.speedScale;
-        }
-        if (focal > 0.0f) {
-            const float denom = focal - p.z;
-            if (denom <= 0.0f) continue;
-            const float k = focal / denom;
-            p.x = center.x + (p.x - center.x) * k;
-            p.y = center.y + (p.y - center.y) * k;
-            w *= k;
-            h *= k;
-        }
-        if (rd.pixelSnap) {
-            p.x = std::round(p.x);
-            p.y = std::round(p.y);
         }
 
         float u0 = 0.0f, v0 = 0.0f, us = 1.0f, vs = 1.0f;
@@ -1351,18 +1355,60 @@ uint32_t ParticleWorld::writeQuads(uint32_t instance, uint32_t rendererIndex, co
         const float right = (1.0f - rd.pivot.x) * w;
         const float top = rd.pivot.y * h;
         const float bottom = -(1.0f - rd.pivot.y) * h;
-        const float cs = std::cos(angle * kDegToRad);
-        const float sn = std::sin(angle * kDegToRad);
         const float cx[4] = {left, right, left, right};
         const float cy[4] = {top, top, bottom, bottom};
         const float uu[4] = {u0, u0 + us, u0, u0 + us};
         const float vv[4] = {v0, v0, v0 + vs, v0 + vs};
 
+        // 板の X 軸と Y 軸 (Z, X, Y の順に回す)
+        const float sinX = std::sin(angles[0] * kDegToRad), cosX = std::cos(angles[0] * kDegToRad);
+        const float sinY = std::sin(angles[1] * kDegToRad), cosY = std::cos(angles[1] * kDegToRad);
+        const float sinZ = std::sin(angle * kDegToRad), cosZ = std::cos(angle * kDegToRad);
+        const Vector3 axisU{cosZ * cosY + sinZ * sinX * sinY, sinZ * cosX, -cosZ * sinY + sinZ * sinX * cosY};
+        const Vector3 axisV{-sinZ * cosY + cosZ * sinX * sinY, cosZ * cosX, sinZ * sinY + cosZ * sinX * cosY};
+
+        Vector3 corners[4];
+        for (int j = 0; j < 4; ++j) {
+            corners[j] = p + axisU * cx[j] + axisV * cy[j];
+        }
+
+        // 投影
+        Vector2 snap;
+        if (focal > 0.0f) {
+            if (focal - p.z <= 0.0f) continue;
+            bool behind = false;
+            for (auto& c : corners) {
+                const float denom = focal - c.z;
+                if (denom <= 0.0f) {
+                    behind = true;
+                    break;
+                }
+                const float k = focal / denom;
+                c.x = center.x + (c.x - center.x) * k;
+                c.y = center.y + (c.y - center.y) * k;
+            }
+            if (behind) continue;
+            const float k = focal / (focal - p.z);
+            p.x = center.x + (p.x - center.x) * k;
+            p.y = center.y + (p.y - center.y) * k;
+        }
+        if (rd.pixelSnap) {
+            snap = {std::round(p.x) - p.x, std::round(p.y) - p.y};
+        }
+
+        // X か Y で傾いた板は法線も回す
+        Vector3 n = normal;
+        if (angles[0] != 0.0f || angles[1] != 0.0f) {
+            const Vector3 axisN{cosX * sinY, -sinX, cosX * cosY};
+            const Matrix4x4 r(axisU.x, axisU.y, axisU.z, 0, axisV.x, axisV.y, axisV.z, 0, axisN.x, axisN.y, axisN.z, 0, 0, 0, 0, 1);
+            n = BatchProcessor::spriteNormal(world * r);
+        }
+
         Vertex* v = out + written * 4;
         for (int j = 0; j < 4; ++j) {
             Vertex vert{};
-            vert.position = world.transformCoord({p.x + cx[j] * cs - cy[j] * sn, p.y + cx[j] * sn + cy[j] * cs, p.z});
-            vert.normal = normal;
+            vert.position = world.transformCoord({corners[j].x + snap.x, corners[j].y + snap.y, corners[j].z});
+            vert.normal = n;
             vert.uv = {uu[j], vv[j]};
             vert.color = color;
             vert.tangent = {1, 0, 0, 1};

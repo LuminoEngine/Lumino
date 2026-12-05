@@ -465,6 +465,56 @@ TEST(Test_ParticleWorld, WriteQuadsAlignsToVelocity) {
     EXPECT_NEAR(height, 4.0f, 1e-3f);
 }
 
+TEST(Test_ParticleWorld, WriteQuadsTiltsAroundX) {
+    ParticleEmitterDesc e;
+    e.capacity = 1;
+    e.rotation[0] = ParticleScalar::constant(60);
+    auto desc = makeDesc(e);
+    desc->renderers[0].textureSize = {4, 10};
+    auto world = makeWorld(desc.get());
+    Commands cmd;
+    cmd.spawn(kInst, 1).op(LN_PARTICLE_COMMAND_EMIT, {kInst, 0, 1});
+    EXPECT_TRUE(world->submit(cmd.bytes.data(), cmd.bytes.size()).has_value());
+    world->update(1.0f / 60.0f);
+
+    Vertex v[4];
+    ASSERT_EQ(world->writeQuads(kInst, 0, Matrix4x4::identity(), v, 4), 1u);
+    // X 軸まわりに 60 度倒すと、高さは cos60 倍になり、上端は手前 (+z) に出る
+    const float s = std::sin(60.0f * 3.14159265f / 180.0f);
+    EXPECT_NEAR(v[0].position.x, -2.0f, 1e-3f);
+    EXPECT_NEAR(v[0].position.y, 2.5f, 1e-3f);
+    EXPECT_NEAR(v[0].position.z, 5.0f * s, 1e-3f);
+    EXPECT_NEAR(v[3].position.y, -2.5f, 1e-3f);
+    EXPECT_NEAR(v[3].position.z, -5.0f * s, 1e-3f);
+    // 法線も一緒に倒れる
+    EXPECT_NEAR(v[0].normal.x, 0.0f, 1e-4f);
+    EXPECT_NEAR(v[0].normal.y, -s, 1e-4f);
+    EXPECT_NEAR(v[0].normal.z, 0.5f, 1e-4f);
+}
+
+TEST(Test_ParticleWorld, WriteQuadsProjectsTiltedCornersInPerspective) {
+    ParticleEmitterDesc e;
+    e.capacity = 1;
+    e.rotation[1] = ParticleScalar::constant(60);
+    auto desc = makeDesc(e);
+    desc->renderers[0].textureSize = {10, 10};
+    desc->renderers[0].projection = ParticleProjection::Perspective;
+    desc->renderers[0].focalLength = 100.0f;
+    auto world = makeWorld(desc.get());
+    Commands cmd;
+    cmd.camera(-50, -50, 100, 100).spawn(kInst, 1).op(LN_PARTICLE_COMMAND_EMIT, {kInst, 0, 1});
+    EXPECT_TRUE(world->submit(cmd.bytes.data(), cmd.bytes.size()).has_value());
+    world->update(1.0f / 60.0f);
+
+    Vertex v[4];
+    ASSERT_EQ(world->writeQuads(kInst, 0, Matrix4x4::identity(), v, 4), 1u);
+    // Y 軸まわりに倒すと、手前 (+z) に出た左辺は奥の右辺より長く見える
+    const float leftHeight = v[0].position.y - v[2].position.y;
+    const float rightHeight = v[1].position.y - v[3].position.y;
+    EXPECT_GT(v[0].position.z, v[1].position.z);
+    EXPECT_GT(leftHeight, rightHeight);
+}
+
 //------------------------------------------------------------------------------
 // バッチ
 //------------------------------------------------------------------------------
@@ -508,6 +558,12 @@ TEST(Test_ParticleEffectDesc, LoadsFixtureFromLuminojs) {
     EXPECT_EQ(desc->emitters[0].killEdges, static_cast<uint32_t>(kParticleEdgeMinusY));
     EXPECT_EQ(desc->renderers.size(), 2u);
     EXPECT_EQ(desc->renderers[1].emitterIndex, 1u);
+    // スカラーの rotation は Z 軸、{ x, z } の angularVelocity は軸ごと
+    EXPECT_EQ(desc->emitters[1].rotation[0].kind, ParticleScalar::Kind::None);
+    EXPECT_EQ(desc->emitters[1].rotation[2].kind, ParticleScalar::Kind::Range);
+    EXPECT_EQ(desc->emitters[1].angularVelocity[0].kind, ParticleScalar::Kind::Range);
+    EXPECT_EQ(desc->emitters[1].angularVelocity[1].kind, ParticleScalar::Kind::None);
+    EXPECT_EQ(desc->emitters[1].angularVelocity[2].a, 30.0f);
 
     // 同じシードで動かした状態のハッシュは、WASM の luminojs でも同じ値になる
     // luminojs の smoke テスト (PARTICLE_SAMPLE_NATIVE_HASH) が同じ手順で比べている

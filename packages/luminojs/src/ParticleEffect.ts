@@ -40,6 +40,15 @@ export type ParticleScalarValue =
     | (IEnableable & { curve: IParticleCurve })
     | (IEnableable & { rangeCurve: [IParticleCurve, IParticleCurve]; source?: ParticleRandomSource });
 
+/**
+ * 回転の値 (度)
+ * スカラー値だけを書くと Z 軸 (画面内) の回転になる
+ * `{ x, y, z }` で軸ごとに書くと、Z, X, Y の順に回す
+ */
+export type ParticleRotationValue =
+    | ParticleScalarValue
+    | (IEnableable & { x?: ParticleScalarValue; y?: ParticleScalarValue; z?: ParticleScalarValue });
+
 export interface IParticleGradient {
     keys: [number, ParticleColor][];
 }
@@ -124,7 +133,7 @@ export interface IParticleEmitter extends IEnableable {
     /** 秒 (省略すると無限、kill で消す) */
     lifetime?: ParticleScalarValue;
     size?: ParticleScalarValue;
-    rotation?: ParticleScalarValue;
+    rotation?: ParticleRotationValue;
     color?: ParticleColorValue;
     velocity?: IEnableable & { x?: ParticleScalarValue; y?: ParticleScalarValue; z?: ParticleScalarValue };
     forces?: IParticleForce[];
@@ -136,8 +145,8 @@ export interface IParticleEmitter extends IEnableable {
         period?: ParticleScalarValue;
     };
     limitSpeed?: IEnableable & { max: ParticleScalarValue; dampen?: number };
-    /** 度/秒 */
-    angularVelocity?: ParticleScalarValue;
+    /** 度/秒 (書き方は rotation と同じ) */
+    angularVelocity?: ParticleRotationValue;
     sizeOverLife?: ParticleScalarValue;
     alphaOverLife?: ParticleScalarValue;
     colorOverLife?: ParticleColorValue;
@@ -212,7 +221,11 @@ export interface CompiledParticleRenderer {
 }
 
 export interface CompiledParticleEffect {
-    /** LNParticleEffectDesc_CreateFromBinary に渡すバイナリ */
+    /**
+     * LNParticleEffectDesc_CreateFromBinary に渡すバイナリ
+     * ファイル形式としての互換性は保証しない
+     * 保存せず、定義の JSON から作り直すこと
+     */
     binary: Uint8Array;
     warnings: string[];
     seed: number;
@@ -469,14 +482,14 @@ class Compiler {
         // 開始値
         this.writeScalar(w, e.lifetime, `${path}.lifetime`);
         this.writeScalar(w, e.size ?? 1, `${path}.size`);
-        this.writeScalar(w, e.rotation, `${path}.rotation`);
+        this.writeRotation(w, e.rotation, `${path}.rotation`);
         this.writeColor(w, e.color, `${path}.color`);
         const vel = isEnabled(e.velocity) ? e.velocity! : undefined;
         this.checkKeys(vel, KEYS.xyz, `${path}.velocity`);
         this.writeScalar(w, vel?.x, `${path}.velocity.x`);
         this.writeScalar(w, vel?.y, `${path}.velocity.y`);
         this.writeScalar(w, vel?.z, `${path}.velocity.z`);
-        this.writeScalar(w, e.angularVelocity, `${path}.angularVelocity`);
+        this.writeRotation(w, e.angularVelocity, `${path}.angularVelocity`);
 
         // forces
         const forces = (e.forces ?? []).filter(isEnabled);
@@ -725,6 +738,21 @@ class Compiler {
         w.f32(b);
         w.i32(ca);
         w.i32(cb);
+    }
+
+    /** Scalar[3] (X, Y, Z) を書きます。(スカラー値だけなら Z 軸) */
+    private writeRotation(w: BinaryWriter, value: ParticleRotationValue | undefined, path: string): void {
+        if (isObject(value) && ("x" in value || "y" in value || "z" in value)) {
+            const v = isEnabled(value) ? value : undefined;
+            this.checkKeys(v, KEYS.xyz, path);
+            this.writeScalar(w, v?.x, `${path}.x`);
+            this.writeScalar(w, v?.y, `${path}.y`);
+            this.writeScalar(w, v?.z, `${path}.z`);
+        } else {
+            this.writeScalar(w, undefined, `${path}.x`);
+            this.writeScalar(w, undefined, `${path}.y`);
+            this.writeScalar(w, value as ParticleScalarValue | undefined, path);
+        }
     }
 
     /** Color = u32 kind, u32 source, f32[4] a, f32[4] b, i32 gradient */

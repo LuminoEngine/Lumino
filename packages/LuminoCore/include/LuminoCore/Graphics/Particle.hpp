@@ -189,10 +189,12 @@ struct ParticleEmitterDesc {
     /** None なら寿命は無限 (kill で消す) */
     ParticleScalar lifetime;
     ParticleScalar size = ParticleScalar::constant(1);
-    ParticleScalar rotation;
+    /** 度 (X, Y, Z の順。Z, X, Y の順に回す) */
+    ParticleScalar rotation[3];
     ParticleColorValue color;
     ParticleScalar velocity[3];
-    ParticleScalar angularVelocity;
+    /** 度/秒 (X, Y, Z の順) */
+    ParticleScalar angularVelocity[3];
 
     std::vector<ParticleForce> forces;
     ParticleScalar velocityOverLife[3];
@@ -234,7 +236,10 @@ public:
 
     static Ref<ParticleEffectDesc> create();
 
-    /** luminojs の compileParticleEffect が出力したバイナリを読み込みます。 */
+    /**
+     * luminojs の compileParticleEffect が出力したバイナリを読み込みます。
+     * ファイル形式としての互換性は保証しません。(LNParticleEffectDesc_CreateFromBinary と同じ)
+     */
     static Result<Ref<ParticleEffectDesc>> createFromBinary(const void* data, size_t size);
 
     /** カーブを追加してインデックスを返します。(C++ から定義を組み立てるとき用) */

@@ -28,6 +28,7 @@
       "lifetime": { "range": [0, 0.5] },
       "size": { "range": [0.5, 1.0], "source": "base" },
       "rotation": { "range": [0, 360] },
+      "angularVelocity": { "x": { "range": [90, 360] }, "z": 30 },
       "color": { "randomFromGradient": { "keys": [[0, "#ffffff"], [1, "#a0c0ffcc"]] } },
       "velocityOverLife": { "x": { "rangeCurve": [{ "keys": [[0, 0], [1, 30]] }, { "keys": [[0, 0], [1, -30]] }] } },
       "sway": { "axis": "x", "wave": "triangle", "amplitude": { "range": [2, 6] }, "period": { "range": [0.5, 1.0] } },

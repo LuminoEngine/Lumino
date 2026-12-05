@@ -7,7 +7,8 @@
         { "id": "hello_texture", "title": "Hello Texture" },
         { "id": "batch_rendering", "title": "Batch Rendering" },
         { "id": "sprite_2d", "title": "Sprite 2D" },
-        { "id": "particles", "title": "Particles" }
+        { "id": "particles", "title": "Particles" },
+        { "id": "falling_petals", "title": "Falling Petals" }
       ]
     },
     {

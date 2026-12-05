@@ -126,6 +126,16 @@ describe("compileParticleEffect", () => {
         expect(disabled.emitters.get("b")).toBe(0);
     });
 
+    it("スカラーの rotation / angularVelocity は Z 軸だけを書いたものと同じになる", () => {
+        const a = compileParticleEffect(minimal({ rotation: { range: [0, 90] }, angularVelocity: 45 }));
+        const b = compileParticleEffect(minimal({ rotation: { z: { range: [0, 90] } }, angularVelocity: { z: 45 } }));
+        expect(a.warnings).toEqual([]);
+        expect(Array.from(a.binary)).toEqual(Array.from(b.binary));
+
+        const disabled = compileParticleEffect(minimal({ rotation: { x: 30, enabled: false } }));
+        expect(Array.from(disabled.binary)).toEqual(Array.from(compileParticleEffect(minimal({})).binary));
+    });
+
     it("params に無いパラメータを参照すると警告する", () => {
         const c = compileParticleEffect(minimal({ forces: [{ type: "constant", addParam: "wind" }] }));
         expect(c.warnings[0]).toContain('"wind"');
