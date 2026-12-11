@@ -1,6 +1,4 @@
 ﻿/**
- * ClearScreen.c
- *
  * C-API だけを使って画面をクリアするサンプル。
  */
 #include <LuminoC/lumino.h>

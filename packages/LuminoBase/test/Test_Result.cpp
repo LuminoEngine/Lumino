@@ -4,7 +4,6 @@ using namespace ln;
 class Test_Result : public ::testing::Test {};
 
 // LN_MAKE_ERROR / LN_MAKE_ERROR_WITH_CODE を三項演算子や波括弧なしの if/else の中で式として使用できること
-// コンパイルが通ること自体が検証内容
 static VoidResult makeErrorInExpression(bool useCode) {
     return useCode
         ? LN_MAKE_ERROR_WITH_CODE(ErrorCode::DeviceLost, "device lost")

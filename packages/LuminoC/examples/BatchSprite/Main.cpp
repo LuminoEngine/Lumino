@@ -1,16 +1,6 @@
 ﻿/**
- * BatchSprite.c
- *
  * 1000 個以上のスプライトを動的メッシュ (LNMesh_CreateDynamic) でバッチ描画するデモ。
  * JavaScript 側で SpriteBatch を実装する想定のプロトタイプ。
- *
- * 処理の流れ:
- *   1. 動的メッシュを作成 (十分な頂点/インデックス容量を確保)
- *   2. 毎フレーム:
- *      a. スプライトを zIndex でソート
- *      b. 同一テクスチャの連続スプライトをバッチ化 → SubMesh に分割
- *      c. 頂点/インデックスデータを更新
- *      d. DrawMesh で描画
  */
 #include "../Utils.h"
 #include <cstring>
@@ -175,13 +165,13 @@ int main() {
     LNHandle graphicsContext = LN_NULL_HANDLE;
     LNWindow_GetGraphicsContext(window, &graphicsContext);
 
-    // 2. テクスチャ (両スロットに同じ画像を読み込む)
+    // テクスチャ (両スロットに同じ画像を読み込む)
     LNHandle texture0 = LN_NULL_HANDLE;
     LNHandle texture1 = LN_NULL_HANDLE;
     LNTexture2D_LoadFromFile(graphicsContext, ASSETS_DIR "/picture1.png", &texture0);
     LNTexture2D_LoadFromFile(graphicsContext, ASSETS_DIR "/picture1.png", &texture1);
 
-    // 3. 色味の異なる Unlit マテリアルを 2 つ
+    // 色味の異なる Unlit マテリアルを 2 つ
     LNHandle material0 = LN_NULL_HANDLE;
     LNHandle material1 = LN_NULL_HANDLE;
     LNMaterial_CreateFromBuiltinShader(graphicsContext, LN_BUILTIN_SHADER_UNLIT, &material0);
@@ -189,13 +179,13 @@ int main() {
     LNMaterial_CreateFromBuiltinShader(graphicsContext, LN_BUILTIN_SHADER_UNLIT, &material1);
     LNMaterial_SetMainTexture(material1, texture1);
 
-    // 4. 動的メッシュ
+    // 動的メッシュ
     LNHandle mesh = LN_NULL_HANDLE;
     LNMesh_CreateDynamic(graphicsContext, MAX_VERTICES, MAX_INDICES, &mesh);
 
     // マテリアル配列は SetSubMeshes で拡張されるため、マテリアルは最初のビルド後に設定する
 
-    // 5. 正射影カメラ (ピクセル空間、原点は中央)
+    // 正射影カメラ (ピクセル空間、原点は中央)
     LNHandle camera = LN_NULL_HANDLE;
     LNCamera_Create(&camera);
     LNCamera_SetOrthographic(camera, (float)WINDOW_W, (float)WINDOW_H, -1000.0f, 1000.0f);
@@ -204,12 +194,12 @@ int main() {
         0.0f, 0.0f, 0.0f,   // 注視点
         0.0f, 1.0f, 0.0f);  // 上方向
 
-    // 6. スプライトを初期化
+    // スプライトを初期化
     initSprites();
 
     printf("Lumino BatchSprite: %d sprites. Rendering...\n", SPRITE_COUNT);
 
-    // 7. メインループ
+    // メインループ
     LNTransform identity = { 0,0,0,  0,0,0,1,  1,1,1 };
     int frame = 0;
     LNBool quit = LN_FALSE;
@@ -261,7 +251,7 @@ int main() {
         frame++;
     }
 
-    // 8. 解放
+    // 解放
     LNObject_Release(mesh);
     LNObject_Release(material1);
     LNObject_Release(material0);
@@ -270,7 +260,5 @@ int main() {
     LNObject_Release(camera);
     LNObject_Release(window);
     LNInstance_Terminate();
-
-    printf("Done. (%d frames)\n", frame);
     return 0;
 }

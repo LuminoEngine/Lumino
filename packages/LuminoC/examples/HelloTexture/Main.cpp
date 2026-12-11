@@ -73,13 +73,12 @@ int main(void) {
         LNGraphicsContext_EndFrame(graphicsContext);
     }
 
-    // Cleanup
+    // 解放
     LNObject_Release(mesh);
     LNObject_Release(material);
     LNObject_Release(texture);
     LNObject_Release(camera);
     LNObject_Release(window);
     LNInstance_Terminate();
-
     return 0;
 }

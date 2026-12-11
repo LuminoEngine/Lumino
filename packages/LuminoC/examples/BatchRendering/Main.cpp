@@ -1,10 +1,8 @@
 ﻿/**
- * BatchRendering サンプル
- *
  * LNRenderer_DrawSprite と LNRenderer_DrawMesh によるバッチ描画のデモ。
  * 2 種類のマテリアルを交互に使う 1024 個のスプライトが自動的にバッチ化される。
  * 同じ Renderer でメッシュも 1 つ描画する。
- * 手動でバッチ化する BatchSprite サンプルと比較のこと。
+ * 手動でバッチ化する BatchSprite サンプルと比較してみよう。
  */
 #include "../Utils.h"
 
@@ -141,7 +139,5 @@ int main() {
     LNObject_Release(camera);
     LNObject_Release(window);
     LNInstance_Terminate();
-
-    printf("Done. (%d frames)\n", frame);
     return 0;
 }

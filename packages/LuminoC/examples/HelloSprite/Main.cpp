@@ -1,6 +1,4 @@
 ﻿/**
- * HelloSprite サンプル
- *
  * 正射影カメラと LNRenderer_DrawSprite でスプライトを描画する最小サンプル。
  */
 #include "../Utils.h"
@@ -76,13 +74,11 @@ int main() {
         frame++;
     }
 
-    // Cleanup
+    // 解放
     LNObject_Release(material);
     LNObject_Release(texture);
     LNObject_Release(camera);
     LNObject_Release(window);
     LNInstance_Terminate();
-
-    printf("Done. (%d frames)\n", frame);
     return 0;
 }

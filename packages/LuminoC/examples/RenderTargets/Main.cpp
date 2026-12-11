@@ -1,6 +1,4 @@
 ﻿/**
- * RenderTargets
- *
  * 2 つのレンダーターゲットテクスチャにそれぞれ異なる背景色で三角形を描画し、
  * それらをバックバッファに並べて表示するデモ。
  */
@@ -197,7 +195,5 @@ int main(void) {
     LNObject_Release(rt1);
     LNObject_Release(window);
     LNInstance_Terminate();
-
-    printf("Done.\n");
     return 0;
 }

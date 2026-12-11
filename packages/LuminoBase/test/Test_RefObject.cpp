@@ -3,7 +3,6 @@ using namespace ln;
 
 namespace {
 
-// 生存しているインスタンス数
 int g_liveCount = 0;
 
 class Node : public RefObject {
@@ -22,8 +21,8 @@ protected:
     void SetUp() override { g_liveCount = 0; }
 };
 
-// node = node->child のように、代入元が解放される側のメンバである場合でも安全であること
-// 先に reset() すると、o 自身が解放済みメモリになる
+// node = node->child のように、代入元が解放される側のメンバである場合でも安全であること。
+// 先に reset() すると、o 自身が解放済みメモリになる。
 TEST_F(Test_RefObject, CopyAssignFromMemberOfReleasedObject) {
     {
         Ref<Node> node = Ref<Node>::adopt(new Node());
@@ -60,6 +59,7 @@ TEST_F(Test_RefObject, MoveAssignFromMemberOfReleasedObject) {
     EXPECT_EQ(0, g_liveCount);
 }
 
+// 自己代入
 TEST_F(Test_RefObject, SelfAssignKeepsObjectAlive) {
     {
         Ref<Node> node = Ref<Node>::adopt(new Node());

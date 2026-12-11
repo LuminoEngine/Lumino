@@ -58,6 +58,9 @@ void printMat(const glm::mat4& mat) {
         } \
     } while (0)
 
+//==============================================================================
+// glm との比較系テスト
+
 TEST_F(Test_Matrix4x4, translate) {
 #if GLM_TEST
     auto mat1 = glm::translate(glm::mat4(1.f), glm::vec3(10, 20, 30));

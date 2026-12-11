@@ -1,6 +1,4 @@
 ﻿/**
- * Particles サンプル
- *
  * いくつかのパーティクルサンプルを切り替えながら描画します。
  */
 #include "ParticleHelpers.h"
@@ -274,6 +272,7 @@ bool RunScene(
     int& framesRemaining) {
     Handle desc, world;
     std::vector<Handle> materials(effect.emitters.size());
+
     // ローカル変数は逆順で破棄されるため、マテリアルより先に GPU の完了を待つ
     GpuIdleScope gpuIdle{context};
     const auto binary = CompileEffect(effect);
@@ -281,6 +280,7 @@ bool RunScene(
         LNParticleEffectDesc_CreateFromBinary(
             binary.data(), static_cast<uint32_t>(binary.size()), &desc.value),
         "LNParticleEffectDesc_CreateFromBinary");
+
     uint32_t capacity = 0;
     for (uint32_t i = 0; i < effect.emitters.size(); ++i) {
         const auto& e = effect.emitters[i];
@@ -295,6 +295,7 @@ bool RunScene(
             LNMaterial_CreateFromBuiltinShader(
                 context, LN_BUILTIN_SHADER_UNLIT, &materials[i].value),
             "LNMaterial_CreateFromBuiltinShader");
+
         const LNHandle material = materials[i].value;
         Check(
             LNMaterial_SetMainTexture(material, textures[static_cast<size_t>(e.texture)]),
@@ -309,6 +310,7 @@ bool RunScene(
                 material, LN_TEXTURE_FILTER_MODE_LINEAR, LN_TEXTURE_ADDRESS_MODE_CLAMP_TO_EDGE),
             "LNMaterial_SetSamplerState");
     }
+
     const LNParticleWorldSettings settings = {capacity, 1, 60.0f};
     Check(LNParticleWorld_Create(&settings, &world.value), "LNParticleWorld_Create");
 
@@ -400,6 +402,7 @@ bool RunScene(
 }
 
 int main(int argc, char** argv) {
+    // 必要に応じて、コマンドラインから設定を読み込む
     const std::array<EffectPreset, 6> presets = {
         MakeFire(), MakeExplosion(), MakeFantasy(), MakeRain(), MakeSnow(), MakePetals()};
     int selected = -1;
@@ -428,6 +431,7 @@ int main(int argc, char** argv) {
             stderr, "Usage: LuminoC-Particles [fire|explosion|fantasy|rain|snow|petals] [--frames N]\n");
         return 1;
     }
+
     try {
         InstanceScope instanceScope;
         Handle window, camera, dot, streak, petal;
@@ -449,11 +453,14 @@ int main(int argc, char** argv) {
         CreateTexture(context, Texture::Dot, dot);
         CreateTexture(context, Texture::Streak, streak);
         CreateTexture(context, Texture::Petal, petal);
+        
         // Texture の列挙の順
         const std::array<LNHandle, 3> textures = {dot.value, streak.value, petal.value};
         printf(
             "LuminoC Particles: fire / explosion / fantasy / rain / snow / petals. Close the window to quit.\n");
         int current = selected >= 0 ? selected : 0;
+
+        // メインループ
         while (!RunScene(
             presets[current],
             window.value,

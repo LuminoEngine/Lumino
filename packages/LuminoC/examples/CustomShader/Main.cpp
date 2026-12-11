@@ -1,6 +1,4 @@
 ﻿/**
- * CustomShader.c
- *
  * コンパイル済みシェーダ (.lcsh) から Shader と Material を作成して三角形を描画するデモ。
  * 1 つの Shader から Material を何個作っても GPU リソースは増えない。(HUD の ShaderPass 表示で確認できる)
  */
@@ -84,7 +82,5 @@ int main() {
     LNObject_Release(camera);
     LNObject_Release(window);
     LNInstance_Terminate();
-
-    printf("Done.\n");
     return 0;
 }
