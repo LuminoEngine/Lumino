@@ -450,9 +450,9 @@ int main(int argc, char** argv) {
                 1000),
             "LNCamera_SetOrthographic");
         Check(LNCamera_SetLookAt(camera.value, 0, 0, 1, 0, 0, 0, 0, 1, 0), "LNCamera_SetLookAt");
-        CreateTexture(context, Texture::Dot, dot);
-        CreateTexture(context, Texture::Streak, streak);
-        CreateTexture(context, Texture::Petal, petal);
+        LoadTexture(context, Texture::Dot, dot);
+        LoadTexture(context, Texture::Streak, streak);
+        LoadTexture(context, Texture::Petal, petal);
         
         // Texture の列挙の順
         const std::array<LNHandle, 3> textures = {dot.value, streak.value, petal.value};

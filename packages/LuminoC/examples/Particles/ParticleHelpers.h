@@ -298,51 +298,13 @@ inline std::vector<uint8_t> CompileEffect(const EffectPreset& effect) {
     return w.bytes;
 }
 
-/** 光の粒、雨筋、花弁の RGBA テクスチャを作成します。 */
-inline void CreateTexture(LNHandle context, Texture kind, Handle& texture) {
-    int width, height;
-    GetTextureSize(kind, width, height);
-    std::vector<uint8_t> pixels(width * height * 4, 255);
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            uint8_t* p = &pixels[(y * width + x) * 4];
-            float alpha;
-            if (kind == Texture::Dot) {
-                const float dx = (x + 0.5f) / width * 2.0f - 1.0f;
-                const float dy = (y + 0.5f) / height * 2.0f - 1.0f;
-                const float a = std::max(0.0f, 1.0f - std::sqrt(dx * dx + dy * dy));
-                alpha = a * a;
-            }
-            else if (kind == Texture::Streak) {
-                alpha = (y / 31.0f) * (x == 0 || x == width - 1 ? 0.3f : 1.0f);
-            }
-            else {
-                // 先端に切れ込みのある桜の花弁 (u は -0.5 - 0.5、v は根元 0 - 先端 1)
-                const float u = (x + 0.5f) / width - 0.5f;
-                const float v = 1.0f - (y + 0.5f) / height;
-                const float halfWidth = 0.46f * std::sqrt(std::sin(3.14159265f * std::min(1.0f, v * 0.85f)));
-                const float side = halfWidth - std::abs(u);
-                const float notch = (0.84f + std::abs(u) * 0.9f) - v;
-                alpha = std::clamp(std::min({side, notch, 1.0f - v}) * width, 0.0f, 1.0f);
-                // 根元ほど濃いピンク
-                const float t = std::min(1.0f, v * 1.4f);
-                p[0] = static_cast<uint8_t>(240.0f + 15.0f * t);
-                p[1] = static_cast<uint8_t>(150.0f + 90.0f * t);
-                p[2] = static_cast<uint8_t>(180.0f + 65.0f * t);
-            }
-            p[3] = static_cast<uint8_t>(alpha * 255.0f);
-        }
-    }
+/** 光の粒、雨筋、花弁のテクスチャを assets から読み込みます。 */
+inline void LoadTexture(LNHandle context, Texture kind, Handle& texture) {
+    const char* paths[] = {
+        ASSETS_DIR "/ParticleDot.png", ASSETS_DIR "/ParticleStreak.png", ASSETS_DIR "/ParticlePetal.png"};
     Check(
-        LNTexture2D_CreateFromPixels(
-            context,
-            width,
-            height,
-            LN_TEXTURE_FORMAT_RGBA8_UNORM,
-            pixels.data(),
-            static_cast<uint32_t>(pixels.size()),
-            &texture.value),
-        "LNTexture2D_CreateFromPixels");
+        LNTexture2D_LoadFromFile(context, paths[static_cast<size_t>(kind)], &texture.value),
+        "LNTexture2D_LoadFromFile");
 }
 
 } // namespace particle_sample
