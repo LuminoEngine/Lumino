@@ -200,18 +200,18 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
         }
     }
 
-    // view/scene/object ブロックを探す
+    // view/frame/object ブロックを探す
     auto* viewBlock = detail::findParameterBlock(unifiedShader, "viewData");
-    auto* sceneBlock = detail::findParameterBlock(unifiedShader, "sceneData");
+    auto* frameBlock = detail::findParameterBlock(unifiedShader, "frameData");
     auto* objectBlock = detail::findParameterBlock(unifiedShader, "objectData");
-    if (!viewBlock || !sceneBlock || !objectBlock) {
+    if (!viewBlock || !frameBlock || !objectBlock) {
         return LN_MAKE_ERROR(
-            "Missing required ParameterBlocks (viewData, sceneData, objectData) (shader: %s, pass: %s)",
+            "Missing required ParameterBlocks (viewData, frameData, objectData) (shader: %s, pass: %s)",
             resolvedName.c_str(), globalPass->name.c_str());
     }
 
     int16_t viewSetIndex = viewBlock->setIndex;
-    int16_t sceneSetIndex = sceneBlock->setIndex;
+    int16_t frameSetIndex = frameBlock->setIndex;
     int16_t objectSetIndex = objectBlock->setIndex;
 
     // BindGroupLayoutDesc を構築 (UBO には動的オフセットを付ける)
@@ -222,8 +222,8 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
         }
     }
 
-    auto sceneLayoutDesc = detail::buildBindGroupLayoutFromReflection(*sceneBlock, targetPass->bindingLayout);
-    for (auto& entry : sceneLayoutDesc.entries) {
+    auto frameLayoutDesc = detail::buildBindGroupLayoutFromReflection(*frameBlock, targetPass->bindingLayout);
+    for (auto& entry : frameLayoutDesc.entries) {
         if (entry.type == rhi::BindingType::UniformBuffer) {
             entry.hasDynamicOffset = true;
         }
@@ -252,7 +252,7 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
     }
 
     // PipelineLayoutDesc のサイズを決めるため、最大のセットインデックスを求める
-    int16_t maxSet = std::max({materialSetIdx, viewSetIndex, sceneSetIndex, objectSetIndex});
+    int16_t maxSet = std::max({materialSetIdx, viewSetIndex, frameSetIndex, objectSetIndex});
 
     // セットインデックスに従って PipelineLayoutDesc を組み立てる
     rhi::PipelineLayoutDesc plDesc;
@@ -261,7 +261,7 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
         plDesc.setLayouts[materialSetIdx] = materialLayoutDesc;
     }
     plDesc.setLayouts[viewSetIndex] = viewLayoutDesc;
-    plDesc.setLayouts[sceneSetIndex] = sceneLayoutDesc;
+    plDesc.setLayouts[frameSetIndex] = frameLayoutDesc;
     plDesc.setLayouts[objectSetIndex] = objectLayoutDesc;
 
     // GLSL ES 300 のバックエンド向けの combined sampler の対応表 (他のターゲットでは空)
@@ -310,10 +310,10 @@ Result<Ref<ShaderPass>> ShaderPass::buildFromUnifiedShader(
         resolveSamplerTextureNames(materialLayoutDesc, materialBindingNames);
     sp->m_materialBindingNames = std::move(materialBindingNames);
     sp->m_viewSetIndex = viewSetIndex;
-    sp->m_sceneSetIndex = sceneSetIndex;
+    sp->m_frameSetIndex = frameSetIndex;
     sp->m_objectSetIndex = objectSetIndex;
     sp->m_viewLayoutDesc = std::move(viewLayoutDesc);
-    sp->m_sceneLayoutDesc = std::move(sceneLayoutDesc);
+    sp->m_frameLayoutDesc = std::move(frameLayoutDesc);
     sp->m_objectLayoutDesc = std::move(objectLayoutDesc);
     sp->m_objectUBOSize = static_cast<uint64_t>(objectCBSize);
 

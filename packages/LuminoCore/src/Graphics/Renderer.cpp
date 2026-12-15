@@ -104,7 +104,7 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
         const auto& refShaderPass = module->builtinShader(BuiltinShader::BasicLit);
         renderer->m_referencePipelineLayout = refShaderPass->pipelineLayout();
         renderer->m_viewSetIndex = refShaderPass->viewSetIndex();
-        renderer->m_sceneSetIndex = refShaderPass->sceneSetIndex();
+        renderer->m_frameSetIndex = refShaderPass->frameSetIndex();
         renderer->m_objectSetIndex = refShaderPass->objectSetIndex();
         renderer->m_objectUBOSize = refShaderPass->objectUBOSize();
 
@@ -119,15 +119,15 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
             renderer->m_viewAllocator = std::move(*r);
         }
 
-        // シーンデータ (ライティングなど) 用の動的 UBO アロケータ
+        // フレームデータ (時間など) 用の動的 UBO アロケータ
         {
             auto r = DynamicUniformAllocator::create(
                 device, renderer->m_referencePipelineLayout,
-                static_cast<uint32_t>(renderer->m_sceneSetIndex), 0,
-                static_cast<uint32_t>(sizeof(SceneParamsUBO)),
+                static_cast<uint32_t>(renderer->m_frameSetIndex), 0,
+                static_cast<uint32_t>(sizeof(FrameParamsUBO)),
                 framesInFlight);
             if (!r) return LN_FORWARD_ERROR(r);
-            renderer->m_sceneAllocator = std::move(*r);
+            renderer->m_frameAllocator = std::move(*r);
         }
 
         // オブジェクトデータ用の動的 UBO アロケータ
@@ -143,6 +143,8 @@ Result<Ref<Renderer>> Renderer::create(GraphicsContext* ctx) {
     }
 
     renderer->m_ctx = ctx;
+    renderer->m_startTime = std::chrono::steady_clock::now();
+    renderer->m_lastFrameTime = renderer->m_startTime;
     return renderer;
 }
 
@@ -155,8 +157,19 @@ void Renderer::beginFrame() {
     if (m_viewAllocator) {
         m_viewAllocator->beginFrame(frame);
     }
-    if (m_sceneAllocator) {
-        m_sceneAllocator->beginFrame(frame);
+    if (m_frameAllocator) {
+        m_frameAllocator->beginFrame(frame);
+
+        // フレームデータをアップロード
+        auto now = std::chrono::steady_clock::now();
+        FrameParamsUBO frameParams{};
+        frameParams.time = std::chrono::duration<float>(now - m_startTime).count();
+        frameParams.deltaTime = std::chrono::duration<float>(now - m_lastFrameTime).count();
+        frameParams.frameIndex = frame;
+        m_lastFrameTime = now;
+
+        m_frameAlloc = m_frameAllocator->allocate();
+        std::memcpy(m_frameAlloc.cpuPtr, &frameParams, sizeof(frameParams));
     }
     if (m_objectAllocator) {
         m_objectAllocator->beginFrame(frame);
@@ -183,8 +196,8 @@ void Renderer::endFrame() {
     if (m_viewAllocator) {
         (void)m_viewAllocator->flushFrame();
     }
-    if (m_sceneAllocator) {
-        (void)m_sceneAllocator->flushFrame();
+    if (m_frameAllocator) {
+        (void)m_frameAllocator->flushFrame();
     }
     if (m_objectAllocator) {
         (void)m_objectAllocator->flushFrame();
@@ -557,14 +570,10 @@ Result<void> Renderer::drawSubmesh(
     // 保留中のパス BindGroup をフラッシュ
     flushPassBindGroups();
 
-    // WebGPU では drawIndexed の前に全スロットに BindGroup がバインドされている必要がある
-    // シーンの BindGroup が未設定なら、ゼロ初期化した SceneParamsUBO をバインドする
-    if (m_sceneSetIndex >= 0 && !m_passBindGroups[m_sceneSetIndex]) {
-        auto sceneAlloc = m_sceneAllocator->allocate();
-        SceneParamsUBO defaultScene{};
-        std::memcpy(sceneAlloc.cpuPtr, &defaultScene, sizeof(defaultScene));
-        setPassBindGroup(static_cast<uint32_t>(m_sceneSetIndex),
-                         sceneAlloc.bindGroup, sceneAlloc.dynamicOffset, 1);
+    // フレームの BindGroup が未設定なら、beginFrame で確保したものをバインドする
+    if (m_frameSetIndex >= 0 && !m_passBindGroups[m_frameSetIndex]) {
+        setPassBindGroup(static_cast<uint32_t>(m_frameSetIndex),
+                         m_frameAlloc.bindGroup, m_frameAlloc.dynamicOffset, 1);
         flushPassBindGroups();
     }
 
@@ -674,13 +683,10 @@ Result<void> Renderer::drawStencilMaskMesh(
         m_currentPass->setStencilReference(stencilRef);
         flushPassBindGroups();
 
-        // drawSubmesh と同様に、シーンの BindGroup が未設定なら既定のものをバインドする
-        if (m_sceneSetIndex >= 0 && !m_passBindGroups[m_sceneSetIndex]) {
-            auto sceneAlloc = m_sceneAllocator->allocate();
-            SceneParamsUBO defaultScene{};
-            std::memcpy(sceneAlloc.cpuPtr, &defaultScene, sizeof(defaultScene));
-            setPassBindGroup(static_cast<uint32_t>(m_sceneSetIndex),
-                             sceneAlloc.bindGroup, sceneAlloc.dynamicOffset, 1);
+        // drawSubmesh と同様に、フレームの BindGroup が未設定ならバインドする
+        if (m_frameSetIndex >= 0 && !m_passBindGroups[m_frameSetIndex]) {
+            setPassBindGroup(static_cast<uint32_t>(m_frameSetIndex),
+                             m_frameAlloc.bindGroup, m_frameAlloc.dynamicOffset, 1);
             flushPassBindGroups();
         }
 

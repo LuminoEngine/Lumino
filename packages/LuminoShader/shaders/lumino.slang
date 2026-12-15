@@ -13,10 +13,11 @@ struct ViewParams {
     float4   screenSize;   // (width, height, 1/width, 1/height)
 };
 
-struct SceneParams {
-    float4 lightDir;       // xyz = 方向 (ライトへ向かう向き)
-    float4 lightColor;     // xyz = 色, w = 強度
-    float4 ambientColor;   // xyz = 環境光の色
+struct FrameParams {
+    float time;            // Renderer 作成からの経過秒数
+    float deltaTime;       // 前フレームからの経過秒数
+    uint  frameIndex;
+    float _pad0;
 };
 
 // drawSprite の頂点はワールド座標でまとめて描くため、world / worldIT は単位行列
@@ -38,7 +39,7 @@ struct VSInput {
 // システム ParameterBlock (Set 1-3)
 //------------------------------------------------------------------------------
 ParameterBlock<ViewParams>     viewData;
-ParameterBlock<SceneParams>    sceneData;
+ParameterBlock<FrameParams>    frameData;
 ParameterBlock<ObjectParams>   objectData;
 
 //------------------------------------------------------------------------------
@@ -70,10 +71,16 @@ property float3   ln_CameraPosition  { get { return viewData.cameraPos.xyz; } }
 /** スクリーン解像度 (width, height, 1/width, 1/height) */
 property float4   ln_Resolution      { get { return viewData.screenSize; } }
 
-// Scene
-// property float3 ln_MainLightDir   { get { return sceneData.lightDir.xyz; } }
-// property float3 ln_MainLightColor { get { return sceneData.lightColor.xyz * sceneData.lightColor.w; } }
-// property float3 ln_AmbientColor   { get { return sceneData.ambientColor.xyz; } }
+// Frame
+
+/** Renderer 作成からの経過秒数 */
+property float    ln_Time            { get { return frameData.time; } }
+
+/** 前フレームからの経過秒数 */
+property float    ln_DeltaTime       { get { return frameData.deltaTime; } }
+
+/** フレーム番号 */
+property uint     ln_FrameIndex      { get { return frameData.frameIndex; } }
 
 // Object
 property float4x4 ln_World           { get { return objectData.world; } }

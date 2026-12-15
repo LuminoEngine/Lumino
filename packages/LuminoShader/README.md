@@ -5,13 +5,12 @@ Slang シェーダをコンパイルし、マルチターゲット (SPIRV / WGSL
 ## 設計方針
 
 シェーダリソースは **更新頻度別** に Descriptor Set へ分離する。マテリアルパラメータは
-`$Global`（bare uniform）、システムデータ（カメラ、ライト、オブジェクト行列）は
-`ParameterBlock<T>` で宣言する。
+`$Global`（bare uniform）、システムデータ（カメラ、時間、オブジェクト行列）は `ParameterBlock<T>` で宣言する。
 
 ```text
 Set 0 ($Global / per-material) : マテリアルパラメータとテクスチャ - マテリアル切り替え時
-Set 1 (per-view)               : カメラ - フレームに1回更新
-Set 2 (per-scene)              : ライト - フレームに1回更新
+Set 1 (per-view)               : カメラ - ビュー (描画パス) ごと
+Set 2 (per-frame)              : 時間などフレーム共通の値 - フレームに1回
 Set 3 (per-object)             : ワールド行列 - オブジェクトごと
 ```
 
@@ -24,12 +23,12 @@ bare uniform は `$Global`（Set 0）にまとめられ、`ParameterBlock<T>` �
 
 ## シェーダの書き方
 
-`import lumino;` でシステム ParameterBlock（`viewData` / `sceneData` / `objectData`）と
+`import lumino;` でシステム ParameterBlock（`viewData` / `frameData` / `objectData`）と
 共通構造体（`VSInput` 等）を取り込む。シェーダ作者が宣言するのはマテリアルパラメータ
 （`$Global`, Set 0）だけ。
 
 ```slang
-import lumino;   // viewData / sceneData / objectData / VSInput を提供
+import lumino;   // viewData / frameData / objectData / VSInput を提供
 
 // マテリアルパラメータ (bare uniform → $Global, Set 0)
 struct MaterialParams {
@@ -119,10 +118,10 @@ UnifiedShader2* shader = compiler->shader();
 ### リフレクション情報の取得
 
 ```cpp
-// ParameterBlock の列挙 (システムデータ: viewData / sceneData / objectData)
+// ParameterBlock の列挙 (システムデータ: viewData / frameData / objectData)
 // ※ マテリアルパラメータは $Global (Set 0) 側。ここには現れない。
 for (const auto& block : shader->parameterBlocks()) {
-    // block.name      : "viewData", "sceneData", "objectData"
+    // block.name      : "viewData", "frameData", "objectData"
     // block.setIndex   : descriptor set 番号 (1, 2, 3)
     // block.hasImplicitConstantBuffer : plain data のみなら true
 

@@ -18,7 +18,7 @@ struct MaterialMemberInfo {
  * セットインデックスはシェーダのリフレクション情報から決まります。
  * - $Material (bare uniform) → Set N (通常 0)
  * - viewData  (ParameterBlock) → Set ?N
- * - sceneData (ParameterBlock) → Set ?N
+ * - frameData (ParameterBlock) → Set ?N
  * - objectData(ParameterBlock) → Set ?N
  */
 class ShaderPass : public RefObject {
@@ -29,7 +29,7 @@ public:
 
     /**
      * .lcsh バイナリから指定インデックスのパスのシェーダモジュールと PipelineLayout を構築します。
-     * view/scene/object の BindGroupLayoutDesc は共有のものを受け取り、リフレクションに基づくセットインデックスに配置します。
+     * view/frame/object の BindGroupLayoutDesc は共有のものを受け取り、リフレクションに基づくセットインデックスに配置します。
      *
      * @param passIndex UnifiedShader2 内の GlobalShaderPass インデックス (デフォルト 0)
      */
@@ -101,8 +101,8 @@ public:
     /** ビューデータのディスクリプタセットインデックスを取得します。 */
     int16_t viewSetIndex() const { return m_viewSetIndex; }
 
-    /** シーンデータのディスクリプタセットインデックスを取得します。 */
-    int16_t sceneSetIndex() const { return m_sceneSetIndex; }
+    /** フレームデータのディスクリプタセットインデックスを取得します。 */
+    int16_t frameSetIndex() const { return m_frameSetIndex; }
 
     /** オブジェクトデータのディスクリプタセットインデックスを取得します。 */
     int16_t objectSetIndex() const { return m_objectSetIndex; }
@@ -110,8 +110,8 @@ public:
     /** ビューデータの共有 BindGroupLayoutDesc を取得します。 */
     const rhi::BindGroupLayoutDesc& viewLayoutDesc() const { return m_viewLayoutDesc; }
 
-    /** シーンデータの共有 BindGroupLayoutDesc を取得します。 */
-    const rhi::BindGroupLayoutDesc& sceneLayoutDesc() const { return m_sceneLayoutDesc; }
+    /** フレームデータの共有 BindGroupLayoutDesc を取得します。 */
+    const rhi::BindGroupLayoutDesc& frameLayoutDesc() const { return m_frameLayoutDesc; }
 
     /** オブジェクトデータの共有 BindGroupLayoutDesc を取得します。 */
     const rhi::BindGroupLayoutDesc& objectLayoutDesc() const { return m_objectLayoutDesc; }
@@ -155,7 +155,7 @@ private:
 
     // シェーダリフレクションから取得したディスクリプタセットインデックス
     int16_t m_viewSetIndex = -1;
-    int16_t m_sceneSetIndex = -1;
+    int16_t m_frameSetIndex = -1;
     int16_t m_objectSetIndex = -1;
 
     // リフレクションから取得したマテリアルセットレイアウト
@@ -165,7 +165,7 @@ private:
 
     // 共有 BindGroupLayoutDesc (値型、GPU オブジェクトは持たない)
     rhi::BindGroupLayoutDesc m_viewLayoutDesc;
-    rhi::BindGroupLayoutDesc m_sceneLayoutDesc;
+    rhi::BindGroupLayoutDesc m_frameLayoutDesc;
     rhi::BindGroupLayoutDesc m_objectLayoutDesc;
     uint64_t m_objectUBOSize = 0;
 

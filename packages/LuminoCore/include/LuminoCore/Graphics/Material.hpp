@@ -54,6 +54,13 @@ enum class BlendMode {
     Max = 7,
 };
 
+/** BasicLit 系シェーダの平行光源です。 */
+struct DirectionalLight {
+    Vector3 direction = Vector3{0.0f, -1.0f, 0.5f};  // ライトへ向かう向き
+    Color color       = Color::white();
+    Color ambient     = Color{0.15f, 0.15f, 0.15f, 1.0f};
+};
+
 /** GPU アライメント済みのビューパラメータです。(シェーダの ViewParams 構造体と一致させる) */
 struct ViewParamsUBO {
     float viewProj[16];
@@ -65,11 +72,12 @@ struct ViewParamsUBO {
     float screenSize[4];   // (width, height, 1/width, 1/height)
 };
 
-/** GPU アライメント済みのシーンパラメータです。(シェーダの SceneParams 構造体と一致させる) */
-struct SceneParamsUBO {
-    float lightDir[4];
-    float lightColor[4];
-    float ambientColor[4];
+/** GPU アライメント済みのフレームパラメータです。(シェーダの FrameParams 構造体と一致させる) */
+struct FrameParamsUBO {
+    float time;          // Renderer 作成からの経過秒数
+    float deltaTime;     // 前フレームからの経過秒数
+    uint32_t frameIndex;
+    float _pad0;
 };
 
 /** GPU アライメント済みのオブジェクトパラメータです。(シェーダの ObjectParams 構造体と一致させる) */
@@ -113,6 +121,9 @@ public:
 
     /** BasicLit 系シェーダ向けに色とスペキュラを設定します。 */
     void setSpecular(const Color& color, float shininess);
+
+    /** BasicLit 系シェーダ向けに平行光源を設定します。 TODO: 廃止予定（setFloat4 等で直接設定する） */
+    void setLight(const DirectionalLight& light);
 
     void setTexture(rhi::Texture* texture);
 

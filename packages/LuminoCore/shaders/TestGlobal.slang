@@ -9,6 +9,9 @@ import lumino;
 struct MaterialParams {
     float4 color;
     float4 specular;
+    float4 lightDir;
+    float4 lightColor;
+    float4 ambientColor;
 };
 
 uniform ConstantBuffer<MaterialParams> u_params;
@@ -42,18 +45,18 @@ float4 fsMain(VSOutput input) : SV_TARGET {
     float4 baseColor = texColor * u_params.color * input.color;
 
     float3 N = normalize(input.worldNorm);
-    float3 L = normalize(sceneData.lightDir.xyz);
+    float3 L = normalize(u_params.lightDir.xyz);
     float3 V = normalize(ln_CameraPosition - input.worldPos);
     float3 H = normalize(L + V);
 
     float NdotL = max(dot(N, L), 0.0);
-    float3 diffuse = baseColor.rgb * sceneData.lightColor.xyz * NdotL;
+    float3 diffuse = baseColor.rgb * u_params.lightColor.xyz * NdotL;
 
     float NdotH = max(dot(N, H), 0.0);
     float shininess = u_params.specular.w;
-    float3 specular = u_params.specular.xyz * sceneData.lightColor.xyz * pow(NdotH, shininess);
+    float3 specular = u_params.specular.xyz * u_params.lightColor.xyz * pow(NdotH, shininess);
 
-    float3 ambient = baseColor.rgb * sceneData.ambientColor.xyz;
+    float3 ambient = baseColor.rgb * u_params.ambientColor.xyz;
 
     float timeEffect = sin(u_time) * 0.1 + 0.9;
     float3 finalColor = (ambient + diffuse + specular) * timeEffect;

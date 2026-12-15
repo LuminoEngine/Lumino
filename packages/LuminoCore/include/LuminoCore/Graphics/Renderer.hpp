@@ -8,6 +8,7 @@
 #include "Transform.hpp"
 #include "DynamicUniformAllocator.hpp"
 #include "Batch.hpp"
+#include <chrono>
 
 namespace ln {
 
@@ -23,7 +24,7 @@ class GraphicsContext;
  * BindGroup の規約 (セットインデックスはシェーダリフレクションから決まる):
  * - $Material セット: マテリアルごとのデータ (Material から取得)
  * - View セット: カメラ行列 (beginRenderPass(camera) で設定)
- * - Scene セット: ライティングなどのシーンデータ (setPassBindGroup() でクライアントが設定)
+ * - Frame セット: 時間などフレーム共通のデータ (beginFrame() で Renderer が設定)
  * - Object セット: オブジェクトごとのデータ (動的 UBO, Renderer が管理)
  *
  * 使用例:
@@ -32,7 +33,6 @@ class GraphicsContext;
  *
  *   // 3Dパス: カメラを渡すと set=0 (ViewUBO) が自動設定される
  *   renderer->beginRenderPass(colorTarget, depthTarget, camera, clearColor);
- *   renderer->setPassBindGroup(1, sceneBindGroup);  // ライティング等
  *   for (auto& obj : objects) {
  *       renderer->drawMesh(obj.mesh.get(), obj.transform);
  *   }
@@ -269,15 +269,15 @@ private:
     // 動的 UBO アロケータ用の参照 PipelineLayout (組み込み ShaderPass 由来)
     rhi::PipelineLayout* m_referencePipelineLayout = nullptr;
     int16_t m_viewSetIndex = -1;
-    int16_t m_sceneSetIndex = -1;
+    int16_t m_frameSetIndex = -1;
     int16_t m_objectSetIndex = -1;
     uint64_t m_objectUBOSize = 0;
 
     // フレームごとの View UBO アロケータ (カメラデータ)
     std::unique_ptr<DynamicUniformAllocator> m_viewAllocator;
 
-    // フレームごとの Scene UBO アロケータ (ライティングなど)
-    std::unique_ptr<DynamicUniformAllocator> m_sceneAllocator;
+    // フレームごとの Frame UBO アロケータ (時間など)
+    std::unique_ptr<DynamicUniformAllocator> m_frameAllocator;
 
     // フレームごとの Object UBO アロケータ
     std::unique_ptr<DynamicUniformAllocator> m_objectAllocator;
@@ -289,6 +289,10 @@ private:
     GraphicsContext* m_ctx = nullptr;
 
     uint32_t m_frameCounter = 0;
+    std::chrono::steady_clock::time_point m_startTime = {};
+    std::chrono::steady_clock::time_point m_lastFrameTime = {};
+    // beginFrame で確保した今フレームの Frame UBO
+    DynamicUniformAllocation m_frameAlloc = {};
     uint32_t m_currentFrameSlot = 0;
     uint32_t m_framesInFlight = 2;
     uint32_t m_drawCallCount = 0;

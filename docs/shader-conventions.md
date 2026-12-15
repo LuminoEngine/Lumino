@@ -97,6 +97,9 @@ float4 fsMain(VSOutput input) : SV_TARGET {
 | `ln_ProjectionI` / `ln_ViewProjectionI` | 上記の逆行列 |
 | `ln_CameraPosition` | ワールド空間のカメラ位置 (`float3`) |
 | `ln_Resolution` | 画面解像度 (`width, height, 1/width, 1/height`) |
+| `ln_Time` | Renderer 作成からの経過秒数 (`float`) |
+| `ln_DeltaTime` | 前フレームからの経過秒数 (`float`) |
+| `ln_FrameIndex` | フレーム番号 (`uint`) |
 
 ```hlsl
 float4 worldPos = mul(ln_World, float4(input.position, 1.0));

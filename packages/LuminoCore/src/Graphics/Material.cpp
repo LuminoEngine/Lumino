@@ -75,6 +75,16 @@ void Material::setSpecular(const Color& color, float shininess) {
     }
 }
 
+void Material::setLight(const DirectionalLight& light) {
+    Vector3 ld = light.direction.normalized();
+    float lightDir[4] = { ld.x, ld.y, ld.z, 0.0f };
+    float lightColor[4] = { light.color.r, light.color.g, light.color.b, light.color.a };
+    float ambientColor[4] = { light.ambient.r, light.ambient.g, light.ambient.b, light.ambient.a };
+    setFloat4("lightDir", lightDir);
+    setFloat4("lightColor", lightColor);
+    setFloat4("ambientColor", ambientColor);
+}
+
 void Material::setTexture(rhi::Texture* texture) {
     // 同じテクスチャの再設定ではバージョンを進めない (BindGroup の無駄な再生成を防ぐ)
     rhi::Texture* newTexture =
@@ -190,9 +200,10 @@ Result<Ref<Material>> MaterialFactory::createUnlit(GraphicsModule* module) {
 Result<Ref<Material>> MaterialFactory::createBasicLit(GraphicsModule* module) {
     auto result = createMaterialFromBuiltin(module, BuiltinShader::BasicLit);
     if (!result) return result;
-    // BasicLit の既定のスペキュラ
+    // BasicLit の既定のスペキュラとライト
     auto& mat = *result;
     mat->setSpecular(Color::white(), 32.0f);
+    mat->setLight(DirectionalLight{});
     return result;
 }
 

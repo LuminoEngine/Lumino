@@ -16,19 +16,12 @@ struct RenderObject {
     Transform transform;
 };
 
-/** フォワードレンダラーのライティングパラメータです。 */
-struct DirectionalLight {
-    Vector3 direction = Vector3{0.0f, -1.0f, 0.5f};
-    Color color       = Color::white();
-    Color ambient     = Color{0.15f, 0.15f, 0.15f, 1.0f};
-};
-
 
 /**
  * Renderer をベースにしたシングルパスのフォワードレンダラーです。
  *
- * ライティングデータ (Scene UBO, set=1 BindGroup) を管理し、フレーム全体を 1 回の呼び出しで描画します。
- * カメラデータ (set=0) は Renderer が管理します。
+ * フレーム全体を 1 回の呼び出しで描画します。
+ * setLight() のライトは、描画するメッシュのマテリアルに書き込みます。
  * カスタムのマルチパスレンダリングには renderer() を使用してください。
  */
 class ForwardRenderer : public RefObject {
@@ -59,7 +52,7 @@ public:
 
     // ForwardRenderer 固有の API
 
-    /** renderFrame() が使用する平行光源を設定します。 */
+    /** renderFrame() が各マテリアルに設定する平行光源を設定します。 */
     void setLight(const DirectionalLight& light) { m_light = light; }
 
     /**
@@ -90,12 +83,6 @@ private:
     ForwardRenderer() = default;
 
     Renderer* m_renderer = nullptr;  // 非所有 (GraphicsContext が所有する)
-
-    // フレームごとのシーンデータ (ライティング) アロケータ
-    std::unique_ptr<DynamicUniformAllocator> m_sceneAllocator;
-
-    // リフレクションから得たシーンセットのインデックス
-    int16_t m_sceneSetIndex = -1;
 
     DirectionalLight m_light;
 

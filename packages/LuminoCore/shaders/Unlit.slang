@@ -2,7 +2,7 @@
 //
 // Set 0 ($Global / マテリアル):  u_params, u_baseTexture, u_baseSampler
 // Set 1 (ビュー単位):           viewData   - ViewParams
-// Set 2 (シーン単位):           sceneData  - SceneParams (未使用)
+// Set 2 (フレーム単位):         frameData  - FrameParams (未使用)
 // Set 3 (オブジェクト単位):     objectData - ObjectParams
 
 import lumino;
