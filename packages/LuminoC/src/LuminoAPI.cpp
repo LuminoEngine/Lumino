@@ -1713,7 +1713,7 @@ LNResult LNRenderer_BeginRenderPass(
     } else {
         // カメラ無しパスは深度ソートできないため sortMode は無視する
         ren->beginRenderPass(rpDesc, shaderPassName);
-        // C API の利用者は set=0 を自分でバインドできない
+        // C API の利用者は View セットを自分でバインドできない
         // WebGPU は全セットのバインドを要求するため、単位行列のビューをバインドする
         ren->bindIdentityView();
     }

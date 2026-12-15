@@ -60,10 +60,8 @@ public:
      *
      * 次のコードと等価です。
      * @code
-     *   updateViewUBO(camera);
      *   renderer()->beginFrame();
-     *   renderer()->beginRenderPass(colorTarget, depthTarget, clearColor);
-     *   renderer()->setPassBindGroup(0, viewBindGroup());
+     *   renderer()->beginRenderPass(colorTarget, depthTarget, camera, clearColor);
      *   for (auto& obj : objects) renderer()->drawMesh(obj.mesh.get(), obj.transform);
      *   renderer()->endRenderPass();
      *   renderer()->endFrame();

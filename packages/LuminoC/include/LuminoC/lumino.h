@@ -1135,7 +1135,7 @@ extern LUMINO_API LNResult LNCamera_SetMatrices(
  *
  * desc は LNRenderPassDesc_Init で初期化してから使用してください。
  * renderTarget / depthBuffer が LN_NULL_HANDLE の場合、バックバッファが使用されます。
- * cameraOrNull を指定した場合、カメラデータを set=0 の View UBO にアップロードします。
+ * cameraOrNull を指定した場合、カメラデータを View UBO にアップロードします。
  * cameraOrNull が LN_NULL_HANDLE の場合は単位行列のビューデータを使います。(LNRenderer_DrawScreenRect など NDC で描く用途)
  *
  * @param[in] renderer         Renderer のハンドル

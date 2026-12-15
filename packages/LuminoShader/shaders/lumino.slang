@@ -38,8 +38,9 @@ struct VSInput {
 //------------------------------------------------------------------------------
 // システム ParameterBlock (Set 1-3)
 //------------------------------------------------------------------------------
-ParameterBlock<ViewParams>     viewData;
+// 宣言順で set 番号が決まる
 ParameterBlock<FrameParams>    frameData;
+ParameterBlock<ViewParams>     viewData;
 ParameterBlock<ObjectParams>   objectData;
 
 //------------------------------------------------------------------------------

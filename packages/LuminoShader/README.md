@@ -9,8 +9,8 @@ Slang シェーダをコンパイルし、マルチターゲット (SPIRV / WGSL
 
 ```text
 Set 0 ($Global / per-material) : マテリアルパラメータとテクスチャ - マテリアル切り替え時
-Set 1 (per-view)               : カメラ - ビュー (描画パス) ごと
-Set 2 (per-frame)              : 時間などフレーム共通の値 - フレームに1回
+Set 1 (per-frame)              : 時間などフレーム共通の値 - フレームに1回
+Set 2 (per-view)               : カメラ - ビュー (描画パス) ごと
 Set 3 (per-object)             : ワールド行列 - オブジェクトごと
 ```
 
@@ -41,7 +41,7 @@ uniform SamplerState                   u_baseSampler;
 
 [shader("vertex")]
 VSOutput vsMain(VSInput input) {
-    // viewData / objectData は import lumino で利用可能 (Set 1 / Set 3)
+    // viewData / objectData は import lumino で利用可能 (Set 2 / Set 3)
     ...
 }
 

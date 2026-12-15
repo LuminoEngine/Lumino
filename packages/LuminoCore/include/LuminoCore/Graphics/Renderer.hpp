@@ -31,7 +31,7 @@ class GraphicsContext;
  * @code
  *   renderer->beginFrame();
  *
- *   // 3Dパス: カメラを渡すと set=0 (ViewUBO) が自動設定される
+ *   // 3Dパス: カメラを渡すと View セットが自動設定される
  *   renderer->beginRenderPass(colorTarget, depthTarget, camera, clearColor);
  *   for (auto& obj : objects) {
  *       renderer->drawMesh(obj.mesh.get(), obj.transform);
@@ -80,10 +80,10 @@ public:
 
     /**
      * 指定したアタッチメントを対象とするレンダーパスを開始します。
-     * カメラデータは内部の View UBO にアップロードされ、set=0 にバインドされます。
+     * カメラデータは内部の View UBO にアップロードされ、View セットにバインドされます。
      * @param colorTarget  カラーアタッチメント (必須)
      * @param depthTarget  デプスアタッチメント (デプスを使わない場合は nullptr)
-     * @param camera       set=0 の View UBO にアップロードするカメラ
+     * @param camera       View UBO にアップロードするカメラ
      * @param clearColor   カラーアタッチメントのクリアカラー
      */
     void beginRenderPass(
@@ -95,7 +95,7 @@ public:
 
     /**
      * カメラ無しでレンダーパスを開始します。(ポストプロセスパスなど)
-     * set=0 はバインドされません。必要なら setPassBindGroup(0, ...) を使用してください。
+     * View セットはバインドされません。必要なら setPassBindGroup() を使用してください。
      */
     void beginRenderPass(
         rhi::TextureView* colorTarget,
@@ -104,9 +104,9 @@ public:
 
     /**
      * RenderPassDesc を指定してレンダーパスを開始します。
-     * カメラデータは内部の View UBO にアップロードされ、set=0 にバインドされます。
+     * カメラデータは内部の View UBO にアップロードされ、View セットにバインドされます。
      * @param rpDesc          RHI のレンダーパス記述子
-     * @param camera          set=0 の View UBO にアップロードするカメラ
+     * @param camera          View UBO にアップロードするカメラ
      * @param shaderPassName  描画時にマテリアルから選択する ShaderPass 名 (空 = "Forward")
      *                        マテリアルがこの名前のパスを持たない場合、その描画はスキップされます。
      */
@@ -116,7 +116,7 @@ public:
 
     /**
      * RenderPassDesc を指定して、カメラ無しのレンダーパスを開始します。
-     * set=0 はバインドされません。必要なら setPassBindGroup(0, ...) を使用してください。
+     * View セットはバインドされません。必要なら setPassBindGroup() を使用してください。
      * @param rpDesc          RHI のレンダーパス記述子
      * @param shaderPassName  描画時にマテリアルから選択する ShaderPass 名 (空 = "Forward")
      */
@@ -133,7 +133,7 @@ public:
     void beginOverlayRenderPass(rhi::TextureView* colorTarget);
 
     /**
-     * 現在のパスの set=0 に、単位行列のビューデータをバインドします。
+     * 現在のパスの View セットに、単位行列のビューデータをバインドします。
      * カメラ無しのパスで、頂点を NDC で指定するシェーダを描くために使います。
      * beginRenderPass の後に呼び出してください。
      */

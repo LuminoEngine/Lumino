@@ -1,10 +1,4 @@
-// BasicLit.slang - Blinn-Phong ライティング (1 Directional Light)
-//
-// ディスクリプタセットのレイアウト (Slang が割り当てる):
-//   Set 0 (マテリアル単位):   $Global uniforms (u_params, u_baseTexture, u_baseSampler)
-//   Set 1 (ビュー単位):       viewData     - ViewParams (カメラ)
-//   Set 2 (フレーム単位):     frameData    - FrameParams (時間)
-//   Set 3 (オブジェクト単位): objectData   - ObjectParams (暗黙の CB)
+// Blinn-Phong ライティング (Directional Light)
 
 import lumino;
 

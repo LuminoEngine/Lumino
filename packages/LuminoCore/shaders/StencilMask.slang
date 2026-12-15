@@ -1,12 +1,7 @@
-// StencilMask.slang - ステンシルマスク用シェーダ
+// ステンシルマスク用シェーダ
 //
 // テクスチャのアルファ値が 0.5 未満のフラグメントを破棄する
 // ステンシルバッファへの書き込み専用 (カラー出力はパイプラインステートで抑制する)
-//
-// Set 0 ($Global / マテリアル):  u_params, u_baseTexture, u_baseSampler
-// Set 1 (ビュー単位):           viewData   - ViewParams
-// Set 2 (フレーム単位):         frameData  - FrameParams (未使用)
-// Set 3 (オブジェクト単位):     objectData - ObjectParams
 
 import lumino;
 
