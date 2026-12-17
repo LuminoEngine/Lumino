@@ -3,16 +3,16 @@
 
 ## 座標変換周り
 
-優先事項は次の通り。
+優先事項は次の通りです。
 
-- 1. mul の順序は `mul(M, v)` とする。
-- 2. メモリレイアウトを行優先 (row-major) にする。
+- 1. mul の順序は `mul(M, v)` とします。
+- 2. メモリレイアウトを行優先 (row-major) にします。
 
-バックエンドに応じて解釈が変わるので、あとはプログラムで対応する。
+バックエンドに応じて解釈が変わるので、あとはプログラムで対応します。
 
-### 1. mul の順序は `mul(M, v)` とする。
+### 1. mul の順序は `mul(M, v)` とします。
 
-ひとまず、これを最優先事項にする。シェーダコードはユーザーが直接書く部分なので、ここの表記は基本的に変えられないと考えたほうが良い。
+ひとまず、これを最優先事項にします。シェーダコードはユーザーが直接書く部分なので、ここの表記は基本的に変えられないと考えたほうが良いです。
 
 判断理由:
 1. 数学および業界標準との整合性
@@ -35,18 +35,18 @@ float4 pos = mul(localPos, mul(ModelT, mul(ViewT, ProjT)));
 
 3. 教材やリファレンスとの整合性
 
-- Real-Time Rendering、線形代数の教科書、Vulkan/Metal の公式ドキュメントはすべて $Mv$ 記法を使う。
-- slang 公式サンプルも同様。 https://github.com/shader-slang/slang/blob/master/examples/model-viewer/shaders.slang
+- Real-Time Rendering、線形代数の教科書、Vulkan/Metal の公式ドキュメントはすべて $Mv$ 記法を使います。
+- slang 公式サンプルも同様です。 https://github.com/shader-slang/slang/blob/master/examples/model-viewer/shaders.slang
 
 mul(v, M) が有利なケース:
 - レガシー HLSL/DirectX 資産を大量に流用する場合（DirectX 9 時代は行ベクトル慣習が主流だった）
 - エンジン内部で 行主序 (row-major) のメモリレイアウト を採用する場合
 
-### 2. メモリレイアウトを行優先 (row-major) にする。
+### 2. メモリレイアウトを行優先 (row-major) にします。
 
-メモリレイアウトも、mul の演算順序と同様、クライアントプログラムからメモリを書き込んでもらうことになるので、ここも簡単には変えるわけにはいかない。
+メモリレイアウトも、mul の演算順序と同様、クライアントプログラムからメモリを書き込んでもらうことになるので、ここも簡単には変えるわけにはいきません。
 
-自分の調べた範囲だと、ライブラリやゲームエンジンの多数派にみえるため。
+自分の調べた範囲だと、ライブラリやゲームエンジンの多数派に見えるためです。
 
 - [glTF](https://github.com/KhronosGroup/glTF-Tutorials/blob/main/gltfTutorial/gltfTutorial_004_ScenesNodes.md#local-and-global-transforms)
 - [glm](https://github.com/g-truc/glm/blob/master/glm/ext/matrix_transform.inl)
@@ -61,10 +61,10 @@ mul(v, M) が有利なケース:
 
 ## SLANG_MATRIX_LAYOUT_COLUMN_MAJOR について
 
-これを指定すると、 SPIR-V で行列メモリレイアウトを RowMajor にするよう Slang に指示できる。
-値が COLUMN_MAJOR とか書いてあるのでとてもわかり辛いが、slang が HLSL を源流としているためかもしれない。
+これを指定すると、 SPIR-V で行列メモリレイアウトを RowMajor にするよう Slang に指示できます。
+値が COLUMN_MAJOR とか書いてあるのでとてもわかり辛いが、slang が HLSL を源流としているためかもしれません。
 
-実際の SPIR-V を spirv-dis で見てみると、次のように RowMajor 属性が付いていることがわかるはず。
+実際の SPIR-V を spirv-dis で見てみると、次のように RowMajor 属性が付いていることがわかるはずです。
 - OpMemberDecorate %ObjectParams_std140 0 RowMajor
 
 ------------------------
@@ -128,9 +128,9 @@ ShaderPass は「頂点シェーダー、フラグメントシェーダー、コ
 
 この方式を採用した理由：
 
-- Slang は言語コンパイラであり、Effects フレームワーク（Technique/Pass）の概念を持たないため、外部でメタデータを定義する必要がある
-- JSON による宣言は拡張が容易
-- `#ifdef` ガードにより、Slang コンパイラからは不可視でコンパイルに影響しない
+- Slang は言語コンパイラであり、Effects フレームワーク（Technique/Pass）の概念を持たないため、外部でメタデータを定義する必要があります
+- JSON による宣言は拡張が容易です
+- `#ifdef` ガードにより、Slang コンパイラからは不可視でコンパイルに影響しません
 
 > **Slang 属性による代替案**: Slang のユーザー定義属性（`[LuminoPass("Forward", "vertex")]` のような形式）で同等の仕組みを構築することも技術的には可能ですが、現行の JSON 方式で十分に機能しており、シンプルさを優先して現在の設計を維持しています。
 
@@ -138,62 +138,69 @@ ShaderPass は「頂点シェーダー、フラグメントシェーダー、コ
 
 ### コンパイルパイプライン
 
-```
-.slang ソース
-    │
-    ├─ ShaderMetadataParser ─→ GlobalShaderPass（パス名 + エントリポイント名）
-    │
-    └─ ShaderCompiler (Slang API)
-         │
-         ├─ loadModule()
-         ├─ createCompositeComponentType()
-         ├─ link()
-         │
-         └─ 各ターゲット × 各エントリポイント
-              ├─ getEntryPointCode() ─→ Blob（バイトコード）
-              ├─ getLayout()         ─→ TargetBindingInfo（バインディング）
-              └─ VertexInputAttribute（頂点属性）
-                      │
-                      ▼
-              DescriptorLayoutBuilder
-                      │
-                      ▼
-               UnifiedShader（インメモリ表現）
-                      │
-                      ▼
-         UnifiedShaderSerializer ─→ .lcsh バイナリ
-                                  ─→ .lcsh.inl (hex 配列)
-```
+```mermaid
+flowchart TD
+    src[".slang ソース"]
+    src --> parser["ShaderMetadataParser"]
+    parser --> pass["GlobalShaderPass<br/>(パス名 + エントリポイント名)"]
+    src --> compiler
 
-### 対応ターゲット
+    subgraph compiler["ShaderCompiler (Slang API)"]
+        loadModule["loadModule()"] --> compose["createCompositeComponentType()"] --> linkStep["link()"]
+    end
 
-| ターゲット | グラフィックス API | 用途 |
-|---|---|---|
-| SPIR-V | Vulkan | デスクトップ / モバイル |
-| DXIL | DirectX 12 | Windows |
-| WGSL | WebGPU | ブラウザ |
-| Metal | Metal | Apple |
+    linkStep --> perEntry
+
+    subgraph perEntry["各ターゲット × 各エントリポイント"]
+        getCode["getEntryPointCode()"] --> blob["Blob<br/>(バイトコード)"]
+        getLayout["getLayout()"] --> binding["TargetBindingInfo<br/>(バインディング)"]
+        attr["VertexInputAttribute<br/>(頂点属性)"]
+    end
+
+    perEntry --> builder["DescriptorLayoutBuilder"]
+    builder --> shader["UnifiedShader<br/>(インメモリ表現)"]
+    shader --> serializer["UnifiedShaderSerializer"]
+    serializer --> lcsh[".lcsh バイナリ"]
+    serializer --> inl[".lcsh.inl<br/>(hex 配列)"]
+```
 
 ### データモデル
 
-```
-UnifiedShader
-- GlobalShaderPass[]          … パス定義（プラットフォーム非依存）
-  - name                   … パス名（上位エンジンが意味を定義）
-  - vertexEntryPoint       … 頂点シェーダー関数名
-  - fragmentEntryPoint     … フラグメントシェーダー関数名
-  - computeEntryPoint      … コンピュートシェーダー関数名
-  - descriptorLayout       … 統合されたディスクリプタレイアウト
-  - targetShaderPassIds[4] … 各ターゲット用パスへの参照
-- TargetShaderPass[]          … ターゲット別パス（エントリポイント ID の組）
-- TargetEntryPoint[]          … ターゲット別エントリポイント
-  - target, name
-  - codeBlobId             … バイトコードへの参照
-  - bindingLayout          … バインディング情報
-  - inputAttributes        … 頂点入力属性
-- Blob[]                      … コンパイル済みバイトコード
-- GlobalResourceLayout        … リソースレイアウト（バッファ/テクスチャ/サンプラー/ストレージ）
-- GlobalConstantBufferMember[] … 定数バッファメンバー情報
+```mermaid
+classDiagram
+    direction LR
+
+    class UnifiedShader
+    class GlobalShaderPass {
+        name
+        vertexEntryPoint
+        fragmentEntryPoint
+        computeEntryPoint
+        descriptorLayout
+        targetShaderPassIds[4]
+    }
+    class TargetShaderPass
+    class TargetEntryPoint {
+        target
+        name
+        codeBlobId
+        bindingLayout
+        inputAttributes
+    }
+    class Blob
+    class GlobalResourceLayout
+    class GlobalConstantBufferMember
+
+    UnifiedShader "1" *-- "*" GlobalShaderPass
+    UnifiedShader "1" *-- "*" TargetShaderPass
+    UnifiedShader "1" *-- "*" TargetEntryPoint
+    UnifiedShader "1" *-- "*" Blob
+    UnifiedShader "1" *-- "1" GlobalResourceLayout
+    UnifiedShader "1" *-- "*" GlobalConstantBufferMember
+
+    GlobalShaderPass ..> TargetShaderPass : targetShaderPassIds
+    TargetShaderPass ..> TargetEntryPoint : エントリポイント ID
+    TargetEntryPoint ..> Blob : codeBlobId
 ```
 
 ### .lcsh バイナリフォーマット
